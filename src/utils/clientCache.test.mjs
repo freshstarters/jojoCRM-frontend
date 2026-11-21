@@ -319,6 +319,38 @@ test('invalidates dashboard, packs, options, and invoiceStatuses on customer-sub
   assert.equal(optionsCalls, 2)
 })
 
+test('invalidates ticketStatuses and options on ticket-statuses mutations', async () => {
+  let ticketStatusCalls = 0
+  let optionsCalls = 0
+  globalThis.fetch = async (url, init = {}) => {
+    const method = (init.method || 'GET').toUpperCase()
+    if (url === '/api/v1/workspaces/ws-tck/ticket-statuses/' && method === 'GET') {
+      ticketStatusCalls += 1
+      return makeJsonResponse({ statuses: [{ id: 1, name: `Status-${ticketStatusCalls}` }] })
+    }
+    if (url === '/api/v1/workspaces/ws-tck/crm/options/' && method === 'GET') {
+      optionsCalls += 1
+      return makeJsonResponse({ constants: { ticket_statuses: [{ id: 1, name: `Opt-${optionsCalls}` }] } })
+    }
+    if (url === '/api/v1/workspaces/ws-tck/ticket-statuses/1/' && method === 'PATCH') {
+      return makeJsonResponse({ statuses: [{ id: 1, name: 'Triaged' }] })
+    }
+    throw new Error(`Unexpected ${method} ${url}`)
+  }
+
+  const { fetchWorkspaceTicketStatuses } = await import('../service/ticketService.js')
+  await fetchWorkspaceTicketStatuses('ws-tck')
+  await fetchCrmOptions('ws-tck')
+  assert.equal(ticketStatusCalls, 1)
+  assert.equal(optionsCalls, 1)
+
+  await apiPatch('/api/v1/workspaces/ws-tck/ticket-statuses/1/', { name: 'Triaged' })
+  await fetchWorkspaceTicketStatuses('ws-tck')
+  await fetchCrmOptions('ws-tck')
+  assert.equal(ticketStatusCalls, 2)
+  assert.equal(optionsCalls, 2)
+})
+
 test('prevents delayed in-flight response from old workspace polluting cache after switch', async () => {
   let resolveSlowFetch
   let callCount = 0
