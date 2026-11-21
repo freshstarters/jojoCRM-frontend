@@ -6,9 +6,17 @@ export const WORKSPACE_CACHE_TTLS = {
   packs: 30_000,
   pipelines: 30_000,
   invoiceStatuses: 30_000,
+  ticketStatuses: 30_000,
 }
 
-const ALL_LOOKUP_DOMAINS = ['dashboard', 'options', 'packs', 'pipelines', 'invoiceStatuses']
+const ALL_LOOKUP_DOMAINS = [
+  'dashboard',
+  'options',
+  'packs',
+  'pipelines',
+  'invoiceStatuses',
+  'ticketStatuses',
+]
 
 const tabInstanceId =
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -203,25 +211,30 @@ export function invalidateClientCachesForMutation(path, method) {
       subPath.startsWith('/records/invoice') ||
       subPath.startsWith('/records/payment') ||
       subPath.includes('/create-invoice')
+    const isTicketRelated = subPath.startsWith('/records/ticket')
     if (isLookupTarget) {
       domains = ['dashboard', 'packs', 'options']
     } else if (isInvoiceRelated) {
       domains = ['dashboard', 'packs', 'invoiceStatuses']
+    } else if (isTicketRelated) {
+      domains = ['dashboard', 'packs', 'ticketStatuses']
     } else {
       domains = ['dashboard', 'packs']
     }
   } else if (subPath.startsWith('/packs/') || subPath.startsWith('/tables/')) {
-    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses']
+    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses']
   } else if (
     subPath.startsWith('/roles/') ||
     subPath.startsWith('/members/') ||
     subPath.startsWith('/invites/')
   ) {
-    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses']
+    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses']
   } else if (subPath.startsWith('/pipelines/')) {
     domains = ['pipelines', 'options', 'dashboard']
   } else if (subPath.startsWith('/invoice-statuses/')) {
     domains = ['invoiceStatuses', 'options', 'dashboard']
+  } else if (subPath.startsWith('/ticket-statuses/')) {
+    domains = ['ticketStatuses', 'options', 'dashboard']
   } else if (subPath.startsWith('/warehouses/')) {
     domains = ['options', 'packs', 'dashboard']
   } else if (subPath.startsWith('/inventory/')) {

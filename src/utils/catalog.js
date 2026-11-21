@@ -76,6 +76,7 @@ export function getSettingsTabs(workspace) {
     : []
   const hasDeal = enabledList.includes('deal')
   const hasInvoice = enabledList.includes('invoice')
+  const hasTicket = enabledList.includes('ticket')
   const tabs = [
     { id: 'workspace', label: 'Workspace' },
     { id: 'packs', label: 'Packs' },
@@ -87,6 +88,9 @@ export function getSettingsTabs(workspace) {
   }
   if (hasInvoice) {
     tabs.push({ id: 'invoice-statuses', label: 'Invoice Statuses' })
+  }
+  if (hasTicket) {
+    tabs.push({ id: 'ticket-statuses', label: 'Ticket Statuses' })
   }
   tabs.push({ id: 'security', label: 'Account & Security' })
   return tabs
