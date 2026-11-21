@@ -290,6 +290,8 @@ export function WorkspaceShell({
   const [visitPrefillNonce, setVisitPrefillNonce] = useState(0)
   const [policyPrefill, setPolicyPrefill] = useState(null)
   const [policyPrefillNonce, setPolicyPrefillNonce] = useState(0)
+  const [ticketPrefill, setTicketPrefill] = useState(null)
+  const [ticketPrefillNonce, setTicketPrefillNonce] = useState(0)
 
   const handleAuditRecorded = useCallback(() => {
     setAuditRefreshKey((prev) => prev + 1)
@@ -301,6 +303,10 @@ export function WorkspaceShell({
 
   const handleClearPolicyPrefill = useCallback(() => {
     setPolicyPrefill(null)
+  }, [])
+
+  const handleClearTicketPrefill = useCallback(() => {
+    setTicketPrefill(null)
   }, [])
 
   const handleStartRecordVisit = useCallback(
@@ -319,6 +325,16 @@ export function WorkspaceShell({
       setPolicyPrefill(prefill || {})
       setPolicyPrefillNonce((prev) => prev + 1)
       onNavigatePane?.('policies', '')
+    },
+    [onNavigatePane],
+  )
+
+  const handleStartCreateTicket = useCallback(
+    (prefill) => {
+      setMobileSidebarOpen(false)
+      setTicketPrefill(prefill || {})
+      setTicketPrefillNonce((prev) => prev + 1)
+      onNavigatePane?.('tickets', '')
     },
     [onNavigatePane],
   )
@@ -664,7 +680,13 @@ export function WorkspaceShell({
                 onSessionExpired,
               }
               if (resolvedPane.paneId === 'accounts') {
-                return <AccountsPane {...crmProps} onCreatePolicy={handleStartCreatePolicy} />
+                return (
+                  <AccountsPane
+                    {...crmProps}
+                    onCreatePolicy={handleStartCreatePolicy}
+                    onCreateTicket={handleStartCreateTicket}
+                  />
+                )
               }
               if (resolvedPane.paneId === 'contacts') {
                 return (
@@ -672,6 +694,7 @@ export function WorkspaceShell({
                     {...crmProps}
                     onRecordVisit={handleStartRecordVisit}
                     onCreatePolicy={handleStartCreatePolicy}
+                    onCreateTicket={handleStartCreateTicket}
                   />
                 )
               }
@@ -743,7 +766,17 @@ export function WorkspaceShell({
                   />
                 )
               }
-              return <TicketsPane {...crmProps} />
+              return (
+                <TicketsPane
+                  key={ticketPrefillNonce}
+                  {...crmProps}
+                  prefillCreate={ticketPrefill}
+                  onClearPrefillCreate={handleClearTicketPrefill}
+                  onOpenTicketStatusSettings={() =>
+                    selectPane('settings', 'ticket-statuses')
+                  }
+                />
+              )
             })()
           ) : resolvedPane.status === 'disabled' || resolvedPane.status === 'unknown' ? (
             <section id="pane-unavailable" className="max-w-4xl mx-auto my-6">

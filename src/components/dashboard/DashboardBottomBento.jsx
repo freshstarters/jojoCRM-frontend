@@ -32,11 +32,12 @@ const REGION_PINS = {
   Central: { cx: 82, cy: 202, color: '#06b6d4' },
 }
 
-function getTicketStatusBadge(status) {
+function getTicketStatusBadge(status, tone = '') {
+  if (tone) return getStageBadgeClass(tone, status)
   const s = String(status || '').toLowerCase()
-  if (s === 'resolved' || s === 'closed') return 'badge badge-success'
-  if (s === 'pending') return 'badge badge-warn'
-  if (s === 'open') return 'badge badge-info'
+  if (s === 'resolved') return 'badge badge-success'
+  if (s === 'open') return 'badge badge-warn'
+  if (s === 'new') return 'badge badge-info'
   return 'badge badge-neutral'
 }
 
@@ -468,7 +469,7 @@ export function DashboardBottomBento({
                       </div>
                     </div>
                     {ticket.status ? (
-                      <span className={`${getTicketStatusBadge(ticket.status)} text-[10px] shrink-0`}>
+                      <span className={`${getTicketStatusBadge(ticket.status, ticket.status_tone)} text-[10px] shrink-0`}>
                         {ticket.status}
                       </span>
                     ) : null}

@@ -17,25 +17,23 @@ import {
 } from '../components/crm/SummaryMiniCharts.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import {
+  canUserManageSalesSettings,
   filterWritablePayload,
+  isFieldEditable,
   isFieldHidden,
   isFieldReadOnly,
 } from '../service/crmService.js'
+import {
+  getTicketStatusBadgeClass,
+  getTicketStatusColor,
+  normalizeTicketStatuses,
+} from '../service/ticketService.js'
 import {
   VISIBILITY_FILTER_OPTIONS,
   buildAssigneeSelectOptions,
 } from '../utils/crmFormOptions.js'
 
-const TICKET_STATUSES = ['New', 'Open', 'Pending', 'Resolved', 'Closed']
 const TICKET_PRIORITIES = ['High', 'Normal', 'Low']
-
-const STATUS_BADGES = {
-  New: 'badge badge-info',
-  Open: 'badge badge-warn',
-  Pending: 'badge badge-neutral',
-  Resolved: 'badge badge-success',
-  Closed: 'badge badge-neutral',
-}
 
 const PRIORITY_BADGES = {
   High: 'badge badge-danger',
@@ -43,20 +41,10 @@ const PRIORITY_BADGES = {
   Low: 'badge badge-neutral',
 }
 
-const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  ...TICKET_STATUSES.map((status) => ({ value: status, label: status })),
-]
-
 const PRIORITY_FILTER_OPTIONS = [
   { value: '', label: 'All priorities' },
   ...TICKET_PRIORITIES.map((priority) => ({ value: priority, label: priority })),
 ]
-
-const STATUS_FIELD_OPTIONS = TICKET_STATUSES.map((status) => ({
-  value: status,
-  label: status,
-}))
 
 const PRIORITY_FIELD_OPTIONS = TICKET_PRIORITIES.map((priority) => ({
   value: priority,
@@ -65,7 +53,7 @@ const PRIORITY_FIELD_OPTIONS = TICKET_PRIORITIES.map((priority) => ({
 
 const EMPTY_FORM = {
   title: '',
-  status: 'New',
+  status: '',
   priority: 'Normal',
   account_id: '',
   contact_id: '',
@@ -79,6 +67,16 @@ const TICKET_FIELD_MAP = {
   account_id: 'account',
   contact_id: 'contact',
   assignee_id: 'assignee',
+  ticket_status_id: 'status',
+}
+
+function buildInitialCreateForm(prefillCreate, defaultStatus = 'New') {
+  return {
+    ...EMPTY_FORM,
+    status: defaultStatus,
+    account_id: prefillCreate?.account_id ? String(prefillCreate.account_id) : '',
+    contact_id: prefillCreate?.contact_id ? String(prefillCreate.contact_id) : '',
+  }
 }
 
 export function TicketsPane({
@@ -90,12 +88,16 @@ export function TicketsPane({
   onInspectRecord,
   onCloseInspect,
   onOpenLinkedRecord,
+  prefillCreate = null,
+  onClearPrefillCreate,
+  onOpenTicketStatusSettings,
   onAuditRecorded,
   onSessionExpired,
 }) {
   const contactLabel = workspace?.contact_label || 'Contact'
   const contactPlural = workspace?.contact_plural_label || 'Contacts'
   const roleName = permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
+  const canManageStatuses = canUserManageSalesSettings(permissions)
 
   const pane = useCrmRecordsPane({
     workspaceSlug: workspace?.slug,
@@ -118,6 +120,38 @@ export function TicketsPane({
   const hideContact = isFieldHidden(fr, 'contact')
   const hideAssignee = isFieldHidden(fr, 'assignee')
   const hideDescription = isFieldHidden(fr, 'description')
+  const canEditStatus = pane.rights.canUpdate && isFieldEditable(fr, 'status')
+
+  const configuredStatuses = useMemo(
+    () => normalizeTicketStatuses(pane.optionsData?.constants?.ticket_statuses),
+    [pane.optionsData?.constants?.ticket_statuses],
+  )
+  const defaultStatusName = configuredStatuses[0]?.name || 'New'
+
+  const statusByLowerName = useMemo(() => {
+    const map = new Map()
+    for (const st of configuredStatuses) {
+      map.set(String(st.name || '').trim().toLowerCase(), st)
+    }
+    return map
+  }, [configuredStatuses])
+
+  const statusFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All statuses' },
+      ...configuredStatuses.map((status) => ({ value: status.name, label: status.name })),
+    ],
+    [configuredStatuses],
+  )
+
+  const statusFieldOptions = useMemo(
+    () =>
+      configuredStatuses.map((status) => ({
+        value: status.name,
+        label: status.name,
+      })),
+    [configuredStatuses],
+  )
 
   const priorityChartItems = useMemo(() => {
     const counts = pane.summary?.priority_counts
@@ -137,15 +171,25 @@ export function TicketsPane({
     }))
   }, [pane.summary?.priority_counts])
 
-  const [createOpen, setCreateOpen] = useState(false)
-  const [createForm, setCreateForm] = useState(EMPTY_FORM)
+  const [createOpen, setCreateOpen] = useState(() => Boolean(prefillCreate))
+  const [createForm, setCreateForm] = useState(() =>
+    buildInitialCreateForm(prefillCreate, 'New'),
+  )
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState(null)
   const [validationError, setValidationError] = useState('')
 
-  const [pickedAccountsById, setPickedAccountsById] = useState({})
-  const [pickedContactsById, setPickedContactsById] = useState({})
+  const [pickedAccountsById, setPickedAccountsById] = useState(() =>
+    prefillCreate?.account?.id
+      ? { [String(prefillCreate.account.id)]: prefillCreate.account }
+      : {},
+  )
+  const [pickedContactsById, setPickedContactsById] = useState(() =>
+    prefillCreate?.contact?.id
+      ? { [String(prefillCreate.contact.id)]: prefillCreate.contact }
+      : {},
+  )
 
   const allContacts = useMemo(
     () => pane.optionsData.contacts || [],
@@ -158,9 +202,12 @@ export function TicketsPane({
   )
 
   const active = pane.activeRecord
+  const activeStatusMeta = active?.status
+    ? statusByLowerName.get(String(active.status).trim().toLowerCase())
+    : null
   const formValues = draft ?? {
     title: active?.title || '',
-    status: active?.status || 'New',
+    status: active?.status || defaultStatusName,
     priority: active?.priority || 'Normal',
     account_id: active?.account_id ? String(active.account_id) : '',
     contact_id: active?.contact_id ? String(active.contact_id) : '',
@@ -169,6 +216,11 @@ export function TicketsPane({
     visibility: active?.visibility || 'workspace',
     shared_role_id: active?.shared_role_id ? String(active.shared_role_id) : '',
   }
+
+  const effectiveCreateStatus =
+    createForm.status && statusByLowerName.has(createForm.status.trim().toLowerCase())
+      ? createForm.status
+      : defaultStatusName
 
   function applyAccountChange(currentForm, nextAccountId, pickedAccount = null) {
     if (pickedAccount?.id) {
@@ -226,9 +278,15 @@ export function TicketsPane({
   }, [hideStatus, hidePriority, hideAccount, hideContact, hideAssignee, contactLabel])
 
   function openCreateModal() {
-    setCreateForm(EMPTY_FORM)
+    setCreateForm(buildInitialCreateForm(null, defaultStatusName))
     setCreateError('')
     setCreateOpen(true)
+  }
+
+  function closeCreateModal() {
+    if (creating) return
+    setCreateOpen(false)
+    onClearPrefillCreate?.()
   }
 
   async function handleCreateSubmit(event) {
@@ -243,19 +301,20 @@ export function TicketsPane({
     }
     setCreateError('')
     setCreating(true)
-    const fieldPayload = filterWritablePayload(
-      {
-        title: createForm.title.trim(),
-        status: createForm.status,
-        priority: createForm.priority,
-        account_id: createForm.account_id ? Number(createForm.account_id) : null,
-        contact_id: createForm.contact_id ? Number(createForm.contact_id) : null,
-        assignee_id: createForm.assignee_id ? Number(createForm.assignee_id) : null,
-        description: createForm.description,
-      },
-      fr,
-      TICKET_FIELD_MAP,
+    const chosenStatus = statusByLowerName.get(
+      String(effectiveCreateStatus || '').trim().toLowerCase(),
     )
+    const rawFieldPayload = {
+      title: createForm.title.trim(),
+      status: effectiveCreateStatus,
+      ...(typeof chosenStatus?.id === 'number' ? { ticket_status_id: chosenStatus.id } : {}),
+      priority: createForm.priority,
+      account_id: createForm.account_id ? Number(createForm.account_id) : null,
+      contact_id: createForm.contact_id ? Number(createForm.contact_id) : null,
+      assignee_id: createForm.assignee_id ? Number(createForm.assignee_id) : null,
+      description: createForm.description,
+    }
+    const fieldPayload = filterWritablePayload(rawFieldPayload, fr, TICKET_FIELD_MAP)
     const res = await pane.createRecord({
       ...fieldPayload,
       visibility: createForm.visibility,
@@ -269,6 +328,7 @@ export function TicketsPane({
       return
     }
     setCreateOpen(false)
+    onClearPrefillCreate?.()
   }
 
   async function handleSaveInspector() {
@@ -277,10 +337,14 @@ export function TicketsPane({
       return
     }
     setValidationError('')
+    const chosenStatus = statusByLowerName.get(
+      String(formValues.status || '').trim().toLowerCase(),
+    )
     const fieldPayload = filterWritablePayload(
       {
         title: formValues.title.trim(),
         status: formValues.status,
+        ...(typeof chosenStatus?.id === 'number' ? { ticket_status_id: chosenStatus.id } : {}),
         priority: formValues.priority,
         account_id: formValues.account_id ? Number(formValues.account_id) : null,
         contact_id: formValues.contact_id ? Number(formValues.contact_id) : null,
@@ -308,6 +372,25 @@ export function TicketsPane({
     }
   }
 
+  async function handleQuickStatusChange(statusItem) {
+    if (!canEditStatus || pane.savingInspector || !active?.id) return
+    if (
+      String(active.status || '').trim().toLowerCase() ===
+      String(statusItem.name || '').trim().toLowerCase()
+    ) {
+      return
+    }
+    setValidationError('')
+    const payload = {
+      status: statusItem.name,
+      ...(typeof statusItem.id === 'number' ? { ticket_status_id: statusItem.id } : {}),
+    }
+    const ok = await pane.saveInspectorRecord(payload)
+    if (ok) {
+      setDraft((prev) => (prev ? { ...prev, status: statusItem.name } : null))
+    }
+  }
+
   function handleInspect(recordId) {
     setDraft(null)
     setValidationError('')
@@ -319,12 +402,24 @@ export function TicketsPane({
       <CrmListPage
         id="pane-tickets"
         title="Support Tickets"
-        subtitle={`Customer support cases and service issues in ${workspace?.name || 'this workspace'}.`}
+        subtitle={`Support cases on Accounts and ${contactPlural} in ${workspace?.name || 'this workspace'}.`}
         roleName={roleName}
         canRead={pane.rights.canRead}
         canCreate={pane.rights.canCreate}
         createLabel="New Ticket"
         onCreateClick={openCreateModal}
+        headerActions={
+          canManageStatuses && onOpenTicketStatusSettings ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onOpenTicketStatusSettings}
+              className="px-3 py-1.5 text-xs"
+            >
+              Manage Statuses
+            </Button>
+          ) : null
+        }
         stats={[
           {
             label: 'Visible tickets',
@@ -336,7 +431,7 @@ export function TicketsPane({
                 {
                   label: 'Open tickets',
                   value: pane.summary?.open_count ?? 0,
-                  caption: 'New, open, or pending',
+                  caption: 'Active queue',
                 },
                 {
                   label: 'Resolved / closed',
@@ -353,7 +448,7 @@ export function TicketsPane({
             </SummaryChartCard>
           ) : null
         }
-        toolbarCaption="Open a ticket to triage priority, status, assignee, linked records, or log activities."
+        toolbarCaption="Open a ticket to move its status, set priority or assignee, link an Account or Patient, or log activities."
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder={`Search tickets by title, account, ${contactLabel.toLowerCase()}, or description...`}
@@ -366,7 +461,7 @@ export function TicketsPane({
                   ariaLabel="Filter tickets by status"
                   value={pane.filters.status || ''}
                   onChange={(val) => pane.updateFilter('status', val)}
-                  options={STATUS_FILTER_OPTIONS}
+                  options={statusFilterOptions}
                 />
               </div>
             ) : null}
@@ -399,6 +494,13 @@ export function TicketsPane({
         columns={columns}
         renderRow={(ticket) => {
           const linkParts = [ticket.account?.name, ticket.contact?.name].filter(Boolean)
+          const rowStatusMeta = ticket.status
+            ? statusByLowerName.get(String(ticket.status).trim().toLowerCase())
+            : null
+          const rowBadgeClass = getTicketStatusBadgeClass(
+            ticket.status_tone || rowStatusMeta?.tone,
+            ticket.status,
+          )
           return (
             <tr
               key={ticket.id}
@@ -410,9 +512,7 @@ export function TicketsPane({
               </td>
               {!hideStatus ? (
                 <td className="py-3 px-4">
-                  <span className={STATUS_BADGES[ticket.status] || 'badge badge-neutral'}>
-                    {ticket.status}
-                  </span>
+                  <span className={rowBadgeClass}>{ticket.status}</span>
                 </td>
               ) : null}
               {!hidePriority ? (
@@ -464,17 +564,15 @@ export function TicketsPane({
       <Modal
         open={createOpen}
         title="Create Support Ticket"
-        subtitle="Log a customer issue or internal support case."
-        onClose={() => {
-          if (!creating) setCreateOpen(false)
-        }}
+        subtitle={`Log a support case on an Account or ${contactLabel}. Starts at ${defaultStatusName}.`}
+        onClose={closeCreateModal}
         footer={
           <>
             <Button
               type="button"
               variant="secondary"
               disabled={creating}
-              onClick={() => setCreateOpen(false)}
+              onClick={closeCreateModal}
               className="px-3 py-1.5 text-xs"
             >
               Cancel
@@ -502,7 +600,7 @@ export function TicketsPane({
                 required={!isFieldReadOnly(fr, 'title')}
                 value={createForm.title}
                 onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="e.g. Sensor telemetry offline at Tema warehouse"
+                placeholder={`e.g. Follow-up lab request for ${contactLabel.toLowerCase()}`}
                 disabled={creating || isFieldReadOnly(fr, 'title')}
                 className="crm-input w-full px-3 py-2"
               />
@@ -517,9 +615,9 @@ export function TicketsPane({
                   <Select
                     id="new-ticket-status"
                     ariaLabel="Ticket status"
-                    value={createForm.status}
+                    value={effectiveCreateStatus}
                     onChange={(val) => setCreateForm((f) => ({ ...f, status: val }))}
-                    options={STATUS_FIELD_OPTIONS}
+                    options={statusFieldOptions}
                     disabled={creating || isFieldReadOnly(fr, 'status')}
                   />
                 </div>
@@ -683,8 +781,58 @@ export function TicketsPane({
                 .join(' · ')
             : ''
         }
-        badgeClassName={STATUS_BADGES[active?.status] || 'badge badge-neutral'}
+        badgeClassName={getTicketStatusBadgeClass(
+          active?.status_tone || activeStatusMeta?.tone,
+          active?.status,
+        )}
       >
+        {!hideStatus && active ? (
+          <div className="p-2.5 rounded-lg border crm-border crm-subtle space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-sub">
+                Status Stepper
+              </span>
+              {!canEditStatus ? (
+                <span className="text-[11px] text-sub">
+                  {!pane.rights.canUpdate ? 'Update permission required' : 'Read-only field'}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {configuredStatuses.map((st) => {
+                const isCurrent =
+                  String(active.status || '').trim().toLowerCase() ===
+                  String(st.name || '').trim().toLowerCase()
+                const dotColor = getTicketStatusColor(st.tone, st.name)
+                return (
+                  <Button
+                    key={st.id}
+                    type="button"
+                    variant={isCurrent ? 'primary' : 'secondary'}
+                    disabled={!canEditStatus || pane.savingInspector}
+                    onClick={() => handleQuickStatusChange(st)}
+                    data-tooltip={
+                      !canEditStatus
+                        ? !pane.rights.canUpdate
+                          ? `Your ${roleName} role cannot update tickets`
+                          : 'Status is read-only for your role'
+                        : undefined
+                    }
+                    className="px-2.5 py-1 text-[11px] font-medium flex items-center gap-1.5"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: isCurrent ? '#ffffff' : dotColor }}
+                      aria-hidden="true"
+                    />
+                    <span>{st.name}</span>
+                  </Button>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
         {!hideTitle ? (
           <div className="space-y-1">
             <FieldLabel htmlFor="ticket-insp-title" label="Title" readOnly={isFieldReadOnly(fr, 'title')} />
@@ -715,7 +863,7 @@ export function TicketsPane({
                     setValidationError('')
                     setDraft({ ...formValues, status: val })
                   }}
-                  options={STATUS_FIELD_OPTIONS}
+                  options={statusFieldOptions}
                   disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'status')}
                 />
               </div>

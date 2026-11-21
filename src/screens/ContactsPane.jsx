@@ -60,6 +60,7 @@ export function ContactsPane({
   onOpenLinkedRecord,
   onRecordVisit,
   onCreatePolicy,
+  onCreateTicket,
   onAuditRecorded,
   onSessionExpired,
 }) {
@@ -77,6 +78,12 @@ export function ContactsPane({
       Array.isArray(workspace?.enabled_object_keys) &&
       workspace.enabled_object_keys.includes('policy') &&
       getObjectRights(permissions, 'policy').canCreate,
+  )
+  const canCreateTicket = Boolean(
+    onCreateTicket &&
+      Array.isArray(workspace?.enabled_object_keys) &&
+      workspace.enabled_object_keys.includes('ticket') &&
+      getObjectRights(permissions, 'ticket').canCreate,
   )
 
   const pane = useCrmRecordsPane({
@@ -573,8 +580,32 @@ export function ContactsPane({
         onSessionExpired={onSessionExpired}
         badgeText={!hideAccount ? active?.account?.name || 'Standalone' : ''}
         headerActions={
-          (canRecordVisit || canCreatePolicy) && active ? (
-            <div className="flex items-center gap-1.5">
+          (canRecordVisit || canCreatePolicy || canCreateTicket) && active ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {canCreateTicket ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    onCreateTicket({
+                      account_id: active.account_id || '',
+                      account: active.account || null,
+                      contact_id: active.id,
+                      contact: {
+                        id: active.id,
+                        name: active.name || active.display_label,
+                        email: active.email || '',
+                        phone: active.phone || '',
+                        account_id: active.account_id || null,
+                        account: active.account || null,
+                      },
+                    })
+                  }
+                  className="px-2.5 py-1 text-[11px] font-medium"
+                >
+                  New Ticket
+                </Button>
+              ) : null}
               {canRecordVisit ? (
                 <Button
                   type="button"
