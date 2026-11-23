@@ -55,6 +55,7 @@ const OBJECT_TYPE_LABELS = {
   visit: 'Visit',
   ticket: 'Ticket',
   ticket_status: 'Ticket status',
+  campaign: 'Campaign',
   product: 'Product',
   line_item: 'Line item',
   invoice: 'Invoice',

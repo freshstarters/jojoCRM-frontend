@@ -15,6 +15,7 @@ const BASE_SEARCH_OBJECTS = [
   { key: 'appointment', label: 'Appointment', plural: 'Appointments' },
   { key: 'visit', label: 'Visit', plural: 'Visits' },
   { key: 'ticket', label: 'Ticket', plural: 'Tickets' },
+  { key: 'campaign', label: 'Campaign', plural: 'Campaigns' },
   { key: 'activity', label: 'Activity', plural: 'Activities' },
 ]
 

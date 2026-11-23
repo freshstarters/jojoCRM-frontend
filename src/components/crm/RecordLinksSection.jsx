@@ -230,6 +230,20 @@ export function RecordLinksSection({
     })
   }
 
+  if (Array.isArray(linkedRecords.campaigns) && linkedRecords.campaigns.length > 0) {
+    groups.push({
+      title: 'Campaigns',
+      items: linkedRecords.campaigns.map((cmp) => ({
+        paneId: 'campaigns',
+        recordId: cmp.id,
+        label: cmp.name || cmp.code,
+        meta: [cmp.channel_label || cmp.channel, cmp.status]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    })
+  }
+
   if (Array.isArray(linkedRecords.source_leads) && linkedRecords.source_leads.length > 0) {
     groups.push({
       title:

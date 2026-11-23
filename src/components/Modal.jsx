@@ -37,8 +37,8 @@ export function Modal({
         }
       }}
     >
-      <div className={`w-full ${maxWidthClass} crm-modal p-6 space-y-4`.trim()}>
-        <div className="flex items-start justify-between gap-3 pb-3 border-b crm-border">
+      <div className={`w-full ${maxWidthClass} crm-modal p-6 flex flex-col max-h-[90vh]`.trim()}>
+        <div className="flex items-start justify-between gap-3 pb-3 border-b crm-border shrink-0">
           <div>
             <h3
               id="modalDialogTitle"
@@ -74,10 +74,10 @@ export function Modal({
           )}
         </div>
 
-        <div className="text-xs text-body">{children}</div>
+        <div className="text-xs text-body py-4 overflow-y-auto flex-1 min-h-0">{children}</div>
 
         {footer && (
-          <div className="pt-3 border-t crm-border flex justify-end space-x-2">
+          <div className="pt-3 border-t crm-border flex justify-end space-x-2 shrink-0">
             {footer}
           </div>
         )}
