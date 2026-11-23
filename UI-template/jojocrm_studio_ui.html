@@ -1568,7 +1568,7 @@
       border-radius: 0.85rem !important;
     }
 
-    /* Top Floating Pill Command Bar (Zero Left Sidebar) */
+    /* Top Floating 2-Row Pill Command Bar (Zero Left Sidebar) */
     .studio-topbar {
       background-color: var(--bg-sidebar);
       backdrop-filter: blur(20px);
@@ -1577,20 +1577,38 @@
       border-radius: 1rem !important;
       box-shadow: var(--shadow-card);
     }
-    .studio-pill-nav {
-      display: inline-flex;
+    .studio-topbar-row1 {
+      display: flex;
       align-items: center;
-      gap: 0.2rem;
-      padding: 0.22rem;
-      border-radius: 0.75rem !important;
-      background-color: var(--bg-inset);
-      border: 1px solid var(--border-color);
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 0.95rem;
+    }
+    .studio-topbar-row2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 0.75rem;
+      border-top: 1px solid var(--border-color);
+    }
+    .studio-pill-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .studio-pill-nav::-webkit-scrollbar {
+      display: none;
     }
     .studio-nav-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.38rem 0.72rem;
+      gap: 0.38rem;
+      padding: 0.36rem 0.68rem;
       border-radius: 0.55rem !important;
       font-size: 0.75rem;
       font-weight: 500;
@@ -1599,6 +1617,7 @@
       border: 1px solid transparent;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .studio-nav-pill:hover {
@@ -1611,6 +1630,17 @@
       border-color: var(--border-strong);
       box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
       font-weight: 600;
+    }
+    #directoryMoreMenu {
+      position: fixed;
+      z-index: 10005;
+      width: 13.5rem;
+      background-color: var(--bg-modal);
+      border: 1px solid var(--border-strong);
+      border-radius: 0.85rem !important;
+      box-shadow: var(--shadow-modal);
+      padding: 0.4rem;
+      animation: dropdownFadeIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .studio-subnav-pill {
       padding: 0.32rem 0.7rem;
@@ -1799,166 +1829,186 @@
        ======================================================================== -->
   <div class="flex-1 flex flex-col h-full overflow-y-auto relative" onclick="closePopoversOnOutsideClick(event)">
 
-    <!-- TOP FLOATING PILL COMMAND BAR -->
+    <!-- TOP FLOATING 2-ROW COMMAND BAR -->
     <div class="sticky top-0 z-30 pt-3 px-3 sm:px-6 pb-2">
-      <header class="studio-topbar max-w-[1460px] mx-auto px-3.5 sm:px-4 h-14 flex items-center justify-between gap-3">
-        <!-- Left: Workspace Brand Emblem -->
-        <div class="flex items-center gap-2.5 shrink-0">
-          <button type="button" onclick="switchTab('dashboard')" class="flex items-center gap-2.5 text-left group">
-            <div class="w-8 h-8 rounded-lg btn-primary flex items-center justify-center font-bold text-xs text-white shrink-0">K</div>
-            <div class="hidden xl:block leading-tight">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-semibold text-main">Kora Industrial</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" data-tooltip="Accra HQ · GHS Verified"></span>
+      <header class="studio-topbar max-w-[1460px] mx-auto overflow-visible">
+        <!-- ROW 1: Workspace Brand + Prominent Search Bar + Utility Actions -->
+        <div class="studio-topbar-row1">
+          <!-- Left: Workspace Brand Emblem & Breadcrumb -->
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" onclick="switchTab('dashboard')" class="flex items-center gap-2.5 text-left group">
+              <div class="w-8 h-8 rounded-lg btn-primary flex items-center justify-center font-bold text-xs text-white shrink-0">K</div>
+              <div class="hidden sm:block leading-tight">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-main">Kora Industrial</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" data-tooltip="Accra HQ · GHS Verified"></span>
+                </div>
+                <div class="text-[10px] text-sub font-mono-studio">STUDIO · <span id="headerBreadcrumb">Dashboard Overview</span></div>
               </div>
-              <div class="text-[10px] text-sub font-mono-studio">STUDIO · <span id="headerBreadcrumb">Dashboard</span></div>
-            </div>
-          </button>
-        </div>
-
-        <!-- Center-Left: Grouped Floating Pill Navigation -->
-        <nav class="studio-pill-nav overflow-x-auto" aria-label="Primary workspace navigation">
-          <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="studio-nav-pill nav-item active">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span>Overview</span>
-          </button>
-          <button type="button" onclick="switchTab('deals')" data-tab="deals" class="studio-nav-pill nav-item">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/></svg>
-            <span>Deals</span>
-            <span id="navDealsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">6</span>
-          </button>
-          <button type="button" onclick="switchTab('stock')" data-tab="stock" class="studio-nav-pill nav-item">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Invoicing</span>
-          </button>
-          <button type="button" onclick="switchTab('accounts')" data-tab-group="crm" data-tab="accounts" class="studio-nav-pill nav-item">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-            <span>CRM</span>
-            <span id="navAccountsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">6</span>
-          </button>
-          <button type="button" onclick="switchTab('tickets')" data-tab-group="ops" data-tab="tickets" class="studio-nav-pill nav-item">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Ops &amp; Flows</span>
-            <span id="navTicketsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">3</span>
-          </button>
-          <button type="button" onclick="switchTab('settings')" data-tab="settings" class="studio-nav-pill nav-item">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.05 1.42 1.2.15.04.3.05.46.05H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span class="hidden md:inline">Settings</span>
-          </button>
-        </nav>
-
-        <!-- Right Utility Cluster: Command Palette, Quick Create, Role Pill, Theme, AI, Audit -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <!-- Raycast-Style Command Palette Trigger -->
-          <button type="button" onclick="openCommandPalette()" class="crm-input px-2.5 py-1.5 text-xs flex items-center gap-2 text-sub hover:text-main transition-colors">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <span class="hidden lg:inline">Search or jump...</span>
-            <kbd class="font-mono-studio text-[10px] px-1.5 py-0.5 rounded bg-white/5 border crm-border text-sub">⌘K</kbd>
-          </button>
-
-          <!-- Quick Create (+) -->
-          <button id="quickCreateBtn" type="button" onclick="toggleQuickCreateMenu(event)" class="btn-primary px-2.5 py-1.5 text-xs inline-flex items-center gap-1" data-tooltip="Create record">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span class="hidden sm:inline">New</span>
-          </button>
-
-          <!-- Compact Role Lens Switcher -->
-          <div class="hidden md:flex items-center">
-            <select id="roleSelector" onchange="handleRoleChange(this.value)" class="crm-input px-2.5 py-1.5 text-xs font-medium">
-              <option value="Owner">Owner · Full</option>
-              <option value="Staff">Staff · Rep</option>
-            </select>
-            <span id="roleLensBadge" class="hidden">Full Access</span>
+            </button>
           </div>
 
-          <!-- SMS Wallet Pill -->
-          <button type="button" onclick="topUpSmsWallet()" class="hidden 2xl:inline-flex btn-secondary px-2.5 py-1.5 text-xs items-center gap-1.5" data-tooltip="Hubtel SMS Wallet · Click to top up GHS 100">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span id="sidebarSmsBalance" class="num-tabular font-semibold">GHS 420.50</span>
-          </button>
+          <!-- Center: Spacious Command Search Trigger -->
+          <div class="flex-1 max-w-lg mx-1 sm:mx-4">
+            <button type="button" onclick="openCommandPalette()" class="crm-input w-full px-3 py-1.5 text-xs flex items-center justify-between gap-2 text-sub hover:text-main transition-colors">
+              <span class="flex items-center gap-2 min-w-0 truncate">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span class="truncate">Search accounts, contacts, deals, invoices, or run a command...</span>
+              </span>
+              <kbd class="font-mono-studio text-[10px] px-1.5 py-0.5 rounded bg-white/5 border crm-border text-sub shrink-0">⌘K</kbd>
+            </button>
+          </div>
 
-          <!-- Light / Dark Toggle -->
-          <button onclick="toggleLightDarkTheme()" id="themeToggleBtn" class="icon-plain p-1.5 rounded-lg hover:bg-white/5" data-tooltip="Switch to light mode" aria-label="Toggle theme">
-            <svg id="themeIconSun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-            </svg>
-            <svg id="themeIconMoon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-          </button>
+          <!-- Right Utility Cluster: Quick Create, Role Pill, SMS Wallet, Theme, AI, Audit -->
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <!-- Quick Create (+) -->
+            <button id="quickCreateBtn" type="button" onclick="toggleQuickCreateMenu(event)" class="btn-primary px-2.5 py-1.5 text-xs inline-flex items-center gap-1" data-tooltip="Create record">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span class="hidden sm:inline">New</span>
+            </button>
 
-          <!-- Theme Tokens Popover -->
-          <div class="relative">
-            <button id="appearanceBtn" onclick="toggleThemePopover()" class="icon-plain p-1.5 rounded-lg hover:bg-white/5" data-tooltip="Theme & Accents" aria-label="Appearance">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/>
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            <!-- Compact Role Lens Switcher -->
+            <div class="hidden md:flex items-center">
+              <select id="roleSelector" onchange="handleRoleChange(this.value)" class="crm-input px-2.5 py-1.5 text-xs font-medium">
+                <option value="Owner">Owner · Full Access</option>
+                <option value="Staff">Staff · Sales Rep</option>
+              </select>
+              <span id="roleLensBadge" class="hidden">Full Access</span>
+            </div>
+
+            <!-- SMS Wallet Pill -->
+            <button type="button" onclick="topUpSmsWallet()" class="hidden xl:inline-flex btn-secondary px-2.5 py-1.5 text-xs items-center gap-1.5" data-tooltip="Hubtel SMS Wallet · Click to top up GHS 100">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="sidebarSmsBalance" class="num-tabular font-semibold">GHS 420.50</span>
+            </button>
+
+            <!-- Light / Dark Toggle -->
+            <button onclick="toggleLightDarkTheme()" id="themeToggleBtn" class="icon-plain p-1.5 rounded-lg hover:bg-white/5" data-tooltip="Switch to light mode" aria-label="Toggle theme">
+              <svg id="themeIconSun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+              <svg id="themeIconMoon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
               </svg>
             </button>
-            <div id="themePopover" class="hidden crm-card p-4 shadow-xl space-y-4">
-              <div class="flex items-center justify-between border-b crm-border pb-2.5">
-                <span class="text-xs font-semibold text-main">Studio Theme Tokens</span>
-                <button onclick="toggleThemePopover()" class="text-xs text-sub hover:text-main">✕</button>
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-sub mb-1.5">Surface Mode</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button onclick="setThemeMode('dark')" id="modeBtnDark" class="btn-secondary py-1.5 text-xs font-medium">Dark Studio</button>
-                  <button onclick="setThemeMode('light')" id="modeBtnLight" class="btn-secondary py-1.5 text-xs font-medium">Crisp Light</button>
+
+            <!-- Theme Tokens Popover -->
+            <div class="relative">
+              <button id="appearanceBtn" onclick="toggleThemePopover()" class="icon-plain p-1.5 rounded-lg hover:bg-white/5" data-tooltip="Theme & Accents" aria-label="Appearance">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/>
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                </svg>
+              </button>
+              <div id="themePopover" class="hidden crm-card p-4 shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b crm-border pb-2.5">
+                  <span class="text-xs font-semibold text-main">Studio Theme Tokens</span>
+                  <button onclick="toggleThemePopover()" class="text-xs text-sub hover:text-main">✕</button>
                 </div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-sub mb-1.5">Luminous Accent</label>
-                <div class="grid grid-cols-4 gap-2">
-                  <button onclick="setBrandAccent('indigo')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span><span>Indigo</span></button>
-                  <button onclick="setBrandAccent('blue')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span><span>Blue</span></button>
-                  <button onclick="setBrandAccent('emerald')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span>Mint</span></button>
-                  <button onclick="setBrandAccent('slate')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>Mono</span></button>
+                <div>
+                  <label class="block text-[11px] font-medium text-sub mb-1.5">Surface Mode</label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setThemeMode('dark')" id="modeBtnDark" class="btn-secondary py-1.5 text-xs font-medium">Dark Studio</button>
+                    <button onclick="setThemeMode('light')" id="modeBtnLight" class="btn-secondary py-1.5 text-xs font-medium">Crisp Light</button>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-sub mb-1.5">Typography</label>
-                <select onchange="setFontFamily(this.value)" id="fontSelector" class="crm-input w-full px-2.5 py-1.5 text-xs">
-                  <option value="inter">Inter (Studio Sans)</option>
-                  <option value="jakarta">Plus Jakarta Sans</option>
-                  <option value="system">System UI</option>
-                </select>
+                <div>
+                  <label class="block text-[11px] font-medium text-sub mb-1.5">Luminous Accent</label>
+                  <div class="grid grid-cols-4 gap-2">
+                    <button onclick="setBrandAccent('indigo')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span><span>Indigo</span></button>
+                    <button onclick="setBrandAccent('blue')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span><span>Blue</span></button>
+                    <button onclick="setBrandAccent('emerald')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span>Mint</span></button>
+                    <button onclick="setBrandAccent('slate')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span>Mono</span></button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-sub mb-1.5">Typography</label>
+                  <select onchange="setFontFamily(this.value)" id="fontSelector" class="crm-input w-full px-2.5 py-1.5 text-xs">
+                    <option value="inter">Inter (Studio Sans)</option>
+                    <option value="jakarta">Plus Jakarta Sans</option>
+                    <option value="system">System UI</option>
+                  </select>
+                </div>
               </div>
             </div>
+
+            <!-- AI Copilot -->
+            <button onclick="openAiModal()" class="btn-secondary p-1.5 sm:px-2.5 sm:py-1.5 text-xs inline-flex items-center gap-1.5" data-tooltip="AI Copilot">
+              <svg class="w-3.5 h-3.5" style="color: var(--brand-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+              <span class="hidden xl:inline">AI</span>
+            </button>
+
+            <!-- Audit Log -->
+            <button onclick="toggleAuditDrawer()" class="btn-secondary p-1.5 sm:px-2.5 sm:py-1.5 text-xs inline-flex items-center gap-1.5" data-tooltip="Audit Log">
+              <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span id="auditCountBadge" class="badge badge-neutral text-[10px] py-0 px-1.5 num-tabular">6</span>
+            </button>
           </div>
+        </div>
 
-          <!-- AI Copilot -->
-          <button onclick="openAiModal()" class="btn-secondary p-1.5 sm:px-2.5 sm:py-1.5 text-xs inline-flex items-center gap-1.5" data-tooltip="AI Copilot">
-            <svg class="w-3.5 h-3.5" style="color: var(--brand-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
-            <span class="hidden xl:inline">AI</span>
-          </button>
+        <!-- ROW 2: Full Horizontal Workspace Tabs Strip -->
+        <div class="studio-topbar-row2">
+          <nav id="studioPrimaryTabs" class="studio-pill-nav" aria-label="Workspace tabs">
+            <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="studio-nav-pill nav-item active">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Overview</span>
+            </button>
+            <button type="button" onclick="switchTab('deals')" data-tab="deals" class="studio-nav-pill nav-item">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/></svg>
+              <span>Deals</span>
+              <span id="navDealsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">6</span>
+            </button>
+            <button type="button" onclick="switchTab('stock')" data-tab="stock" class="studio-nav-pill nav-item">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>Invoicing</span>
+            </button>
+            <button type="button" onclick="switchTab('accounts')" data-tab="accounts" class="studio-nav-pill nav-item">
+              <span>Accounts</span>
+              <span id="navAccountsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">6</span>
+            </button>
+            <button type="button" onclick="switchTab('contacts')" data-tab="contacts" class="studio-nav-pill nav-item">
+              <span>Contacts</span>
+              <span id="navContactsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">6</span>
+            </button>
+            <button type="button" onclick="switchTab('leads')" data-tab="leads" class="studio-nav-pill nav-item">
+              <span>Leads</span>
+              <span id="navLeadsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">3</span>
+            </button>
+            <button type="button" onclick="switchTab('contracts')" data-tab="contracts" class="studio-nav-pill nav-item">
+              <span>Contracts</span>
+              <span id="navContractsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">4</span>
+            </button>
+            <button type="button" onclick="switchTab('tickets')" data-tab="tickets" class="studio-nav-pill nav-item">
+              <span>Tickets</span>
+              <span id="navTicketsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">3</span>
+            </button>
+            <button type="button" onclick="switchTab('campaigns')" data-tab="campaigns" class="studio-nav-pill nav-item">
+              <span>Campaigns</span>
+              <span id="navCampaignsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">3</span>
+            </button>
+            <button type="button" onclick="switchTab('automations')" data-tab="automations" class="studio-nav-pill nav-item">
+              <span>Automations</span>
+              <span id="navAutomationsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">2</span>
+            </button>
+            <button type="button" onclick="switchTab('inspections')" data-tab="inspections" class="studio-nav-pill nav-item">
+              <span>Custom Tables</span>
+              <span id="navInspectionsCount" class="font-mono-studio text-[10px] px-1.5 py-0 rounded bg-white/5 text-sub num-tabular">3</span>
+            </button>
+            <button type="button" onclick="switchTab('settings')" data-tab="settings" class="studio-nav-pill nav-item">
+              <span>Settings</span>
+            </button>
+          </nav>
 
-          <!-- Audit Log -->
-          <button onclick="toggleAuditDrawer()" class="btn-secondary p-1.5 sm:px-2.5 sm:py-1.5 text-xs inline-flex items-center gap-1.5" data-tooltip="Audit Log">
-            <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span id="auditCountBadge" class="badge badge-neutral text-[10px] py-0 px-1.5 num-tabular">6</span>
+          <button id="directoryMoreBtn" type="button" onclick="toggleDirectoryMoreMenu(event)" class="studio-nav-pill shrink-0" aria-haspopup="menu" aria-expanded="false">
+            <span>More</span>
+            <svg class="w-3 h-3 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
         </div>
       </header>
-
-      <!-- CONTEXTUAL SUB-NAVIGATION STRIP (Shown for CRM & Ops Module Groups) -->
-      <div id="studioContextSubnav" class="hidden max-w-[1460px] mx-auto mt-2 px-1 flex items-center justify-between gap-3 flex-wrap">
-        <div id="studioSubnavPills" class="flex items-center gap-1.5 flex-wrap"></div>
-        <div class="hidden sm:flex items-center gap-2 text-[11px] text-sub">
-          <span class="font-mono-studio">Tip:</span>
-          <span>Check rows for Bulk Actions or toggle Card Grid</span>
-        </div>
-      </div>
     </div>
 
-    <!-- Hidden Legacy Count Holders (keeps render functions 100% compatible) -->
+    <!-- Hidden Legacy Search Compatibility Holders -->
     <div class="hidden">
-      <span id="navContactsCount">6</span>
-      <span id="navLeadsCount">3</span>
-      <span id="navContractsCount">4</span>
-      <span id="navCampaignsCount">3</span>
-      <span id="navAutomationsCount">2</span>
-      <span id="navInspectionsCount">3</span>
       <input id="globalSearchInput" type="text" />
       <div id="globalSearchResults"><div id="globalSearchResultsList"></div></div>
     </div>
@@ -4721,6 +4771,21 @@
     <button type="button" onclick="clearStudioBulkSelection()" class="text-[11px] text-sub hover:text-main px-1.5">Clear</button>
   </div>
 
+  <!-- DIRECTORY MODULES POPOVER (More ▾) -->
+  <div id="directoryMoreMenu" class="hidden" role="menu" aria-label="Additional workspace modules">
+    <div class="px-2.5 py-1.5 text-[10px] font-mono-studio uppercase tracking-wider text-sub border-b crm-border">Directory &amp; Ops Modules</div>
+    <div class="py-1 space-y-0.5">
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('products');" class="custom-context-item"><span class="font-medium">Products Catalog</span><span class="badge badge-neutral">Catalog</span></button>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('jobs');" class="custom-context-item"><span class="font-medium">Field Jobs</span><span class="badge badge-info">Ops</span></button>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('appointments');" class="custom-context-item"><span class="font-medium">Appointments</span><span class="badge badge-info">Ops</span></button>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('assets');" class="custom-context-item"><span class="font-medium">Tracked Assets</span><span class="badge badge-neutral">Ops</span></button>
+      <div class="custom-context-divider"></div>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('suppliers');" class="custom-context-item"><span class="font-medium">Suppliers</span><span class="badge badge-neutral">Supply</span></button>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('purchases');" class="custom-context-item"><span class="font-medium">Purchase Orders</span><span class="badge badge-neutral">Supply</span></button>
+      <button type="button" onclick="closeDirectoryMoreMenu(); openDirectoryShortcut('shipments');" class="custom-context-item"><span class="font-medium">Shipments</span><span class="badge badge-neutral">Supply</span></button>
+    </div>
+  </div>
+
   <!-- QUICK CREATE POPOVER -->
   <div id="quickCreateMenu" class="hidden" role="menu" aria-label="Quick create">
     <div class="px-2.5 py-1.5 text-[10px] font-mono-studio uppercase tracking-wider text-sub border-b crm-border">Create New Record</div>
@@ -6822,6 +6887,8 @@
       if (cmd && !cmd.classList.contains('hidden')) { closeCommandPalette(); return true; }
       const qcm = document.getElementById('quickCreateMenu');
       if (qcm && !qcm.classList.contains('hidden')) { closeQuickCreateMenu(); return true; }
+      const dmm = document.getElementById('directoryMoreMenu');
+      if (dmm && !dmm.classList.contains('hidden')) { closeDirectoryMoreMenu(); return true; }
       const ctx = document.getElementById('customContextMenu');
       if (ctx && !ctx.classList.contains('hidden')) { closeContextMenu(); return true; }
       if (datePortalEl && !datePortalEl.classList.contains('hidden')) { closeCustomDatePicker(true); return true; }
@@ -6873,45 +6940,44 @@
        STUDIO COMMAND PALETTE, CONTEXTUAL SUB-NAV & MODERN DATA-GRID ENGINE
        ------------------------------------------------------------------------ */
     function updateStudioNavigationChrome(tabId) {
-      const crmTabs = [
-        { id: 'accounts', label: 'Accounts' },
-        { id: 'contacts', label: 'Contacts' },
-        { id: 'leads', label: 'Leads' },
-        { id: 'contracts', label: 'Contracts' },
-        { id: 'products', label: 'Products', dir: true }
-      ];
-      const opsTabs = [
-        { id: 'tickets', label: 'Support Tickets' },
-        { id: 'campaigns', label: 'Campaigns' },
-        { id: 'automations', label: 'Automations' },
-        { id: 'inspections', label: 'Custom Tables' },
-        { id: 'jobs', label: 'Jobs', dir: true },
-        { id: 'appointments', label: 'Appointments', dir: true }
-      ];
-
-      const isCrm = crmTabs.some(t => t.id === tabId);
-      const isOps = opsTabs.some(t => t.id === tabId);
-      const subnav = document.getElementById('studioContextSubnav');
-      const pills = document.getElementById('studioSubnavPills');
-
-      document.querySelectorAll('.studio-nav-pill').forEach(btn => {
-        const g = btn.getAttribute('data-tab-group');
-        const active = btn.dataset.tab === tabId || (g === 'crm' && isCrm) || (g === 'ops' && isOps);
-        btn.classList.toggle('active', active);
+      const directoryKeys = ['products', 'jobs', 'appointments', 'assets', 'suppliers', 'purchases', 'shipments'];
+      document.querySelectorAll('#studioPrimaryTabs .studio-nav-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
       });
-
-      if (subnav && pills) {
-        const list = isCrm ? crmTabs : isOps ? opsTabs : null;
-        if (!list) {
-          subnav.classList.add('hidden');
-        } else {
-          subnav.classList.remove('hidden');
-          pills.innerHTML = list.map(item => `
-            <button type="button" onclick="${item.dir ? `openDirectoryShortcut('${item.id}')` : `switchTab('${item.id}')`}" class="studio-subnav-pill ${item.id === tabId ? 'active' : ''}">${item.label}</button>
-          `).join('');
-        }
+      const moreBtn = document.getElementById('directoryMoreBtn');
+      if (moreBtn) {
+        moreBtn.classList.toggle('active', directoryKeys.includes(tabId));
       }
       setTimeout(resizeAllStudioCharts, 40);
+    }
+
+    function toggleDirectoryMoreMenu(event) {
+      event?.stopPropagation();
+      closeCustomDropdown();
+      closeCustomDatePicker();
+      closeContextMenu();
+      closeQuickCreateMenu();
+      closeDirectoryMoreMenu();
+      const menu = document.getElementById('directoryMoreMenu');
+      const btn = document.getElementById('directoryMoreBtn');
+      if (!menu || !btn) return;
+      if (!menu.classList.contains('hidden')) {
+        closeDirectoryMoreMenu();
+        return;
+      }
+      menu.classList.remove('hidden');
+      btn.setAttribute('aria-expanded', 'true');
+      const rect = btn.getBoundingClientRect();
+      const mw = menu.offsetWidth || 216;
+      menu.style.left = `${Math.max(8, Math.min(rect.right - mw, window.innerWidth - mw - 10))}px`;
+      menu.style.top = `${rect.bottom + 8}px`;
+    }
+
+    function closeDirectoryMoreMenu() {
+      const menu = document.getElementById('directoryMoreMenu');
+      const btn = document.getElementById('directoryMoreBtn');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
     function openCommandPalette() {
@@ -6919,6 +6985,7 @@
       closeCustomDatePicker();
       closeContextMenu();
       closeQuickCreateMenu();
+      closeDirectoryMoreMenu();
       const bd = document.getElementById('commandPaletteBackdrop');
       const inp = document.getElementById('commandPaletteInput');
       if (!bd || !inp) return;
@@ -7143,6 +7210,9 @@
         if (!e.target.closest('#quickCreateMenu') && !e.target.closest('#quickCreateBtn')) {
           closeQuickCreateMenu();
         }
+        if (!e.target.closest('#directoryMoreMenu') && !e.target.closest('#directoryMoreBtn')) {
+          closeDirectoryMoreMenu();
+        }
       });
 
       document.addEventListener('contextmenu', (e) => {
@@ -7208,6 +7278,8 @@
         closeCustomDropdown();
         closeCustomDatePicker();
         closeContextMenu();
+        closeQuickCreateMenu();
+        closeDirectoryMoreMenu();
       });
       document.addEventListener('scroll', (e) => {
         if (e.target && (e.target.id === 'customDropdownPortal' || e.target.closest?.('#customDropdownPortal') || e.target.closest?.('#customDatePickerPortal'))) return;

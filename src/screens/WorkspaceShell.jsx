@@ -19,6 +19,9 @@ const AccountsPane = lazy(() =>
 const AppointmentsPane = lazy(() =>
   import('./AppointmentsPane.jsx').then((m) => ({ default: m.AppointmentsPane })),
 )
+const CampaignsPane = lazy(() =>
+  import('./CampaignsPane.jsx').then((m) => ({ default: m.CampaignsPane })),
+)
 const ContactsPane = lazy(() =>
   import('./ContactsPane.jsx').then((m) => ({ default: m.ContactsPane })),
 )
@@ -665,6 +668,7 @@ export function WorkspaceShell({
               'appointments',
               'visits',
               'tickets',
+              'campaigns',
             ].includes(resolvedPane.paneId) ? (
             (() => {
               const crmProps = {
@@ -765,6 +769,9 @@ export function WorkspaceShell({
                     onClearPrefillCreate={handleClearVisitPrefill}
                   />
                 )
+              }
+              if (resolvedPane.paneId === 'campaigns') {
+                return <CampaignsPane {...crmProps} />
               }
               return (
                 <TicketsPane
