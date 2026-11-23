@@ -401,6 +401,8 @@ export const INSPECTABLE_OBJECT_PANES = {
   policies: 'policies',
   ticket: 'tickets',
   tickets: 'tickets',
+  campaign: 'campaigns',
+  campaigns: 'campaigns',
 }
 
 export function buildWorkspacePath(slug, paneId = 'dashboard', subtabId = '', options = {}) {
