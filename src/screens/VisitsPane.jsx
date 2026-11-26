@@ -262,6 +262,14 @@ export function VisitsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Visit"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'visit',
+          objectLabel: 'Visits',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Visible visits',

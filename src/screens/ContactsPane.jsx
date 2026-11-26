@@ -237,6 +237,14 @@ export function ContactsPane({
         canCreate={pane.rights.canCreate}
         createLabel={`New ${contactLabel}`}
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'contact',
+          objectLabel: contactPlural,
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: `Visible ${contactPlural.toLowerCase()}`,

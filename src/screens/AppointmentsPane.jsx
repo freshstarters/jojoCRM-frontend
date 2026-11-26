@@ -268,6 +268,14 @@ export function AppointmentsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Appointment"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'appointment',
+          objectLabel: 'Appointments',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Visible appointments',

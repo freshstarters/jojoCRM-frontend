@@ -221,6 +221,14 @@ export function AccountsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Account"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'account',
+          objectLabel: 'Accounts',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Total accounts',

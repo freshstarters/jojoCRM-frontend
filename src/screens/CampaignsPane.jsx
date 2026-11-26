@@ -128,6 +128,14 @@ export function CampaignsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Campaign"
         onCreateClick={() => setCreateOpen(true)}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'campaign',
+          objectLabel: 'Campaigns',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Visible campaigns',

@@ -175,6 +175,14 @@ export function ProductsPane({
         canCreate={pane.rights.canCreate && !hideName}
         createLabel="New Product"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'product',
+          objectLabel: 'Products',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Total Products',

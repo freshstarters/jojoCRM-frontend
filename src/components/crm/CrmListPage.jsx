@@ -1,6 +1,15 @@
+import { useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import {
+  canUserExport,
+  canUserImport,
+  exportCsvRecords,
+  getExportDisabledTooltip,
+  getImportDisabledTooltip,
+} from '../../service/csvService.js'
+import { CsvImportModal } from './CsvImportModal.jsx'
 import { PaginationBar } from './PaginationBar.jsx'
 import { TagFilterDropdown } from './TagFilterDropdown.jsx'
 
@@ -43,7 +52,51 @@ export function CrmListPage({
   keepToolbarWhenTableHidden = false,
   hidePaginationWhenTableHidden = false,
   customTableContent = null,
+  csvConfig = null,
 }) {
+  const [importModalOpen, setImportModalOpen] = useState(false)
+  const [exportingCsv, setExportingCsv] = useState(false)
+  const [csvError, setCsvError] = useState('')
+
+  const csvWorkspaceSlug = csvConfig?.workspaceSlug || ''
+  const csvObjectKey = csvConfig?.objectKey || ''
+  const csvEnabled = Boolean(csvWorkspaceSlug && csvObjectKey)
+  const canImportCsv =
+    csvEnabled &&
+    csvConfig?.allowImport !== false &&
+    canUserImport(csvConfig?.permissions, csvObjectKey)
+  const canExportCsv =
+    csvEnabled &&
+    csvConfig?.allowExport !== false &&
+    canUserExport(csvConfig?.permissions, csvObjectKey)
+  const importTooltip =
+    csvEnabled && csvConfig?.allowImport !== false && !canImportCsv
+      ? getImportDisabledTooltip(csvConfig?.permissions, csvObjectKey, roleName)
+      : undefined
+  const exportTooltip =
+    csvEnabled && csvConfig?.allowExport !== false && !canExportCsv
+      ? getExportDisabledTooltip(csvConfig?.permissions, csvObjectKey, roleName)
+      : undefined
+
+  async function handleExportCsv() {
+    if (!canExportCsv || exportingCsv) return
+    setExportingCsv(true)
+    setCsvError('')
+    try {
+      const result = await exportCsvRecords(csvWorkspaceSlug, csvObjectKey)
+      if (result.status === 401) {
+        csvConfig?.onSessionExpired?.()
+        return
+      }
+      if (!result.ok) {
+        setCsvError(result.error || 'Unable to export CSV.')
+      }
+    } catch {
+      setCsvError('Network error while exporting CSV.')
+    } finally {
+      setExportingCsv(false)
+    }
+  }
   const toolbarBar = (
     <div className="px-4 py-3 border-b crm-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
       <span className="text-xs text-sub min-w-0">{toolbarCaption}</span>
@@ -99,6 +152,33 @@ export function CrmListPage({
 
         <div className="flex flex-wrap items-center gap-2">
           {headerActions}
+          {canRead && csvEnabled && csvConfig?.allowImport !== false ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canImportCsv}
+              data-tooltip={importTooltip}
+              onClick={() => {
+                setCsvError('')
+                setImportModalOpen(true)
+              }}
+              className="px-3 py-1.5 text-xs"
+            >
+              Import CSV
+            </Button>
+          ) : null}
+          {canRead && csvEnabled && csvConfig?.allowExport !== false ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canExportCsv || exportingCsv}
+              data-tooltip={exportTooltip}
+              onClick={handleExportCsv}
+              className="px-3 py-1.5 text-xs"
+            >
+              {exportingCsv ? 'Exporting...' : 'Export CSV'}
+            </Button>
+          ) : null}
           {canRead && onCreateClick ? (
             <Button
               type="button"
@@ -163,7 +243,7 @@ export function CrmListPage({
 
           {extraContent}
 
-          <FeedbackNotice tone="danger" message={error} />
+          <FeedbackNotice tone="danger" message={error || csvError} />
 
           {hideTable && keepToolbarWhenTableHidden ? (
             <Card className="overflow-hidden">
@@ -235,6 +315,20 @@ export function CrmListPage({
           ) : null}
         </>
       )}
+
+      {csvEnabled ? (
+        <CsvImportModal
+          open={importModalOpen}
+          onClose={() => setImportModalOpen(false)}
+          workspaceSlug={csvWorkspaceSlug}
+          objectKey={csvObjectKey}
+          objectLabel={csvConfig?.objectLabel || title}
+          onImportComplete={(data) => {
+            csvConfig?.onImported?.(data)
+          }}
+          onSessionExpired={csvConfig?.onSessionExpired}
+        />
+      ) : null}
     </section>
   )
 }

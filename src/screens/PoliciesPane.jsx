@@ -112,6 +112,14 @@ export function PoliciesPane({
         subtitle="Finance products with premium, status, and renewal linked to an Account or Contact."
         roleName={roleName}
         canRead={pane.rights.canRead}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'policy',
+          objectLabel: 'Policies',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         headerActions={
           pane.rights.canCreate ? (
             <Button

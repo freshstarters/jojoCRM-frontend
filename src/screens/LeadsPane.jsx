@@ -234,6 +234,14 @@ export function LeadsPane({
         roleName={roleName}
         canRead={pane.rights.canRead}
         canCreate={pane.rights.canCreate}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'lead',
+          objectLabel: 'Leads',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         createLabel="New Lead"
         onCreateClick={openCreateModal}
         headerActions={

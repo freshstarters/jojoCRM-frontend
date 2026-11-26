@@ -408,6 +408,14 @@ export function TicketsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Ticket"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'ticket',
+          objectLabel: 'Tickets',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         headerActions={
           canManageStatuses && onOpenTicketStatusSettings ? (
             <Button

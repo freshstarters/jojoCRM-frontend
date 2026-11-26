@@ -306,6 +306,14 @@ export function JobsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Job"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'job',
+          objectLabel: 'Jobs',
+          permissions,
+          onImported: pane.reload,
+          onSessionExpired,
+        }}
         stats={[
           {
             label: 'Visible jobs',

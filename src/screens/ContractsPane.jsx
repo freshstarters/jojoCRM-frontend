@@ -110,6 +110,14 @@ export function ContractsPane({
       subtitle="Agreements with an account and one of its people. The GHS value is typed; catalog lines do not change it."
       roleName={roleName}
       canRead={pane.rights.canRead}
+      csvConfig={{
+        workspaceSlug: workspace?.slug,
+        objectKey: 'contract',
+        objectLabel: 'Contracts',
+        permissions,
+        onImported: pane.reload,
+        onSessionExpired,
+      }}
       headerActions={
         pane.rights.canCreate ? (
           <Button

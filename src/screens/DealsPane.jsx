@@ -566,6 +566,19 @@ export function DealsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Deal"
         onCreateClick={openCreateModal}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'deal',
+          objectLabel: 'Deals',
+          permissions,
+          onImported: () => {
+            pane.reload()
+            if (viewMode === 'board') {
+              loadBoard()
+            }
+          },
+          onSessionExpired,
+        }}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
             {conversionEnabled ? (

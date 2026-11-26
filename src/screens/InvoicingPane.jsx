@@ -301,6 +301,14 @@ export function InvoicingPane({
         subtitle="Payments recorded against commercial invoices in GHS (no card processing)."
         roleName={roleName}
         canRead={paymentPane.rights.canRead}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'payment',
+          objectLabel: 'Payments',
+          permissions,
+          onImported: paymentPane.reload,
+          onSessionExpired,
+        }}
         headerActions={subtabsBar}
         stats={[
           {
@@ -472,6 +480,14 @@ export function InvoicingPane({
         canCreate={invoicePane.rights.canCreate}
         createLabel="New Invoice"
         onCreateClick={() => setCreateOpen(true)}
+        csvConfig={{
+          workspaceSlug: workspace?.slug,
+          objectKey: 'invoice',
+          objectLabel: 'Invoices',
+          permissions,
+          onImported: invoicePane.reload,
+          onSessionExpired,
+        }}
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
             {subtabsBar}
