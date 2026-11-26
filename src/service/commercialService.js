@@ -118,6 +118,38 @@ export function createContractFromDeal(slug, dealId, payload = {}) {
   )
 }
 
+export function getContractPdfUrl(slug, contractId, { disposition = 'attachment' } = {}) {
+  const qs = disposition === 'inline' ? '?disposition=inline' : ''
+  return `/api/v1/workspaces/${encodeURIComponent(slug)}/records/contract/${contractId}/pdf/${qs}`
+}
+
+export function saveContractPdfToFiles(slug, contractId) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/contract/${contractId}/save-pdf-to-files/`,
+    {},
+  )
+}
+
+export const POLICY_BILLING_FREQUENCIES = [
+  'Monthly',
+  'Quarterly',
+  'Semi-Annual',
+  'Annual',
+  'One-Time',
+]
+
+export function getPolicyPdfUrl(slug, policyId, { disposition = 'attachment' } = {}) {
+  const qs = disposition === 'inline' ? '?disposition=inline' : ''
+  return `/api/v1/workspaces/${encodeURIComponent(slug)}/records/policy/${policyId}/pdf/${qs}`
+}
+
+export function savePolicyPdfToFiles(slug, policyId) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/policy/${policyId}/save-pdf-to-files/`,
+    {},
+  )
+}
+
 export const POLICY_STATUSES = [
   'Draft',
   'Active',
