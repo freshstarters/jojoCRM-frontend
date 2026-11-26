@@ -415,11 +415,19 @@ export function buildWorkspacePath(slug, paneId = 'dashboard', subtabId = '', op
       ? `/${encodeURIComponent(slug)}/${encodeURIComponent(cleanPane)}/${encodeURIComponent(cleanSubtab)}`
       : `/${encodeURIComponent(slug)}/${encodeURIComponent(cleanPane)}`
   }
+  const params = new URLSearchParams()
+  const viewVal = options?.viewId
+  if (viewVal !== undefined && viewVal !== null && Number(viewVal) > 0) {
+    params.set('view', String(Number(viewVal)))
+  }
+  const pageVal = options?.page
+  if (pageVal !== undefined && pageVal !== null && Number(pageVal) > 1) {
+    params.set('page', String(Number(pageVal)))
+  }
   const inspectVal = options?.inspect
   if (inspectVal !== undefined && inspectVal !== null && String(inspectVal).trim() !== '') {
-    const params = new URLSearchParams()
     params.set('inspect', String(inspectVal).trim())
-    return `${path}?${params.toString()}`
   }
-  return path
+  const qs = params.toString()
+  return qs ? `${path}?${qs}` : path
 }

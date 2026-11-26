@@ -9,6 +9,7 @@ import {
   listCrmRecords,
   updateCrmRecord,
 } from '../service/crmService.js'
+import { runBulkRecordAction } from '../service/savedViewService.js'
 import { useToast } from './useToast.js'
 
 export function useCrmRecordsPane({
@@ -17,6 +18,8 @@ export function useCrmRecordsPane({
   permissions,
   permissionsRevision = 0,
   enabled = true,
+  initialPage = 1,
+  onPageUrlChange,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -28,10 +31,16 @@ export function useCrmRecordsPane({
   const fieldRights = getFieldRights(permissions, objectKey)
   const { showToast } = useToast()
 
-  const [page, setPage] = useState(1)
+  const [page, setPageState] = useState(() => Math.max(1, Number(initialPage) || 1))
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [filters, setFilters] = useState({})
+  const [sortBy, setSortBy] = useState('')
+  const [sortDir, setSortDir] = useState('desc')
+  const [selectedIds, setSelectedIds] = useState([])
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkError, setBulkError] = useState('')
+  const [bulkNotice, setBulkNotice] = useState('')
   const [refreshTick, setRefreshTick] = useState(0)
   const [optionsRefreshTick, setOptionsRefreshTick] = useState(0)
 
@@ -77,11 +86,32 @@ export function useCrmRecordsPane({
     return () => clearTimeout(timer)
   }, [search])
 
+  const setPage = useCallback(
+    (nextOrUpdater) => {
+      setPageState((prev) => {
+        const nextVal =
+          typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater
+        const safeVal = Math.max(1, Number(nextVal) || 1)
+        if (safeVal !== prev) {
+          setSelectedIds([])
+          onPageUrlChange?.(safeVal)
+        }
+        return safeVal
+      })
+    },
+    [onPageUrlChange],
+  )
+
+  useEffect(() => {
+    const safeInitial = Math.max(1, Number(initialPage) || 1)
+    setPageState((prev) => (prev === safeInitial ? prev : safeInitial))
+  }, [initialPage])
+
   const effectiveSearch = search.trim() ? debouncedSearch : ''
   const serializedFilters = JSON.stringify(filters)
   const requestKey =
     workspaceSlug && rights.canRead && enabled
-      ? `${workspaceSlug}:${objectKey}:${page}:${effectiveSearch}:${serializedFilters}:${refreshTick}:${permissionsRevision}`
+      ? `${workspaceSlug}:${objectKey}:${page}:${effectiveSearch}:${serializedFilters}:${sortBy}:${sortDir}:${refreshTick}:${permissionsRevision}`
       : ''
   const loading = Boolean(requestKey && completedRequestKey !== requestKey)
 
@@ -97,15 +127,61 @@ export function useCrmRecordsPane({
     setRecordAuditRevision((prev) => prev + 1)
   }, [])
 
-  const updateFilter = useCallback((key, value) => {
-    setPage(1)
-    setFilters((prev) => ({ ...prev, [key]: value }))
-  }, [])
+  const updateFilter = useCallback(
+    (key, value) => {
+      setSelectedIds([])
+      setPage(1)
+      setFilters((prev) => ({ ...prev, [key]: value }))
+    },
+    [setPage],
+  )
 
-  const updateSearch = useCallback((value) => {
-    setPage(1)
-    setSearch(value)
-  }, [])
+  const updateSearch = useCallback(
+    (value) => {
+      setSelectedIds([])
+      setPage(1)
+      setSearch(value)
+    },
+    [setPage],
+  )
+
+  const setSort = useCallback(
+    (field, dir = 'desc') => {
+      setSelectedIds([])
+      setPage(1)
+      setSortBy(field || '')
+      setSortDir(dir === 'asc' ? 'asc' : 'desc')
+    },
+    [setPage],
+  )
+
+  const toggleSort = useCallback(
+    (field) => {
+      if (!field) return
+      setSelectedIds([])
+      setPage(1)
+      if (sortBy === field) {
+        setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+      } else {
+        setSortBy(field)
+        setSortDir('asc')
+      }
+    },
+    [sortBy, setPage],
+  )
+
+  const applyViewState = useCallback(
+    ({ filters: nextFilters = {}, search: nextSearch = '', sortBy: nextSortBy = '', sortDir: nextSortDir = 'desc' }) => {
+      setSelectedIds([])
+      setPage(1)
+      setFilters(nextFilters || {})
+      setSearch(nextSearch || '')
+      setDebouncedSearch((nextSearch || '').trim())
+      setSortBy(nextSortBy || '')
+      setSortDir(nextSortDir === 'asc' ? 'asc' : 'desc')
+    },
+    [setPage],
+  )
 
   useEffect(() => {
     if (!requestKey) return undefined
@@ -116,6 +192,7 @@ export function useCrmRecordsPane({
       page,
       page_size: 25,
       ...(effectiveSearch ? { q: effectiveSearch } : {}),
+      ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
       ...filters,
     }
 
@@ -150,7 +227,7 @@ export function useCrmRecordsPane({
     return () => {
       cancelled = true
     }
-  }, [requestKey, workspaceSlug, objectKey, page, effectiveSearch, filters, onSessionExpired])
+  }, [requestKey, workspaceSlug, objectKey, page, effectiveSearch, filters, sortBy, sortDir, onSessionExpired, setPage])
 
   useEffect(() => {
     if (!workspaceSlug || !needOptions) return undefined
@@ -402,6 +479,82 @@ export function useCrmRecordsPane({
     onSessionExpired,
   ])
 
+  const toggleSelected = useCallback((recordId) => {
+    setSelectedIds((prev) =>
+      prev.includes(recordId)
+        ? prev.filter((id) => id !== recordId)
+        : [...prev, recordId],
+    )
+  }, [])
+
+  const selectAllOnPage = useCallback((pageRecords = []) => {
+    const ids = (pageRecords || []).map((r) => r.id).filter(Boolean)
+    if (ids.length === 0) return
+    setSelectedIds((prev) => {
+      const prevSet = new Set(prev)
+      const allSelected = ids.every((id) => prevSet.has(id))
+      if (allSelected) {
+        return prev.filter((id) => !ids.includes(id))
+      }
+      const next = new Set(prev)
+      ids.forEach((id) => next.add(id))
+      return Array.from(next)
+    })
+  }, [])
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds([])
+    setBulkError('')
+    setBulkNotice('')
+  }, [])
+
+  const runBulkAction = useCallback(
+    async (action, payload = {}) => {
+      if (!workspaceSlug || !objectKey || selectedIds.length === 0) {
+        return { ok: false, error: 'Select at least one record.' }
+      }
+      setBulkBusy(true)
+      setBulkError('')
+      setBulkNotice('')
+      try {
+        const { response, data } = await runBulkRecordAction(workspaceSlug, objectKey, {
+          action,
+          recordIds: selectedIds,
+          payload,
+        })
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return { ok: false, error: '' }
+          }
+          const msg = data?.error || 'Bulk action failed.'
+          setBulkError(msg)
+          return { ok: false, error: msg }
+        }
+        const updatedCount = data?.updated_count ?? 0
+        const skippedCount = data?.skipped_count ?? 0
+        const msg = data?.message || `Updated ${updatedCount} record(s).`
+        if (updatedCount > 0) {
+          onAuditRecorded?.()
+          reload()
+          setSelectedIds([])
+          showToast(msg, skippedCount > 0 ? 'warn' : 'success')
+          setBulkNotice(msg)
+        } else {
+          setBulkError(msg)
+        }
+        return { ok: updatedCount > 0, data, message: msg }
+      } catch {
+        const msg = 'Network error while running bulk action.'
+        setBulkError(msg)
+        return { ok: false, error: msg }
+      } finally {
+        setBulkBusy(false)
+      }
+    },
+    [workspaceSlug, objectKey, selectedIds, onAuditRecorded, reload, onSessionExpired, showToast],
+  )
+
   return {
     rights,
     fieldRights:
@@ -420,6 +573,19 @@ export function useCrmRecordsPane({
     setSearch: updateSearch,
     filters,
     updateFilter,
+    sortBy,
+    sortDir,
+    setSort,
+    toggleSort,
+    applyViewState,
+    selectedIds,
+    toggleSelected,
+    selectAllOnPage,
+    clearSelection,
+    bulkBusy,
+    bulkError,
+    bulkNotice,
+    runBulkAction,
     loading,
     loadError,
     optionsData,
