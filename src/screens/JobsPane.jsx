@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { DatePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -13,7 +14,9 @@ import {
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   isFieldHidden,
@@ -67,6 +70,12 @@ export function JobsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -83,6 +92,8 @@ export function JobsPane({
     objectKey: 'job',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -181,15 +192,43 @@ export function JobsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'title', label: 'Title' }]
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
-    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee' })
-    if (!hideDueDate) cols.push({ key: 'due_date', label: 'Due date' })
+    const cols = [{ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' }]
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
+    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee', sortKey: 'assignee', fieldRightKey: 'assignee' })
+    if (!hideDueDate) cols.push({ key: 'due_date', label: 'Due date', sortKey: 'due_date', fieldRightKey: 'due_date' })
     if (!hideAccount || !hideContact) cols.push({ key: 'linked', label: 'Linked To' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideStatus, hideAssignee, hideDueDate, hideAccount, hideContact])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'job',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'job' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({
+        ...EMPTY_FORM,
+        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+      })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -383,7 +422,16 @@ export function JobsPane({
         records={pane.records}
         emptyMessage="No jobs yet."
         columns={columns}
-        renderRow={(job) => {
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={JOB_STATUSES}
+            assignees={pane.optionsData?.assignees || []}
+          />
+        }
+        {...listViewProps}
+        renderRow={(job, effectiveCols) => {
           const linkParts = [job.account?.name, job.contact?.name].filter(Boolean)
           return (
             <tr
@@ -391,47 +439,79 @@ export function JobsPane({
               className="crm-hover cursor-pointer"
               onClick={() => handleInspect(job.id)}
             >
-              <td className="py-3 px-4 font-medium text-main">
-                {job.title ?? job.display_label}
-              </td>
-              {!hideStatus ? (
-                <td className="py-3 px-4">
-                  <span className={STATUS_BADGES[job.status] || 'badge badge-neutral'}>
-                    {job.status}
-                  </span>
-                </td>
+              {listViewProps.selectable ? (
+                <SelectRowCell
+                  checked={pane.selectedIds.includes(job.id)}
+                  onChange={() => pane.toggleSelected(job.id)}
+                  ariaLabel={`Select ${job.title ?? job.display_label}`}
+                />
               ) : null}
-              {!hideAssignee ? (
-                <td className="py-3 px-4 text-sub break-all">
-                  {job.assignee?.email || 'Unassigned'}
-                </td>
-              ) : null}
-              {!hideDueDate ? (
-                <td className="py-3 px-4 text-sub num-tabular">
-                  {formatDateOnly(job.due_date)}
-                </td>
-              ) : null}
-              {!hideAccount || !hideContact ? (
-                <td className="py-3 px-4 text-sub">
-                  {linkParts.length > 0 ? linkParts.join(' · ') : 'Unlinked'}
-                </td>
-              ) : null}
-              <td className="py-3 px-4">
-                <SharingBadge record={job} />
-              </td>
-              <td
-                className="py-3 px-4 text-right"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleInspect(job.id)}
-                  className="px-2.5 py-1 text-xs"
-                >
-                  Inspect
-                </Button>
-              </td>
+              {effectiveCols.map((col) => {
+                if (col.key === 'title') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 font-medium text-main">
+                      <div>{job.title ?? job.display_label}</div>
+                      <RecordTagChips tags={job.tags} />
+                    </td>
+                  )
+                }
+                if (col.key === 'status') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      <span className={STATUS_BADGES[job.status] || 'badge badge-neutral'}>
+                        {job.status}
+                      </span>
+                    </td>
+                  )
+                }
+                if (col.key === 'assignee') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 text-sub break-all">
+                      {job.assignee?.email || 'Unassigned'}
+                    </td>
+                  )
+                }
+                if (col.key === 'due_date') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                      {formatDateOnly(job.due_date)}
+                    </td>
+                  )
+                }
+                if (col.key === 'linked') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 text-sub">
+                      {linkParts.length > 0 ? linkParts.join(' · ') : 'Unlinked'}
+                    </td>
+                  )
+                }
+                if (col.key === 'sharing') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      <SharingBadge record={job} />
+                    </td>
+                  )
+                }
+                if (col.key === 'action') {
+                  return (
+                    <td
+                      key={col.key}
+                      className="py-3 px-4 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleInspect(job.id)}
+                        className="px-2.5 py-1 text-xs"
+                      >
+                        Inspect
+                      </Button>
+                    </td>
+                  )
+                }
+                return null
+              })}
             </tr>
           )
         }}

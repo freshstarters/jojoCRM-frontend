@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
 import { SharingBadge } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { PolicyFormModal } from '../components/policies/PolicyFormModal.jsx'
 import { PolicyInspectorDrawer } from '../components/policies/PolicyInspectorDrawer.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   POLICY_STATUSES,
   getPolicyStatusBadgeClass,
@@ -22,6 +25,12 @@ export function PoliciesPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -42,6 +51,8 @@ export function PoliciesPane({
     permissions,
     permissionsRevision,
     enabled: true,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -91,16 +102,40 @@ export function PoliciesPane({
   }, [configuredStatuses, pane.summary?.status_counts, hideStatus])
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'product', label: 'Finance Product' }]
-    if (!hideAccount) cols.push({ key: 'account', label: 'Account' })
-    if (!hideContact) cols.push({ key: 'contact', label: contactLabel })
-    if (!hidePremium) cols.push({ key: 'premium', label: 'Premium (GHS)' })
-    if (!hideRenewal) cols.push({ key: 'renewal', label: 'Renewal' })
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
+    const cols = [{ key: 'product', label: 'Finance Product', sortKey: 'product', fieldRightKey: 'product' }]
+    if (!hideAccount) cols.push({ key: 'account', label: 'Account', sortKey: 'account', fieldRightKey: 'account' })
+    if (!hideContact) cols.push({ key: 'contact', label: contactLabel, sortKey: 'contact', fieldRightKey: 'contact' })
+    if (!hidePremium) cols.push({ key: 'premium', label: 'Premium (GHS)', sortKey: 'premium', fieldRightKey: 'premium' })
+    if (!hideRenewal) cols.push({ key: 'renewal', label: 'Renewal', sortKey: 'renewal_date', fieldRightKey: 'renewal_date' })
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideAccount, hideContact, hidePremium, hideRenewal, hideStatus, contactLabel])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug,
+    objectKey: 'policy',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'policy' &&
+      pane.rights.canCreate
+    ) {
+      setModalPrefill(null)
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   const renewingYear = pane.summary?.renewing_year || new Date().getFullYear()
 
@@ -263,64 +298,100 @@ export function PoliciesPane({
         records={pane.records}
         emptyMessage="No policies yet."
         columns={columns}
-        renderRow={(row) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={configuredStatuses}
+          />
+        }
+        {...listViewProps}
+        renderRow={(row, effectiveCols) => (
           <tr
             key={row.id}
             onClick={() => pane.openInspector(row.id)}
             className="hover:bg-slate-500/5 transition-colors cursor-pointer"
           >
-            <td className="px-4 py-3 font-medium text-main">
-              <div>{hideProduct ? row.record_code : row.product_name || row.record_code}</div>
-              <div className="text-[11px] text-sub num-tabular">
-                {[row.policy_number || row.record_code, !hideProduct ? row.product_sku : ''].filter(Boolean).join(' · ')}
-              </div>
-              <RecordTagChips tags={row.tags} />
-            </td>
-            {!hideAccount ? (
-              <td className="px-4 py-3 text-sub">{row.account?.name || '-'}</td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(row.id)}
+                onChange={() => pane.toggleSelected(row.id)}
+                ariaLabel={`Select ${row.product_name || row.record_code}`}
+              />
             ) : null}
-            {!hideContact ? (
-              <td className="px-4 py-3 text-sub">{row.contact?.name || '-'}</td>
-            ) : null}
-            {!hidePremium ? (
-              <td className="px-4 py-3 font-semibold text-main num-tabular">
-                {formatGhs(row.premium)}
-              </td>
-            ) : null}
-            {!hideRenewal ? (
-              <td className="px-4 py-3 text-sub num-tabular">
-                {row.renewal_date ? formatDateOnly(row.renewal_date) : '-'}
-              </td>
-            ) : null}
-            {!hideStatus ? (
-              <td className="px-4 py-3">
-                <span className={getPolicyStatusBadgeClass(row.status)}>
-                  {row.status}
-                </span>
-              </td>
-            ) : null}
-            <td className="px-4 py-3">
-              <SharingBadge record={row} />
-            </td>
-            <td className="px-4 py-3 text-right">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  pane.openInspector(row.id)
-                }}
-                className="px-2.5 py-1 text-[11px]"
-              >
-                Open
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'product') {
+                return (
+                  <td key={col.key} className="px-4 py-3 font-medium text-main">
+                    <div>{hideProduct ? row.record_code : row.product_name || row.record_code}</div>
+                    <div className="text-[11px] text-sub num-tabular">
+                      {[row.policy_number || row.record_code, !hideProduct ? row.product_sku : ''].filter(Boolean).join(' · ')}
+                    </div>
+                    <RecordTagChips tags={row.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'account') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-sub">{row.account?.name || '-'}</td>
+                )
+              }
+              if (col.key === 'contact') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-sub">{row.contact?.name || '-'}</td>
+                )
+              }
+              if (col.key === 'premium') {
+                return (
+                  <td key={col.key} className="px-4 py-3 font-semibold text-main num-tabular">
+                    {formatGhs(row.premium)}
+                  </td>
+                )
+              }
+              if (col.key === 'renewal') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-sub num-tabular">
+                    {row.renewal_date ? formatDateOnly(row.renewal_date) : '-'}
+                  </td>
+                )
+              }
+              if (col.key === 'status') {
+                return (
+                  <td key={col.key} className="px-4 py-3">
+                    <span className={getPolicyStatusBadgeClass(row.status)}>
+                      {row.status}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="px-4 py-3">
+                    <SharingBadge record={row} />
+                  </td>
+                )
+              }
+              if (col.key === 'action') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        pane.openInspector(row.id)
+                      }}
+                      className="px-2.5 py-1 text-[11px]"
+                    >
+                      Open
+                    </Button>
+                  </td>
+                )
+              }
+              return null
+            })}
           </tr>
         )}
-        page={pane.page}
-        totalPages={pane.totalPages}
-        totalCount={pane.totalCount}
-        onPageChange={pane.setPage}
         pluralLabel="policies"
       />
 

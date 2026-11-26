@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { ConversionResultBanner } from '../components/crm/ConversionResultBanner.jsx'
 import { ConvertLeadModal } from '../components/crm/ConvertLeadModal.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import {
@@ -19,6 +21,7 @@ import {
   SummaryChartCard,
 } from '../components/crm/SummaryMiniCharts.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   canUserConvertLead,
   filterWritablePayload,
@@ -53,6 +56,12 @@ export function LeadsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -70,6 +79,8 @@ export function LeadsPane({
     objectKey: 'lead',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -112,16 +123,41 @@ export function LeadsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'name', label: 'Person' }]
-    if (!hideCompany) cols.push({ key: 'company', label: 'Company' })
-    if (!hideEmail) cols.push({ key: 'email', label: 'Email' })
-    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone' })
-    if (!hideConsent) cols.push({ key: 'consent', label: 'SMS consent' })
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
+    const cols = [{ key: 'name', label: 'Person', sortKey: 'name', fieldRightKey: 'name' }]
+    if (!hideCompany) cols.push({ key: 'company', label: 'Company', sortKey: 'company', fieldRightKey: 'company' })
+    if (!hideEmail) cols.push({ key: 'email', label: 'Email', sortKey: 'email', fieldRightKey: 'email' })
+    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone', sortKey: 'phone', fieldRightKey: 'phone' })
+    if (!hideConsent) cols.push({ key: 'consent', label: 'SMS consent', fieldRightKey: 'sms_consent' })
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideCompany, hideEmail, hidePhone, hideConsent, hideStatus])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'lead',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'lead' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -361,89 +397,135 @@ export function LeadsPane({
         error={pane.loadError}
         records={pane.records}
         emptyMessage="No leads yet."
-        columns={columns}
-        renderRow={(lead) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={[
+              { value: 'open', label: 'Open' },
+              { value: 'converted', label: 'Converted' },
+            ]}
+          />
+        }
+        {...listViewProps}
+        renderRow={(lead, effectiveCols) => (
           <tr
             key={lead.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(lead.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              <div>{lead.name ?? lead.display_label}</div>
-              <RecordTagChips tags={lead.tags} />
-            </td>
-            {!hideCompany ? (
-              <td className="py-3 px-4 text-sub">{lead.company || 'Not set'}</td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(lead.id)}
+                onChange={() => pane.toggleSelected(lead.id)}
+                ariaLabel={`Select ${lead.name ?? lead.display_label}`}
+              />
             ) : null}
-            {!hideEmail ? (
-              <td className="py-3 px-4 text-sub break-all">{lead.email || 'Not set'}</td>
-            ) : null}
-            {!hidePhone ? (
-              <td className="py-3 px-4 text-sub num-tabular">{lead.phone || 'Not set'}</td>
-            ) : null}
-            {!hideConsent ? (
-              <td className="py-3 px-4">
-                <span
-                  className={`badge ${
-                    lead.sms_consent ? 'badge-success' : 'badge-neutral'
-                  }`}
-                >
-                  {lead.sms_consent ? 'On' : 'Off'}
-                </span>
-              </td>
-            ) : null}
-            {!hideStatus ? (
-              <td className="py-3 px-4">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`badge ${
-                      lead.status === 'converted' ? 'badge-success' : 'badge-info'
-                    }`}
-                  >
-                    {lead.status === 'converted' ? 'Converted' : 'Open'}
-                  </span>
-                  {lead.status === 'converted' && lead.converted_deal?.record_code ? (
-                    <span className="text-[11px] text-sub num-tabular">
-                      {lead.converted_deal.record_code}
+            {effectiveCols.map((col) => {
+              if (col.key === 'name') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{lead.name ?? lead.display_label}</div>
+                    <RecordTagChips tags={lead.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'company') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {lead.company || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'email') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub break-all">
+                    {lead.email || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'phone') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {lead.phone || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'consent') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <span
+                      className={`badge ${
+                        lead.sms_consent ? 'badge-success' : 'badge-neutral'
+                      }`}
+                    >
+                      {lead.sms_consent ? 'On' : 'Off'}
                     </span>
-                  ) : null}
-                </div>
-              </td>
-            ) : null}
-            <td className="py-3 px-4">
-              <SharingBadge record={lead} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="inline-flex items-center gap-1.5">
-                {conversionEnabled && !lead.converted ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={!canConvert}
-                    data-tooltip={
-                      canConvert
-                        ? undefined
-                        : `Your ${roleName} role lacks permission to convert leads`
-                    }
-                    onClick={() => openConvertModal(lead)}
-                    className="px-2.5 py-1 text-xs"
-                  >
-                    Convert
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleInspect(lead.id)}
-                  className="px-2.5 py-1 text-xs"
+                  </td>
+                )
+              }
+              if (col.key === 'status') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`badge ${
+                          lead.status === 'converted' ? 'badge-success' : 'badge-info'
+                        }`}
+                      >
+                        {lead.status === 'converted' ? 'Converted' : 'Open'}
+                      </span>
+                      {lead.status === 'converted' && lead.converted_deal?.record_code ? (
+                        <span className="text-[11px] text-sub num-tabular">
+                          {lead.converted_deal.record_code}
+                        </span>
+                      ) : null}
+                    </div>
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={lead} />
+                  </td>
+                )
+              }
+              return (
+                <td
+                  key={col.key}
+                  className="py-3 px-4 text-right"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  Inspect
-                </Button>
-              </div>
-            </td>
+                  <div className="inline-flex items-center gap-1.5">
+                    {conversionEnabled && !lead.converted ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={!canConvert}
+                        data-tooltip={
+                          canConvert
+                            ? undefined
+                            : `Your ${roleName} role lacks permission to convert leads`
+                        }
+                        onClick={() => openConvertModal(lead)}
+                        className="px-2.5 py-1 text-xs"
+                      >
+                        Convert
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleInspect(lead.id)}
+                      className="px-2.5 py-1 text-xs"
+                    >
+                      Inspect
+                    </Button>
+                  </div>
+                </td>
+              )
+            })}
           </tr>
         )}
         page={pane.page}

@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Select } from '../components/Select.jsx'
 import { CampaignFormModal } from '../components/campaigns/CampaignFormModal.jsx'
 import { CampaignInspectorDrawer } from '../components/campaigns/CampaignInspectorDrawer.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { SharingBadge } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   CAMPAIGN_CHANNELS,
   CAMPAIGN_STATUSES,
@@ -24,6 +27,12 @@ export function CampaignsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -43,6 +52,8 @@ export function CampaignsPane({
     permissions,
     permissionsRevision,
     enabled: true,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -106,17 +117,40 @@ export function CampaignsPane({
   }, [configuredChannels, pane.summary?.channel_counts, hideChannel])
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'name', label: 'Campaign' }]
-    if (!hideChannel) cols.push({ key: 'channel', label: 'Channel' })
+    const cols = [{ key: 'name', label: 'Campaign', sortKey: 'name', fieldRightKey: 'name' }]
+    if (!hideChannel) cols.push({ key: 'channel', label: 'Channel', sortKey: 'channel', fieldRightKey: 'channel' })
     if (!hideStartDate || !hideEndDate) {
-      cols.push({ key: 'schedule', label: 'Schedule' })
+      cols.push({ key: 'schedule', label: 'Schedule', sortKey: 'start_date', fieldRightKey: 'start_date' })
     }
     if (!hideMembers) cols.push({ key: 'members', label: 'Members' })
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideChannel, hideStartDate, hideEndDate, hideMembers, hideStatus])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug,
+    objectKey: 'campaign',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'campaign' &&
+      pane.rights.canCreate
+    ) {
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   return (
     <>
@@ -247,75 +281,108 @@ export function CampaignsPane({
         records={pane.records}
         emptyMessage="No campaigns yet."
         columns={columns}
-        renderRow={(row) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={configuredStatuses}
+          />
+        }
+        {...listViewProps}
+        renderRow={(row, effectiveCols) => (
           <tr
             key={row.id}
             onClick={() => pane.openInspector(row.id)}
             className="hover:bg-slate-500/5 transition-colors cursor-pointer"
           >
-            <td className="px-4 py-3 font-medium text-main">
-              <div>{row.name || row.record_code}</div>
-              <div className="text-[11px] text-sub num-tabular">
-                {row.record_code}
-              </div>
-            </td>
-            {!hideChannel ? (
-              <td className="px-4 py-3">
-                <span className={getCampaignChannelBadgeClass(row.channel)}>
-                  {getCampaignChannelLabel(row.channel)}
-                </span>
-              </td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(row.id)}
+                onChange={() => pane.toggleSelected(row.id)}
+                ariaLabel={`Select ${row.name || row.record_code}`}
+              />
             ) : null}
-            {!hideStartDate || !hideEndDate ? (
-              <td className="px-4 py-3 text-sub num-tabular">
-                {[
-                  !hideStartDate && row.start_date
-                    ? formatDateOnly(row.start_date)
-                    : '',
-                  !hideEndDate && row.end_date
-                    ? formatDateOnly(row.end_date)
-                    : '',
-                ]
-                  .filter(Boolean)
-                  .join(' to ') || '-'}
-              </td>
-            ) : null}
-            {!hideMembers ? (
-              <td className="px-4 py-3 font-medium text-main num-tabular">
-                {row.member_count ?? 0}
-              </td>
-            ) : null}
-            {!hideStatus ? (
-              <td className="px-4 py-3">
-                <span className={getCampaignStatusBadgeClass(row.status)}>
-                  {row.status}
-                </span>
-              </td>
-            ) : null}
-            <td className="px-4 py-3">
-              <SharingBadge record={row} />
-            </td>
-            <td className="px-4 py-3 text-right">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  pane.openInspector(row.id)
-                }}
-                className="px-2.5 py-1 text-[11px]"
-              >
-                Open
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'name') {
+                return (
+                  <td key={col.key} className="px-4 py-3 font-medium text-main">
+                    <div>{row.name || row.record_code}</div>
+                    <div className="text-[11px] text-sub num-tabular">
+                      {row.record_code}
+                    </div>
+                    <RecordTagChips tags={row.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'channel') {
+                return (
+                  <td key={col.key} className="px-4 py-3">
+                    <span className={getCampaignChannelBadgeClass(row.channel)}>
+                      {getCampaignChannelLabel(row.channel)}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'schedule') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-sub num-tabular">
+                    {[
+                      !hideStartDate && row.start_date
+                        ? formatDateOnly(row.start_date)
+                        : '',
+                      !hideEndDate && row.end_date
+                        ? formatDateOnly(row.end_date)
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' to ') || '-'}
+                  </td>
+                )
+              }
+              if (col.key === 'members') {
+                return (
+                  <td key={col.key} className="px-4 py-3 font-medium text-main num-tabular">
+                    {row.member_count ?? 0}
+                  </td>
+                )
+              }
+              if (col.key === 'status') {
+                return (
+                  <td key={col.key} className="px-4 py-3">
+                    <span className={getCampaignStatusBadgeClass(row.status)}>
+                      {row.status}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="px-4 py-3">
+                    <SharingBadge record={row} />
+                  </td>
+                )
+              }
+              if (col.key === 'action') {
+                return (
+                  <td key={col.key} className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        pane.openInspector(row.id)
+                      }}
+                      className="px-2.5 py-1 text-[11px]"
+                    >
+                      Open
+                    </Button>
+                  </td>
+                )
+              }
+              return null
+            })}
           </tr>
         )}
-        page={pane.page}
-        totalPages={pane.totalPages}
-        totalCount={pane.totalCount}
-        hasPrevious={pane.hasPrevious}
-        hasNext={pane.hasNext}
-        onPageChange={pane.setPage}
         itemLabel="campaign"
         pluralLabel="campaigns"
       />

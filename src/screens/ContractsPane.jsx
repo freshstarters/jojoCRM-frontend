@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
 import { SharingBadge } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { ContractFormModal } from '../components/contracts/ContractFormModal.jsx'
 import { ContractInspectorDrawer } from '../components/contracts/ContractInspectorDrawer.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   CONTRACT_STATUSES,
   getContractStatusBadgeClass,
@@ -22,6 +25,12 @@ export function ContractsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -40,6 +49,8 @@ export function ContractsPane({
     permissions,
     permissionsRevision,
     enabled: true,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -89,16 +100,39 @@ export function ContractsPane({
 
   const columns = useMemo(() => {
     const cols = []
-    cols.push({ key: 'title', label: 'Title' })
-    if (!hideAccount) cols.push({ key: 'account', label: 'Account' })
-    if (!hideContact) cols.push({ key: 'contact', label: contactLabel })
-    if (!hideValue) cols.push({ key: 'value', label: 'Value (GHS)' })
-    if (!hideRenewal) cols.push({ key: 'renewal', label: 'Renewal' })
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
+    cols.push({ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' })
+    if (!hideAccount) cols.push({ key: 'account', label: 'Account', sortKey: 'account', fieldRightKey: 'account' })
+    if (!hideContact) cols.push({ key: 'contact', label: contactLabel, sortKey: 'contact', fieldRightKey: 'contact' })
+    if (!hideValue) cols.push({ key: 'value', label: 'Value (GHS)', sortKey: 'value', fieldRightKey: 'value' })
+    if (!hideRenewal) cols.push({ key: 'renewal', label: 'Renewal', sortKey: 'renewal_date', fieldRightKey: 'renewal_date' })
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideAccount, hideContact, hideValue, hideRenewal, hideStatus, contactLabel])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug,
+    objectKey: 'contract',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'contract' &&
+      pane.rights.canCreate
+    ) {
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   const renewingYear = pane.summary?.renewing_year || new Date().getFullYear()
 
@@ -258,81 +292,116 @@ export function ContractsPane({
       records={pane.records}
       emptyMessage="No contracts yet."
       columns={columns}
-      page={pane.page}
-      totalPages={pane.totalPages}
-      totalCount={pane.totalCount}
-      hasPrevious={pane.hasPrevious}
-      hasNext={pane.hasNext}
-      onPageChange={pane.setPage}
+      savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+      bulkActionBar={
+        <BulkActionBar
+          {...bulkActionBarProps}
+          statusOptions={configuredStatuses}
+        />
+      }
+      {...listViewProps}
       itemLabel="contract"
       pluralLabel="contracts"
-      renderRow={(row) => (
+      renderRow={(row, effectiveCols) => (
         <tr
           key={row.id}
           onClick={() => pane.openInspector(row.id)}
           className="cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
         >
-          <td className="py-2.5 px-3">
-            <div className="font-medium text-main">
-              {hideTitle ? row.record_code : row.title}
-            </div>
-            <div className="text-[11px] text-sub num-tabular">
-              {row.record_code}
-              {row.line_items_count > 0
-                ? ` · ${row.line_items_count} ${row.line_items_count === 1 ? 'line' : 'lines'}`
-                : ''}
-            </div>
-            <RecordTagChips tags={row.tags} />
-          </td>
-          {!hideAccount ? (
-            <td className="py-2.5 px-3 text-body">
-              {row.account?.name || '-'}
-            </td>
-          ) : null}
-          {!hideContact ? (
-            <td className="py-2.5 px-3 text-body">
-              {row.contact?.name || '-'}
-            </td>
-          ) : null}
-          {!hideValue ? (
-            <td className="py-2.5 px-3 font-semibold text-main num-tabular">
-              {formatGhs(row.value)}
-            </td>
-          ) : null}
-          {!hideRenewal ? (
-            <td className="py-2.5 px-3 text-sub num-tabular">
-              {row.renewal_date ? formatDateOnly(row.renewal_date) : '-'}
-            </td>
-          ) : null}
-          {!hideStatus ? (
-            <td className="py-2.5 px-3">
-              <span className={getContractStatusBadgeClass(row.status)}>
-                {row.status}
-              </span>
-            </td>
-          ) : null}
-          <td className="py-2.5 px-3">
-            <SharingBadge
-              visibility={row.visibility}
-              sharedRole={row.shared_role}
+          {listViewProps.selectable ? (
+            <SelectRowCell
+              checked={pane.selectedIds.includes(row.id)}
+              onChange={() => pane.toggleSelected(row.id)}
+              ariaLabel={`Select ${row.title || row.record_code}`}
             />
-          </td>
-          <td
-            className="py-2.5 px-3 text-right whitespace-nowrap"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={(e) => {
-                e.stopPropagation()
-                pane.openInspector(row.id)
-              }}
-              className="px-2.5 py-1 text-xs"
-            >
-              Inspect
-            </Button>
-          </td>
+          ) : null}
+          {effectiveCols.map((col) => {
+            if (col.key === 'title') {
+              return (
+                <td key={col.key} className="py-2.5 px-3">
+                  <div className="font-medium text-main">
+                    {hideTitle ? row.record_code : row.title}
+                  </div>
+                  <div className="text-[11px] text-sub num-tabular">
+                    {row.record_code}
+                    {row.line_items_count > 0
+                      ? ` · ${row.line_items_count} ${row.line_items_count === 1 ? 'line' : 'lines'}`
+                      : ''}
+                  </div>
+                  <RecordTagChips tags={row.tags} />
+                </td>
+              )
+            }
+            if (col.key === 'account') {
+              return (
+                <td key={col.key} className="py-2.5 px-3 text-body">
+                  {row.account?.name || '-'}
+                </td>
+              )
+            }
+            if (col.key === 'contact') {
+              return (
+                <td key={col.key} className="py-2.5 px-3 text-body">
+                  {row.contact?.name || '-'}
+                </td>
+              )
+            }
+            if (col.key === 'value') {
+              return (
+                <td key={col.key} className="py-2.5 px-3 font-semibold text-main num-tabular">
+                  {formatGhs(row.value)}
+                </td>
+              )
+            }
+            if (col.key === 'renewal') {
+              return (
+                <td key={col.key} className="py-2.5 px-3 text-sub num-tabular">
+                  {row.renewal_date ? formatDateOnly(row.renewal_date) : '-'}
+                </td>
+              )
+            }
+            if (col.key === 'status') {
+              return (
+                <td key={col.key} className="py-2.5 px-3">
+                  <span className={getContractStatusBadgeClass(row.status)}>
+                    {row.status}
+                  </span>
+                </td>
+              )
+            }
+            if (col.key === 'sharing') {
+              return (
+                <td key={col.key} className="py-2.5 px-3">
+                  <SharingBadge
+                    visibility={row.visibility}
+                    sharedRole={row.shared_role}
+                  />
+                </td>
+              )
+            }
+            if (col.key === 'action') {
+              return (
+                <td
+                  key={col.key}
+                  className="py-2.5 px-3 text-right whitespace-nowrap"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      pane.openInspector(row.id)
+                    }}
+                    className="px-2.5 py-1 text-xs"
+                  >
+                    Inspect
+                  </Button>
+                </td>
+              )
+            }
+            return null
+          })}
         </tr>
       )}
       />

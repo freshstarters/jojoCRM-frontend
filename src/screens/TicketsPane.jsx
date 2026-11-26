@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -12,11 +13,13 @@ import {
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import {
   HorizontalBarChart,
   SummaryChartCard,
 } from '../components/crm/SummaryMiniCharts.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   canUserManageSalesSettings,
   filterWritablePayload,
@@ -85,6 +88,12 @@ export function TicketsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -105,6 +114,8 @@ export function TicketsPane({
     objectKey: 'ticket',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -266,17 +277,45 @@ export function TicketsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'title', label: 'Title' }]
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
-    if (!hidePriority) cols.push({ key: 'priority', label: 'Priority' })
+    const cols = [{ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' }]
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
+    if (!hidePriority) cols.push({ key: 'priority', label: 'Priority', sortKey: 'priority', fieldRightKey: 'priority' })
     if (!hideAccount || !hideContact) {
       cols.push({ key: 'linked', label: `Account / ${contactLabel}` })
     }
-    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee' })
+    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee', sortKey: 'assignee', fieldRightKey: 'assignee' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideStatus, hidePriority, hideAccount, hideContact, hideAssignee, contactLabel])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'ticket',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'ticket' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({
+        ...buildInitialCreateForm(null, defaultStatusName),
+        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+      })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, defaultStatusName, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(buildInitialCreateForm(null, defaultStatusName))
@@ -504,7 +543,16 @@ export function TicketsPane({
         records={pane.records}
         emptyMessage="No tickets yet."
         columns={columns}
-        renderRow={(ticket) => {
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={configuredStatuses.map((s) => s.name)}
+            assignees={pane.optionsData?.assignees || []}
+          />
+        }
+        {...listViewProps}
+        renderRow={(ticket, effectiveCols) => {
           const linkParts = [ticket.account?.name, ticket.contact?.name].filter(Boolean)
           const rowStatusMeta = ticket.status
             ? statusByLowerName.get(String(ticket.status).trim().toLowerCase())
@@ -519,47 +567,79 @@ export function TicketsPane({
               className="crm-hover cursor-pointer"
               onClick={() => handleInspect(ticket.id)}
             >
-              <td className="py-3 px-4 font-medium text-main">
-                {ticket.title ?? ticket.display_label}
-              </td>
-              {!hideStatus ? (
-                <td className="py-3 px-4">
-                  <span className={rowBadgeClass}>{ticket.status}</span>
-                </td>
+              {listViewProps.selectable ? (
+                <SelectRowCell
+                  checked={pane.selectedIds.includes(ticket.id)}
+                  onChange={() => pane.toggleSelected(ticket.id)}
+                  ariaLabel={`Select ${ticket.title ?? ticket.display_label}`}
+                />
               ) : null}
-              {!hidePriority ? (
-                <td className="py-3 px-4">
-                  <span className={PRIORITY_BADGES[ticket.priority] || 'badge badge-neutral'}>
-                    {ticket.priority}
-                  </span>
-                </td>
-              ) : null}
-              {!hideAccount || !hideContact ? (
-                <td className="py-3 px-4 text-sub">
-                  {linkParts.length > 0 ? linkParts.join(' · ') : 'Unlinked'}
-                </td>
-              ) : null}
-              {!hideAssignee ? (
-                <td className="py-3 px-4 text-sub break-all">
-                  {ticket.assignee?.email || 'Unassigned'}
-                </td>
-              ) : null}
-              <td className="py-3 px-4">
-                <SharingBadge record={ticket} />
-              </td>
-              <td
-                className="py-3 px-4 text-right"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleInspect(ticket.id)}
-                  className="px-2.5 py-1 text-xs"
-                >
-                  Inspect
-                </Button>
-              </td>
+              {effectiveCols.map((col) => {
+                if (col.key === 'title') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 font-medium text-main">
+                      <div>{ticket.title ?? ticket.display_label}</div>
+                      <RecordTagChips tags={ticket.tags} />
+                    </td>
+                  )
+                }
+                if (col.key === 'status') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      <span className={rowBadgeClass}>{ticket.status}</span>
+                    </td>
+                  )
+                }
+                if (col.key === 'priority') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      <span className={PRIORITY_BADGES[ticket.priority] || 'badge badge-neutral'}>
+                        {ticket.priority}
+                      </span>
+                    </td>
+                  )
+                }
+                if (col.key === 'linked') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 text-sub">
+                      {linkParts.length > 0 ? linkParts.join(' · ') : 'Unlinked'}
+                    </td>
+                  )
+                }
+                if (col.key === 'assignee') {
+                  return (
+                    <td key={col.key} className="py-3 px-4 text-sub break-all">
+                      {ticket.assignee?.email || 'Unassigned'}
+                    </td>
+                  )
+                }
+                if (col.key === 'sharing') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      <SharingBadge record={ticket} />
+                    </td>
+                  )
+                }
+                if (col.key === 'action') {
+                  return (
+                    <td
+                      key={col.key}
+                      className="py-3 px-4 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleInspect(ticket.id)}
+                        className="px-2.5 py-1 text-xs"
+                      >
+                        Inspect
+                      </Button>
+                    </td>
+                  )
+                }
+                return null
+              })}
             </tr>
           )
         }}

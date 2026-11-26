@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Checkbox } from '../components/Checkbox.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import {
@@ -12,7 +13,9 @@ import {
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   isFieldHidden,
@@ -42,6 +45,12 @@ export function ProductsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -57,6 +66,8 @@ export function ProductsPane({
     objectKey: 'product',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -90,14 +101,40 @@ export function ProductsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'name', label: 'Product' }]
-    if (!hideSku) cols.push({ key: 'sku', label: 'SKU' })
-    if (!hidePrice) cols.push({ key: 'unit_price', label: 'Unit Price (GHS)' })
-    if (!hideActive) cols.push({ key: 'status', label: 'Status' })
+    const cols = [{ key: 'name', label: 'Product', sortKey: 'name', fieldRightKey: 'name' }]
+    if (!hideSku) cols.push({ key: 'sku', label: 'SKU', sortKey: 'sku', fieldRightKey: 'sku' })
+    if (!hidePrice) cols.push({ key: 'unit_price', label: 'Unit Price (GHS)', sortKey: 'unit_price', fieldRightKey: 'unit_price' })
+    if (!hideActive) cols.push({ key: 'status', label: 'Status', sortKey: 'is_active', fieldRightKey: 'is_active' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideSku, hidePrice, hideActive])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'product',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'product' &&
+      pane.rights.canCreate &&
+      !hideName
+    ) {
+      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, hideName, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -230,15 +267,12 @@ export function ProductsPane({
         records={pane.records}
         emptyMessage="No products yet."
         columns={columns}
-        page={pane.page}
-        totalPages={pane.totalPages}
-        totalCount={pane.totalCount}
-        hasPrevious={pane.hasPrevious}
-        hasNext={pane.hasNext}
-        onPageChange={pane.setPage}
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={<BulkActionBar {...bulkActionBarProps} />}
+        {...listViewProps}
         itemLabel="product"
         pluralLabel="products"
-        renderRow={(row) => (
+        renderRow={(row, effectiveCols) => (
           <tr
             key={row.id}
             className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition cursor-pointer"
@@ -247,44 +281,75 @@ export function ProductsPane({
               pane.openInspector(row.id)
             }}
           >
-            <td className="py-2.5 px-3">
-              <div className="font-medium text-main">{row.display_label}</div>
-              {!hideDesc && row.description ? (
-                <div className="text-[11px] text-sub truncate max-w-xs">{row.description}</div>
-              ) : null}
-            </td>
-            {!hideSku ? (
-              <td className="py-2.5 px-3 text-body num-tabular">{row.sku || '-'}</td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(row.id)}
+                onChange={() => pane.toggleSelected(row.id)}
+                ariaLabel={`Select ${row.display_label}`}
+              />
             ) : null}
-            {!hidePrice ? (
-              <td className="py-2.5 px-3 font-medium text-main num-tabular">
-                {formatGhs(row.unit_price)}
-              </td>
-            ) : null}
-            {!hideActive ? (
-              <td className="py-2.5 px-3">
-                <span className={row.is_active ? 'badge badge-success' : 'badge badge-neutral'}>
-                  {row.is_active ? 'Active' : 'Inactive'}
-                </span>
-              </td>
-            ) : null}
-            <td className="py-2.5 px-3">
-              <SharingBadge record={row} />
-            </td>
-            <td className="py-2.5 px-3 text-right">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setDraft(null)
-                  pane.openInspector(row.id)
-                }}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'name') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3">
+                    <div className="font-medium text-main">{row.display_label}</div>
+                    {!hideDesc && row.description ? (
+                      <div className="text-[11px] text-sub truncate max-w-xs">{row.description}</div>
+                    ) : null}
+                    <RecordTagChips tags={row.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'sku') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3 text-body num-tabular">
+                    {row.sku || '-'}
+                  </td>
+                )
+              }
+              if (col.key === 'unit_price') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3 font-medium text-main num-tabular">
+                    {formatGhs(row.unit_price)}
+                  </td>
+                )
+              }
+              if (col.key === 'status') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3">
+                    <span className={row.is_active ? 'badge badge-success' : 'badge badge-neutral'}>
+                      {row.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3">
+                    <SharingBadge record={row} />
+                  </td>
+                )
+              }
+              if (col.key === 'action') {
+                return (
+                  <td key={col.key} className="py-2.5 px-3 text-right">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDraft(null)
+                        pane.openInspector(row.id)
+                      }}
+                      className="px-2.5 py-1 text-xs"
+                    >
+                      Inspect
+                    </Button>
+                  </td>
+                )
+              }
+              return null
+            })}
           </tr>
         )}
       />

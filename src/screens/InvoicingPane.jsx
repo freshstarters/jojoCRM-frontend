@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { Checkbox } from '../components/Checkbox.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Select } from '../components/Select.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { CustomerSubscriptionsSection } from '../components/invoicing/CustomerSubscriptionsSection.jsx'
 import { InvoiceFormModal } from '../components/invoicing/InvoiceFormModal.jsx'
 import { InvoiceInspectorDrawer } from '../components/invoicing/InvoiceInspectorDrawer.jsx'
@@ -14,6 +16,7 @@ import { InvoicePdfPreviewModal } from '../components/invoicing/InvoicePdfPrevie
 import { RecordPaymentModal } from '../components/invoicing/RecordPaymentModal.jsx'
 import { WarehousesInventorySection } from '../components/invoicing/WarehousesInventorySection.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import { getStatusBadgeClass, getStatusColor } from '../service/commercialService.js'
 import {
   canUserManageSalesSettings,
@@ -37,6 +40,12 @@ export function InvoicingPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   subtabs = [],
   activeSubtab = 'invoices',
   onSubtabChange,
@@ -65,6 +74,8 @@ export function InvoicingPane({
     permissions,
     permissionsRevision,
     enabled: currentTab === 'invoices',
+    initialPage: currentTab === 'invoices' ? initialPage : 1,
+    onPageUrlChange: currentTab === 'invoices' ? onPageUrlChange : undefined,
     urlInspectRecordId: currentTab === 'invoices' ? urlInspectRecordId : null,
     onInspectRecord,
     onCloseInspect,
@@ -79,6 +90,8 @@ export function InvoicingPane({
     permissions,
     permissionsRevision,
     enabled: currentTab === 'payments',
+    initialPage: currentTab === 'payments' ? initialPage : 1,
+    onPageUrlChange: currentTab === 'payments' ? onPageUrlChange : undefined,
     needOptions: true,
     onAuditRecorded,
     onSessionExpired,
@@ -163,16 +176,16 @@ export function InvoicingPane({
   ])
 
   const invoiceColumns = useMemo(() => {
-    const cols = [{ key: 'invoice_number', label: 'Invoice #' }]
-    if (!hideInvAccount || !hideInvContact) cols.push({ key: 'customer', label: 'Customer' })
-    if (!hideInvIssueDate || !hideInvDueDate) cols.push({ key: 'dates', label: 'Issue / Due' })
+    const cols = [{ key: 'invoice_number', label: 'Invoice #', sortKey: 'invoice_number', fieldRightKey: 'invoice_number' }]
+    if (!hideInvAccount || !hideInvContact) cols.push({ key: 'customer', label: 'Customer', sortKey: 'account', fieldRightKey: 'account' })
+    if (!hideInvIssueDate || !hideInvDueDate) cols.push({ key: 'dates', label: 'Issue / Due', sortKey: 'due_date', fieldRightKey: 'due_date' })
     cols.push({ key: 'lines', label: 'Lines' })
     if (inventoryEnabled) cols.push({ key: 'warehouse', label: 'Warehouse' })
     if (!hideInvTotal) {
-      cols.push({ key: 'total', label: 'Total (GHS)' })
-      cols.push({ key: 'paid', label: 'Paid / Balance' })
+      cols.push({ key: 'total', label: 'Total (GHS)', sortKey: 'total_amount', fieldRightKey: 'total_amount' })
+      cols.push({ key: 'paid', label: 'Paid / Balance', sortKey: 'balance_due', fieldRightKey: 'total_amount' })
     }
-    if (!hideInvStatus) cols.push({ key: 'status', label: 'Status' })
+    if (!hideInvStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     cols.push({ key: 'action', label: 'Actions', align: 'right' })
     return cols
   }, [
@@ -184,6 +197,36 @@ export function InvoicingPane({
     hideInvTotal,
     hideInvStatus,
   ])
+
+  const defaultInvoiceColumnKeys = useMemo(
+    () => invoiceColumns.map((c) => c.key),
+    [invoiceColumns],
+  )
+
+  const {
+    listViewProps: invoiceListViewProps,
+    savedViewBarProps: invoiceSavedViewBarProps,
+    bulkActionBarProps: invoiceBulkActionBarProps,
+  } = usePaneViewProps({
+    pane: invoicePane,
+    workspaceSlug,
+    objectKey: 'invoice',
+    columns: invoiceColumns,
+    defaultColumnKeys: defaultInvoiceColumnKeys,
+    initialViewId: currentTab === 'invoices' ? initialViewId : null,
+    onViewUrlChange: currentTab === 'invoices' ? onViewUrlChange : undefined,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'invoice' &&
+      invoicePane.rights.canCreate
+    ) {
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, invoicePane.rights.canCreate, onClearQuickCreate])
 
   const paymentColumns = useMemo(() => {
     const cols = []
@@ -633,15 +676,17 @@ export function InvoicingPane({
         records={invoicePane.records}
         emptyMessage="No invoices yet."
         columns={invoiceColumns}
-        page={invoicePane.page}
-        totalPages={invoicePane.totalPages}
-        totalCount={invoicePane.totalCount}
-        hasPrevious={invoicePane.hasPrevious}
-        hasNext={invoicePane.hasNext}
-        onPageChange={invoicePane.setPage}
+        savedViewBar={<SavedViewBar {...invoiceSavedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...invoiceBulkActionBarProps}
+            statusOptions={configuredStatuses.map((s) => s.name)}
+          />
+        }
+        {...invoiceListViewProps}
         itemLabel="invoice"
         pluralLabel="invoices"
-        renderRow={(row) => {
+        renderRow={(row, effectiveCols) => {
           const canPayRow =
             paymentRights.canCreate &&
             ['issued', 'partially_paid'].includes(row.status_category) &&
@@ -652,107 +697,141 @@ export function InvoicingPane({
               className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition cursor-pointer"
               onClick={() => invoicePane.openInspector(row.id)}
             >
-              <td className="py-2.5 px-3">
-                <div className="font-semibold text-main num-tabular">
-                  {hideInvNumber ? row.record_code : row.display_label}
-                </div>
-                {row.is_overdue ? (
-                  <span className="badge badge-danger text-[10px] mt-0.5">Overdue</span>
-                ) : null}
-                <RecordTagChips tags={row.tags} />
-              </td>
-              {!hideInvAccount || !hideInvContact ? (
-                <td className="py-2.5 px-3">
-                  <div className="font-medium text-main">
-                    {row.account?.name || row.contact?.name || '-'}
-                  </div>
-                  {row.account?.name && row.contact?.name ? (
-                    <div className="text-[11px] text-sub">{row.contact.name}</div>
-                  ) : null}
-                </td>
+              {invoiceListViewProps.selectable ? (
+                <SelectRowCell
+                  checked={invoicePane.selectedIds.includes(row.id)}
+                  onChange={() => invoicePane.toggleSelected(row.id)}
+                  ariaLabel={`Select ${hideInvNumber ? row.record_code : row.display_label}`}
+                />
               ) : null}
-              {!hideInvIssueDate || !hideInvDueDate ? (
-                <td className="py-2.5 px-3 text-body num-tabular">
-                  {!hideInvIssueDate ? (
-                    <div>Issued: {formatDateOnly(row.issue_date)}</div>
-                  ) : null}
-                  {!hideInvDueDate ? (
-                    <div className="text-[11px] text-sub">
-                      Due: {formatDateOnly(row.due_date)}
-                    </div>
-                  ) : null}
-                </td>
-              ) : null}
-              <td className="py-2.5 px-3 text-sub num-tabular">
-                {row.line_items_count ?? 0}
-              </td>
-              {inventoryEnabled ? (
-                <td className="py-2.5 px-3 text-body">
-                  {row.warehouse_summary || '-'}
-                </td>
-              ) : null}
-              {!hideInvTotal ? (
-                <>
-                  <td className="py-2.5 px-3 font-semibold text-main num-tabular">
-                    {formatGhs(row.total_amount)}
-                  </td>
-                  <td className="py-2.5 px-3 num-tabular">
-                    <div className="text-emerald-600 dark:text-emerald-400">
-                      {formatGhs(row.amount_paid)}
-                    </div>
-                    <div className="text-[11px] text-sub">
-                      Bal: {formatGhs(row.balance_due)}
-                    </div>
-                  </td>
-                </>
-              ) : null}
-              {!hideInvStatus ? (
-                <td className="py-2.5 px-3">
-                  <span className={getStatusBadgeClass(row.status_tone, row.status)}>
-                    {row.status}
-                  </span>
-                </td>
-              ) : null}
-              <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                <div className="inline-flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={loadingPdfId === row.id}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleOpenPdfPreviewForRow(row)
-                    }}
-                    className="px-2.5 py-1 text-xs"
-                  >
-                    {loadingPdfId === row.id ? '...' : 'PDF'}
-                  </Button>
-                  {canPayRow ? (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setPaymentModalInvoice(row)
-                      }}
-                      className="px-2.5 py-1 text-xs"
-                    >
-                      Pay
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      invoicePane.openInspector(row.id)
-                    }}
-                    className="px-2.5 py-1 text-xs"
-                  >
-                    Inspect
-                  </Button>
-                </div>
-              </td>
+              {effectiveCols.map((col) => {
+                if (col.key === 'invoice_number') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3">
+                      <div className="font-semibold text-main num-tabular">
+                        {hideInvNumber ? row.record_code : row.display_label}
+                      </div>
+                      {row.is_overdue ? (
+                        <span className="badge badge-danger text-[10px] mt-0.5">Overdue</span>
+                      ) : null}
+                      <RecordTagChips tags={row.tags} />
+                    </td>
+                  )
+                }
+                if (col.key === 'customer') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3">
+                      <div className="font-medium text-main">
+                        {row.account?.name || row.contact?.name || '-'}
+                      </div>
+                      {row.account?.name && row.contact?.name ? (
+                        <div className="text-[11px] text-sub">{row.contact.name}</div>
+                      ) : null}
+                    </td>
+                  )
+                }
+                if (col.key === 'dates') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 text-body num-tabular">
+                      {!hideInvIssueDate ? (
+                        <div>Issued: {formatDateOnly(row.issue_date)}</div>
+                      ) : null}
+                      {!hideInvDueDate ? (
+                        <div className="text-[11px] text-sub">
+                          Due: {formatDateOnly(row.due_date)}
+                        </div>
+                      ) : null}
+                    </td>
+                  )
+                }
+                if (col.key === 'lines') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 text-sub num-tabular">
+                      {row.line_items_count ?? 0}
+                    </td>
+                  )
+                }
+                if (col.key === 'warehouse') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 text-body">
+                      {row.warehouse_summary || '-'}
+                    </td>
+                  )
+                }
+                if (col.key === 'total') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 font-semibold text-main num-tabular">
+                      {formatGhs(row.total_amount)}
+                    </td>
+                  )
+                }
+                if (col.key === 'paid') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 num-tabular">
+                      <div className="text-emerald-600 dark:text-emerald-400">
+                        {formatGhs(row.amount_paid)}
+                      </div>
+                      <div className="text-[11px] text-sub">
+                        Bal: {formatGhs(row.balance_due)}
+                      </div>
+                    </td>
+                  )
+                }
+                if (col.key === 'status') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3">
+                      <span className={getStatusBadgeClass(row.status_tone, row.status)}>
+                        {row.status}
+                      </span>
+                    </td>
+                  )
+                }
+                if (col.key === 'action') {
+                  return (
+                    <td key={col.key} className="py-2.5 px-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={loadingPdfId === row.id}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleOpenPdfPreviewForRow(row)
+                          }}
+                          className="px-2.5 py-1 text-xs"
+                        >
+                          {loadingPdfId === row.id ? '...' : 'PDF'}
+                        </Button>
+                        {canPayRow ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setPaymentModalInvoice(row)
+                            }}
+                            className="px-2.5 py-1 text-xs"
+                          >
+                            Pay
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            invoicePane.openInspector(row.id)
+                          }}
+                          className="px-2.5 py-1 text-xs"
+                        >
+                          Inspect
+                        </Button>
+                      </div>
+                    </td>
+                  )
+                }
+                return null
+              })}
             </tr>
           )
         }}

@@ -104,6 +104,8 @@ function parseLocation(locationObj) {
       pane: '',
       subtab: '',
       inspectId: null,
+      viewId: null,
+      page: 1,
       token,
     }
   }
@@ -111,6 +113,10 @@ function parseLocation(locationObj) {
   const queryPane = params.get('pane') || ''
   const querySubtab = params.get('tab') || ''
   const { inspectId, inspectPane } = parseInspectParam(params.get('inspect'))
+  const rawView = Number(params.get('view'))
+  const viewId = Number.isInteger(rawView) && rawView > 0 ? rawView : null
+  const rawPage = Number(params.get('page'))
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1
   const rawPane = safeDecodeSegment(segments[1] || queryPane || '').toLowerCase()
   const resolvedPane = rawPane || inspectPane || 'dashboard'
 
@@ -120,6 +126,8 @@ function parseLocation(locationObj) {
     pane: resolvedPane,
     subtab: safeDecodeSegment(segments[2] || querySubtab || '').toLowerCase(),
     inspectId,
+    viewId,
+    page,
     token: '',
   }
 }
@@ -199,8 +207,11 @@ function App() {
 
   function handleNavigatePane(paneId, subtabId = '', options = {}) {
     if (!activeSlug) return
+    const samePane = (paneId || 'dashboard').toLowerCase() === (routeState.pane || 'dashboard').toLowerCase()
     const nextPath = buildWorkspacePath(activeSlug, paneId, subtabId, {
       inspect: options.inspect,
+      viewId: options.viewId !== undefined ? options.viewId : samePane ? routeState.viewId : null,
+      page: options.page !== undefined ? options.page : samePane ? routeState.page : 1,
     })
     navigateTo(nextPath, { replace: Boolean(options.replace) })
   }
@@ -208,16 +219,19 @@ function App() {
   function handleInspectRecord(recordId, options = {}) {
     if (!activeSlug || !recordId) return
     const targetPane = options.paneId || routeState.pane || 'dashboard'
+    const samePane = targetPane === (routeState.pane || 'dashboard')
     const targetSubtab =
       options.subtabId !== undefined
         ? options.subtabId
-        : targetPane === routeState.pane
+        : samePane
           ? routeState.subtab || ''
           : targetPane === 'deals'
             ? 'kanban'
             : ''
     const nextPath = buildWorkspacePath(activeSlug, targetPane, targetSubtab, {
       inspect: recordId,
+      viewId: samePane ? routeState.viewId : null,
+      page: samePane ? routeState.page : 1,
     })
     navigateTo(nextPath, { replace: Boolean(options.replace) })
   }
@@ -226,8 +240,41 @@ function App() {
     if (!activeSlug) return
     const currentPane = routeState.pane || 'dashboard'
     const currentSubtab = routeState.subtab || ''
-    const nextPath = buildWorkspacePath(activeSlug, currentPane, currentSubtab)
+    const nextPath = buildWorkspacePath(activeSlug, currentPane, currentSubtab, {
+      viewId: routeState.viewId,
+      page: routeState.page,
+    })
     navigateTo(nextPath, { replace: Boolean(options.replace) })
+  }
+
+  function handleViewUrlChange(nextViewId) {
+    if (!activeSlug) return
+    const nextPath = buildWorkspacePath(
+      activeSlug,
+      routeState.pane || 'dashboard',
+      routeState.subtab || '',
+      {
+        viewId: nextViewId || null,
+        page: 1,
+        inspect: routeState.inspectId,
+      },
+    )
+    navigateTo(nextPath, { replace: true })
+  }
+
+  function handlePageUrlChange(nextPage) {
+    if (!activeSlug) return
+    const nextPath = buildWorkspacePath(
+      activeSlug,
+      routeState.pane || 'dashboard',
+      routeState.subtab || '',
+      {
+        viewId: routeState.viewId,
+        page: nextPage,
+        inspect: routeState.inspectId,
+      },
+    )
+    navigateTo(nextPath, { replace: true })
   }
 
   function handleWorkspaceUpdated(nextData) {
@@ -759,10 +806,14 @@ function App() {
         onDismissPermissionsToast={() => setPermissionsToast('')}
         activePane={routeState.pane || 'dashboard'}
         activeSubtab={routeState.subtab || ''}
+        activeViewId={routeState.viewId ?? null}
+        activePage={routeState.page ?? 1}
         inspectRecordId={routeState.inspectId ?? null}
         onNavigatePane={handleNavigatePane}
         onInspectRecord={handleInspectRecord}
         onCloseInspect={handleCloseInspect}
+        onViewUrlChange={handleViewUrlChange}
+        onPageUrlChange={handlePageUrlChange}
         onWorkspaceUpdated={handleWorkspaceUpdated}
         errorMessage={effectiveError}
         onLogout={handleLogout}

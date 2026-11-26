@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -18,6 +20,7 @@ import {
   SummaryChartCard,
 } from '../components/crm/SummaryMiniCharts.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   getObjectRights,
@@ -55,6 +58,12 @@ export function ContactsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -92,6 +101,8 @@ export function ContactsPane({
     objectKey: 'contact',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -132,16 +143,41 @@ export function ContactsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'name', label: 'Name' }]
-    if (!hideAccount) cols.push({ key: 'account', label: 'Account' })
-    if (!hideTitle) cols.push({ key: 'title', label: 'Title' })
-    if (!hideEmail) cols.push({ key: 'email', label: 'Email' })
-    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone' })
-    if (!hideConsent) cols.push({ key: 'consent', label: 'SMS consent' })
+    const cols = [{ key: 'name', label: 'Name', sortKey: 'name', fieldRightKey: 'name' }]
+    if (!hideAccount) cols.push({ key: 'account', label: 'Account', sortKey: 'account', fieldRightKey: 'account' })
+    if (!hideTitle) cols.push({ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' })
+    if (!hideEmail) cols.push({ key: 'email', label: 'Email', sortKey: 'email', fieldRightKey: 'email' })
+    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone', sortKey: 'phone', fieldRightKey: 'phone' })
+    if (!hideConsent) cols.push({ key: 'consent', label: 'SMS consent', fieldRightKey: 'sms_consent' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideAccount, hideTitle, hideEmail, hidePhone, hideConsent])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'contact',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'contact' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -329,63 +365,101 @@ export function ContactsPane({
         error={pane.loadError}
         records={pane.records}
         emptyMessage={`No ${contactPlural.toLowerCase()} yet.`}
-        columns={columns}
-        renderRow={(con) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={<BulkActionBar {...bulkActionBarProps} />}
+        {...listViewProps}
+        renderRow={(con, effectiveCols) => (
           <tr
             key={con.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(con.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              <div>{con.name ?? con.display_label}</div>
-              {con.source_lead?.record_code ? (
-                <div className="text-[11px] text-sub font-normal num-tabular">
-                  From {con.source_lead.record_code}
-                </div>
-              ) : null}
-              <RecordTagChips tags={con.tags} />
-            </td>
-            {!hideAccount ? (
-              <td className="py-3 px-4 text-sub">
-                {con.account?.name || 'Standalone'}
-              </td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(con.id)}
+                onChange={() => pane.toggleSelected(con.id)}
+                ariaLabel={`Select ${con.name ?? con.display_label}`}
+              />
             ) : null}
-            {!hideTitle ? (
-              <td className="py-3 px-4 text-sub">{con.title || 'Not set'}</td>
-            ) : null}
-            {!hideEmail ? (
-              <td className="py-3 px-4 text-sub break-all">{con.email || 'Not set'}</td>
-            ) : null}
-            {!hidePhone ? (
-              <td className="py-3 px-4 text-sub num-tabular">{con.phone || 'Not set'}</td>
-            ) : null}
-            {!hideConsent ? (
-              <td className="py-3 px-4">
-                <span
-                  className={`badge ${
-                    con.sms_consent ? 'badge-success' : 'badge-neutral'
-                  }`}
+            {effectiveCols.map((col) => {
+              if (col.key === 'name') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{con.name ?? con.display_label}</div>
+                    {con.source_lead?.record_code ? (
+                      <div className="text-[11px] text-sub font-normal num-tabular">
+                        From {con.source_lead.record_code}
+                      </div>
+                    ) : null}
+                    <RecordTagChips tags={con.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'account') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {con.account?.name || 'Standalone'}
+                  </td>
+                )
+              }
+              if (col.key === 'title') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {con.title || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'email') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub break-all">
+                    {con.email || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'phone') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {con.phone || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'consent') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <span
+                      className={`badge ${
+                        con.sms_consent ? 'badge-success' : 'badge-neutral'
+                      }`}
+                    >
+                      {con.sms_consent ? 'On' : 'Off'}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={con} />
+                  </td>
+                )
+              }
+              return (
+                <td
+                  key={col.key}
+                  className="py-3 px-4 text-right"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {con.sms_consent ? 'On' : 'Off'}
-                </span>
-              </td>
-            ) : null}
-            <td className="py-3 px-4">
-              <SharingBadge record={con} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleInspect(con.id)}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleInspect(con.id)}
+                    className="px-2.5 py-1 text-xs"
+                  >
+                    Inspect
+                  </Button>
+                </td>
+              )
+            })}
           </tr>
         )}
         page={pane.page}

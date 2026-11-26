@@ -7,9 +7,11 @@ import { NumberInput } from '../components/NumberInput.jsx'
 import { Select } from '../components/Select.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { useToast } from '../hooks/useToast.js'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { ConversionResultBanner } from '../components/crm/ConversionResultBanner.jsx'
 import { ConvertLeadModal } from '../components/crm/ConvertLeadModal.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { DealKanbanBoard } from '../components/crm/DealKanbanBoard.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { PipelineStageDistribution } from '../components/crm/PipelineStageDistribution.jsx'
@@ -20,6 +22,7 @@ import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { DealLineItemsSection } from '../components/invoicing/DealLineItemsSection.jsx'
 import { VISIBILITY_FILTER_OPTIONS } from '../utils/crmFormOptions.js'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   canUserConvertLead,
   canUserManageSalesSettings,
@@ -134,6 +137,12 @@ export function DealsPane({
   activeSubtab = 'kanban',
   onSubtabChange,
   onOpenPipelineSettings,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -159,6 +168,8 @@ export function DealsPane({
     permissions,
     permissionsRevision,
     enabled: viewMode === 'list',
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -365,18 +376,47 @@ export function DealsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'title', label: 'Deal Name' }]
+    const cols = [{ key: 'title', label: 'Deal Name', sortKey: 'title', fieldRightKey: 'title' }]
     if (!hideAccount || !hideContact) {
-      cols.push({ key: 'account', label: `Account & ${contactLabel}` })
+      cols.push({ key: 'account', label: `Account & ${contactLabel}`, sortKey: 'account' })
     }
-    if (!hideStage) cols.push({ key: 'stage', label: 'Stage' })
-    if (!hideAmount) cols.push({ key: 'amount', label: 'Value (GHS)' })
-    if (!hideMargin) cols.push({ key: 'estimated_margin', label: 'Est. Margin' })
-    if (!hideCloseDate) cols.push({ key: 'close', label: 'Target Close' })
+    if (!hideStage) cols.push({ key: 'stage', label: 'Stage', sortKey: 'stage', fieldRightKey: 'stage' })
+    if (!hideAmount) cols.push({ key: 'amount', label: 'Value (GHS)', sortKey: 'amount', fieldRightKey: 'amount' })
+    if (!hideMargin) cols.push({ key: 'estimated_margin', label: 'Est. Margin', sortKey: 'estimated_margin', fieldRightKey: 'estimated_margin' })
+    if (!hideCloseDate) cols.push({ key: 'target_close_date', label: 'Target Close', sortKey: 'target_close_date', fieldRightKey: 'target_close_date' })
+    if (!hideWinProb) cols.push({ key: 'win_probability', label: 'Win %', sortKey: 'win_probability', fieldRightKey: 'win_probability' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
-  }, [hideAccount, hideContact, hideStage, hideAmount, hideMargin, hideCloseDate, contactLabel])
+  }, [hideAccount, hideContact, hideStage, hideAmount, hideMargin, hideCloseDate, hideWinProb, contactLabel])
+
+  const defaultColumnKeys = useMemo(
+    () => columns.filter((c) => c.key !== 'win_probability').map((c) => c.key),
+    [columns],
+  )
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'deal',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'deal' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({ ...EMPTY_FORM, stage: defaultStageName, ...(quickCreateRequest.prefill || {}) })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, defaultStageName, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm({ ...EMPTY_FORM, stage: defaultStageName })
@@ -727,72 +767,120 @@ export function DealsPane({
         keepToolbarWhenTableHidden
         hidePaginationWhenTableHidden
         customTableContent={kanbanBoardContent}
-        columns={columns}
-        renderRow={(deal) => (
+        savedViewBar={viewMode === 'list' ? <SavedViewBar {...savedViewBarProps} /> : null}
+        bulkActionBar={
+          viewMode === 'list' ? (
+            <BulkActionBar
+              {...bulkActionBarProps}
+              stageOptions={stageFieldOptions}
+            />
+          ) : null
+        }
+        {...listViewProps}
+        renderRow={(deal, effectiveCols) => (
           <tr
             key={deal.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(deal.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              <div>{deal.title ?? deal.display_label}</div>
-              {deal.source_lead?.record_code ? (
-                <div className="text-[11px] text-sub font-normal num-tabular">
-                  From {deal.source_lead.record_code}
-                </div>
-              ) : null}
-              <RecordTagChips tags={deal.tags} />
-            </td>
-            {!hideAccount || !hideContact ? (
-              <td className="py-3 px-4 text-sub">
-                {[deal.account?.name, deal.contact?.name].filter(Boolean).join(' · ') || 'Unlinked'}
-              </td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(deal.id)}
+                onChange={() => pane.toggleSelected(deal.id)}
+                ariaLabel={`Select ${deal.title ?? deal.display_label}`}
+              />
             ) : null}
-            {!hideStage ? (
-              <td className="py-3 px-4">
-                <span
-                  className={getStageBadgeClass(
-                    deal.stage_tone || stageToneByName[deal.stage],
-                    deal.stage,
-                  )}
+            {effectiveCols.map((col) => {
+              if (col.key === 'title') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{deal.title ?? deal.display_label}</div>
+                    {deal.source_lead?.record_code ? (
+                      <div className="text-[11px] text-sub font-normal num-tabular">
+                        From {deal.source_lead.record_code}
+                      </div>
+                    ) : null}
+                    <RecordTagChips tags={deal.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'account') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {[deal.account?.name, deal.contact?.name].filter(Boolean).join(' · ') || 'Unlinked'}
+                  </td>
+                )
+              }
+              if (col.key === 'stage') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <span
+                      className={getStageBadgeClass(
+                        deal.stage_tone || stageToneByName[deal.stage],
+                        deal.stage,
+                      )}
+                    >
+                      {deal.stage}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'amount') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-semibold text-main num-tabular">
+                    {formatGhs(deal.amount)}
+                  </td>
+                )
+              }
+              if (col.key === 'estimated_margin') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {deal.estimated_margin !== null && deal.estimated_margin !== undefined
+                      ? formatGhs(deal.estimated_margin)
+                      : 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'target_close_date') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {deal.target_close_date ? formatDateOnly(deal.target_close_date) : 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'win_probability') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {deal.win_probability !== null && deal.win_probability !== undefined
+                      ? `${deal.win_probability}%`
+                      : 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={deal} />
+                  </td>
+                )
+              }
+              return (
+                <td
+                  key={col.key}
+                  className="py-3 px-4 text-right"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {deal.stage}
-                </span>
-              </td>
-            ) : null}
-            {!hideAmount ? (
-              <td className="py-3 px-4 font-semibold text-main num-tabular">
-                {formatGhs(deal.amount)}
-              </td>
-            ) : null}
-            {!hideMargin ? (
-              <td className="py-3 px-4 text-sub num-tabular">
-                {deal.estimated_margin !== null && deal.estimated_margin !== undefined
-                  ? formatGhs(deal.estimated_margin)
-                  : 'Not set'}
-              </td>
-            ) : null}
-            {!hideCloseDate ? (
-              <td className="py-3 px-4 text-sub num-tabular">
-                {deal.target_close_date ? formatDateOnly(deal.target_close_date) : 'Not set'}
-              </td>
-            ) : null}
-            <td className="py-3 px-4">
-              <SharingBadge record={deal} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleInspect(deal.id)}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleInspect(deal.id)}
+                    className="px-2.5 py-1 text-xs"
+                  >
+                    Inspect
+                  </Button>
+                </td>
+              )
+            })}
           </tr>
         )}
         page={pane.page}

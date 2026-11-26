@@ -274,10 +274,14 @@ export function WorkspaceShell({
   onDismissPermissionsToast,
   activePane = 'dashboard',
   activeSubtab = '',
+  activeViewId = null,
+  activePage = 1,
   inspectRecordId = null,
   onNavigatePane,
   onInspectRecord,
   onCloseInspect,
+  onViewUrlChange,
+  onPageUrlChange,
   onWorkspaceUpdated,
   errorMessage,
   onLogout,
@@ -295,6 +299,11 @@ export function WorkspaceShell({
   const [policyPrefillNonce, setPolicyPrefillNonce] = useState(0)
   const [ticketPrefill, setTicketPrefill] = useState(null)
   const [ticketPrefillNonce, setTicketPrefillNonce] = useState(0)
+  const [quickCreateRequest, setQuickCreateRequest] = useState(null)
+
+  const handleClearQuickCreate = useCallback(() => {
+    setQuickCreateRequest(null)
+  }, [])
 
   const handleAuditRecorded = useCallback(() => {
     setAuditRefreshKey((prev) => prev + 1)
@@ -338,6 +347,35 @@ export function WorkspaceShell({
       setTicketPrefill(prefill || {})
       setTicketPrefillNonce((prev) => prev + 1)
       onNavigatePane?.('tickets', '')
+    },
+    [onNavigatePane],
+  )
+
+  const handleSelectGlobalSearchCommand = useCallback(
+    (cmd) => {
+      if (!cmd) return
+      setMobileSidebarOpen(false)
+      if (cmd.action === 'open_audit_log') {
+        setAuditDrawerOpen(true)
+        return
+      }
+      if (cmd.pane_id) {
+        onNavigatePane?.(cmd.pane_id, cmd.subtab || '')
+      }
+    },
+    [onNavigatePane],
+  )
+
+  const handleGlobalQuickCreate = useCallback(
+    (qc) => {
+      if (!qc?.pane_id) return
+      setMobileSidebarOpen(false)
+      setQuickCreateRequest({
+        objectKey: qc.object_key,
+        prefill: qc.prefill || {},
+        nonce: Date.now(),
+      })
+      onNavigatePane?.(qc.pane_id, qc.object_key === 'deal' ? 'list' : '')
     },
     [onNavigatePane],
   )
@@ -539,6 +577,8 @@ export function WorkspaceShell({
             permissions={permissions}
             permissionsRevision={permissionsRevision}
             onSelectResult={handleSelectGlobalSearchResult}
+            onSelectCommand={handleSelectGlobalSearchCommand}
+            onQuickCreate={handleGlobalQuickCreate}
             onSessionExpired={onSessionExpired}
           />
 
@@ -676,6 +716,12 @@ export function WorkspaceShell({
                 user,
                 permissions,
                 permissionsRevision,
+                initialViewId: activeViewId,
+                initialPage: activePage,
+                onViewUrlChange,
+                onPageUrlChange,
+                quickCreateRequest,
+                onClearQuickCreate: handleClearQuickCreate,
                 urlInspectRecordId: inspectRecordId,
                 onInspectRecord: handleInspectInCurrentPane,
                 onCloseInspect,

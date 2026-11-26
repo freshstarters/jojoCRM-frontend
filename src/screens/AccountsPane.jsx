@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import {
@@ -17,6 +19,7 @@ import {
   SummaryChartCard,
 } from '../components/crm/SummaryMiniCharts.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   getObjectRights,
@@ -39,6 +42,12 @@ export function AccountsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -69,6 +78,8 @@ export function AccountsPane({
     objectKey: 'account',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -123,15 +134,40 @@ export function AccountsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'name', label: 'Company' }]
-    if (!hideCity) cols.push({ key: 'city', label: 'City' })
-    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone' })
-    if (!hideEmail) cols.push({ key: 'email', label: 'Email' })
+    const cols = [{ key: 'name', label: 'Company', sortKey: 'name', fieldRightKey: 'name' }]
+    if (!hideCity) cols.push({ key: 'city', label: 'City', sortKey: 'city', fieldRightKey: 'city' })
+    if (!hidePhone) cols.push({ key: 'phone', label: 'Phone', sortKey: 'phone', fieldRightKey: 'phone' })
+    if (!hideEmail) cols.push({ key: 'email', label: 'Email', sortKey: 'email', fieldRightKey: 'email' })
     cols.push({ key: 'contacts', label: contactPlural })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideCity, hidePhone, hideEmail, contactPlural])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'account',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'account' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -287,50 +323,88 @@ export function AccountsPane({
         error={pane.loadError}
         records={pane.records}
         emptyMessage="No accounts yet."
-        columns={columns}
-        renderRow={(acc) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={<BulkActionBar {...bulkActionBarProps} />}
+        {...listViewProps}
+        renderRow={(acc, effectiveCols) => (
           <tr
             key={acc.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(acc.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              <div>{acc.name ?? acc.display_label}</div>
-              {acc.source_lead?.record_code ? (
-                <div className="text-[11px] text-sub font-normal num-tabular">
-                  From {acc.source_lead.record_code}
-                </div>
-              ) : null}
-              <RecordTagChips tags={acc.tags} />
-            </td>
-            {!hideCity ? (
-              <td className="py-3 px-4 text-sub">{acc.city || 'Not set'}</td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(acc.id)}
+                onChange={() => pane.toggleSelected(acc.id)}
+                ariaLabel={`Select ${acc.name ?? acc.display_label}`}
+              />
             ) : null}
-            {!hidePhone ? (
-              <td className="py-3 px-4 text-sub num-tabular">{acc.phone || 'Not set'}</td>
-            ) : null}
-            {!hideEmail ? (
-              <td className="py-3 px-4 text-sub break-all">{acc.email || 'Not set'}</td>
-            ) : null}
-            <td className="py-3 px-4 num-tabular text-main">
-              {acc.contacts_count ?? 0}
-            </td>
-            <td className="py-3 px-4">
-              <SharingBadge record={acc} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleInspect(acc.id)}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'name') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{acc.name ?? acc.display_label}</div>
+                    {acc.source_lead?.record_code ? (
+                      <div className="text-[11px] text-sub font-normal num-tabular">
+                        From {acc.source_lead.record_code}
+                      </div>
+                    ) : null}
+                    <RecordTagChips tags={acc.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'city') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {acc.city || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'phone') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {acc.phone || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'email') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub break-all">
+                    {acc.email || 'Not set'}
+                  </td>
+                )
+              }
+              if (col.key === 'contacts') {
+                return (
+                  <td key={col.key} className="py-3 px-4 num-tabular text-main">
+                    {acc.contacts_count ?? 0}
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={acc} />
+                  </td>
+                )
+              }
+              return (
+                <td
+                  key={col.key}
+                  className="py-3 px-4 text-right"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleInspect(acc.id)}
+                    className="px-2.5 py-1 text-xs"
+                  >
+                    Inspect
+                  </Button>
+                </td>
+              )
+            })}
           </tr>
         )}
         page={pane.page}

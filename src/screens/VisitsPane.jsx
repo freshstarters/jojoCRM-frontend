@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { DateTimePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -13,7 +14,9 @@ import {
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   isFieldHidden,
@@ -57,6 +60,12 @@ export function VisitsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -76,6 +85,8 @@ export function VisitsPane({
     objectKey: 'visit',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -129,15 +140,45 @@ export function VisitsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'reason', label: 'Reason' }]
-    if (!hideDate) cols.push({ key: 'date', label: 'Visit date' })
-    if (!hideContact) cols.push({ key: 'contact', label: contactLabel })
+    const cols = [{ key: 'reason', label: 'Reason', sortKey: 'reason', fieldRightKey: 'reason' }]
+    if (!hideDate) cols.push({ key: 'date', label: 'Visit date', sortKey: 'date', fieldRightKey: 'date' })
+    if (!hideContact) cols.push({ key: 'contact', label: contactLabel, sortKey: 'contact', fieldRightKey: 'contact' })
     if (!hideFollowUp) cols.push({ key: 'follow_up', label: 'Follow-up' })
-    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee' })
+    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee', sortKey: 'assignee', fieldRightKey: 'assignee' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideDate, hideContact, hideFollowUp, hideAssignee, contactLabel])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'visit',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'visit' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm(
+        buildInitialCreateForm(userTimezone, {
+          reason: quickCreateRequest.prefill?.reason || quickCreateRequest.prefill?.name || '',
+        }),
+      )
+      setCreateSelectedContact(null)
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, userTimezone, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(buildInitialCreateForm(userTimezone))
@@ -352,49 +393,91 @@ export function VisitsPane({
         records={pane.records}
         emptyMessage="No visits yet."
         columns={columns}
-        renderRow={(visit) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            assignees={pane.optionsData?.assignees || []}
+          />
+        }
+        {...listViewProps}
+        renderRow={(visit, effectiveCols) => (
           <tr
             key={visit.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(visit.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              {visit.reason ?? visit.display_label}
-            </td>
-            {!hideDate ? (
-              <td className="py-3 px-4 text-sub num-tabular">
-                {formatDateTime(visit.date, userTimezone)}
-              </td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(visit.id)}
+                onChange={() => pane.toggleSelected(visit.id)}
+                ariaLabel={`Select ${visit.reason ?? visit.display_label}`}
+              />
             ) : null}
-            {!hideContact ? (
-              <td className="py-3 px-4 text-sub">{visit.contact?.name || 'Not linked'}</td>
-            ) : null}
-            {!hideFollowUp ? (
-              <td className="py-3 px-4 text-sub max-w-[16rem] truncate">
-                {visit.follow_up ? visit.follow_up : 'None'}
-              </td>
-            ) : null}
-            {!hideAssignee ? (
-              <td className="py-3 px-4 text-sub break-all">
-                {visit.assignee?.email || 'Unassigned'}
-              </td>
-            ) : null}
-            <td className="py-3 px-4">
-              <SharingBadge record={visit} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleInspect(visit.id)}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'reason') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{visit.reason ?? visit.display_label}</div>
+                    <RecordTagChips tags={visit.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'date') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {formatDateTime(visit.date, userTimezone)}
+                  </td>
+                )
+              }
+              if (col.key === 'contact') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {visit.contact?.name || 'Not linked'}
+                  </td>
+                )
+              }
+              if (col.key === 'follow_up') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub max-w-[16rem] truncate">
+                    {visit.follow_up ? visit.follow_up : 'None'}
+                  </td>
+                )
+              }
+              if (col.key === 'assignee') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub break-all">
+                    {visit.assignee?.email || 'Unassigned'}
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={visit} />
+                  </td>
+                )
+              }
+              if (col.key === 'action') {
+                return (
+                  <td
+                    key={col.key}
+                    className="py-3 px-4 text-right"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleInspect(visit.id)}
+                      className="px-2.5 py-1 text-xs"
+                    >
+                      Inspect
+                    </Button>
+                  </td>
+                )
+              }
+              return null
+            })}
           </tr>
         )}
         page={pane.page}

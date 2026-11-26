@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { DateTimePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
-import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
+import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -13,7 +14,9 @@ import {
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
+import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
+import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   getObjectRights,
@@ -73,6 +76,12 @@ export function AppointmentsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  initialViewId = null,
+  initialPage = 1,
+  onViewUrlChange,
+  onPageUrlChange,
+  quickCreateRequest = null,
+  onClearQuickCreate,
   urlInspectRecordId = null,
   onInspectRecord,
   onCloseInspect,
@@ -97,6 +106,8 @@ export function AppointmentsPane({
     objectKey: 'appointment',
     permissions,
     permissionsRevision,
+    initialPage,
+    onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
     onCloseInspect,
@@ -145,15 +156,43 @@ export function AppointmentsPane({
   }
 
   const columns = useMemo(() => {
-    const cols = [{ key: 'title', label: 'Title' }]
-    if (!hideScheduledAt) cols.push({ key: 'time', label: 'Time' })
-    if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
-    if (!hideContact) cols.push({ key: 'contact', label: contactLabel })
-    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee' })
+    const cols = [{ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' }]
+    if (!hideScheduledAt) cols.push({ key: 'time', label: 'Time', sortKey: 'scheduled_at', fieldRightKey: 'scheduled_at' })
+    if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
+    if (!hideContact) cols.push({ key: 'contact', label: contactLabel, sortKey: 'contact', fieldRightKey: 'contact' })
+    if (!hideAssignee) cols.push({ key: 'assignee', label: 'Assignee', sortKey: 'assignee', fieldRightKey: 'assignee' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
   }, [hideScheduledAt, hideStatus, hideContact, hideAssignee, contactLabel])
+
+  const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
+
+  const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
+    pane,
+    workspaceSlug: workspace?.slug,
+    objectKey: 'appointment',
+    columns,
+    defaultColumnKeys,
+    initialViewId,
+    onViewUrlChange,
+    onSessionExpired,
+  })
+
+  useEffect(() => {
+    if (
+      quickCreateRequest?.objectKey === 'appointment' &&
+      pane.rights.canCreate
+    ) {
+      setCreateForm({
+        ...EMPTY_FORM,
+        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+      })
+      setCreateError('')
+      setCreateOpen(true)
+      onClearQuickCreate?.()
+    }
+  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -345,51 +384,94 @@ export function AppointmentsPane({
         records={pane.records}
         emptyMessage="No appointments yet."
         columns={columns}
-        renderRow={(apt) => (
+        savedViewBar={<SavedViewBar {...savedViewBarProps} />}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={APPOINTMENT_STATUSES}
+            assignees={pane.optionsData?.assignees || []}
+          />
+        }
+        {...listViewProps}
+        renderRow={(apt, effectiveCols) => (
           <tr
             key={apt.id}
             className="crm-hover cursor-pointer"
             onClick={() => handleInspect(apt.id)}
           >
-            <td className="py-3 px-4 font-medium text-main">
-              {apt.title ?? apt.display_label}
-            </td>
-            {!hideScheduledAt ? (
-              <td className="py-3 px-4 text-sub num-tabular">
-                {formatDateTime(apt.scheduled_at, userTimezone)}
-              </td>
+            {listViewProps.selectable ? (
+              <SelectRowCell
+                checked={pane.selectedIds.includes(apt.id)}
+                onChange={() => pane.toggleSelected(apt.id)}
+                ariaLabel={`Select ${apt.title ?? apt.display_label}`}
+              />
             ) : null}
-            {!hideStatus ? (
-              <td className="py-3 px-4">
-                <span className={STATUS_BADGES[apt.status] || 'badge badge-neutral'}>
-                  {apt.status}
-                </span>
-              </td>
-            ) : null}
-            {!hideContact ? (
-              <td className="py-3 px-4 text-sub">{apt.contact?.name || 'Not linked'}</td>
-            ) : null}
-            {!hideAssignee ? (
-              <td className="py-3 px-4 text-sub break-all">
-                {apt.assignee?.email || 'Unassigned'}
-              </td>
-            ) : null}
-            <td className="py-3 px-4">
-              <SharingBadge record={apt} />
-            </td>
-            <td
-              className="py-3 px-4 text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleInspect(apt.id)}
-                className="px-2.5 py-1 text-xs"
-              >
-                Inspect
-              </Button>
-            </td>
+            {effectiveCols.map((col) => {
+              if (col.key === 'title') {
+                return (
+                  <td key={col.key} className="py-3 px-4 font-medium text-main">
+                    <div>{apt.title ?? apt.display_label}</div>
+                    <RecordTagChips tags={apt.tags} />
+                  </td>
+                )
+              }
+              if (col.key === 'time') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub num-tabular">
+                    {formatDateTime(apt.scheduled_at, userTimezone)}
+                  </td>
+                )
+              }
+              if (col.key === 'status') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <span className={STATUS_BADGES[apt.status] || 'badge badge-neutral'}>
+                      {apt.status}
+                    </span>
+                  </td>
+                )
+              }
+              if (col.key === 'contact') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    {apt.contact?.name || 'Not linked'}
+                  </td>
+                )
+              }
+              if (col.key === 'assignee') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub break-all">
+                    {apt.assignee?.email || 'Unassigned'}
+                  </td>
+                )
+              }
+              if (col.key === 'sharing') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    <SharingBadge record={apt} />
+                  </td>
+                )
+              }
+              if (col.key === 'action') {
+                return (
+                  <td
+                    key={col.key}
+                    className="py-3 px-4 text-right"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleInspect(apt.id)}
+                      className="px-2.5 py-1 text-xs"
+                    >
+                      Inspect
+                    </Button>
+                  </td>
+                )
+              }
+              return null
+            })}
           </tr>
         )}
         page={pane.page}
