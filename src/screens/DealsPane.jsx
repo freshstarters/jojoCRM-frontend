@@ -3,8 +3,10 @@ import { Button } from '../components/Button.jsx'
 import { DatePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
+import { NumberInput } from '../components/NumberInput.jsx'
 import { Select } from '../components/Select.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
+import { useToast } from '../hooks/useToast.js'
 import { ConversionResultBanner } from '../components/crm/ConversionResultBanner.jsx'
 import { ConvertLeadModal } from '../components/crm/ConvertLeadModal.jsx'
 import { CrmListPage } from '../components/crm/CrmListPage.jsx'
@@ -143,6 +145,7 @@ export function DealsPane({
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug
+  const { showToast } = useToast()
   const contactLabel = workspace?.contact_label || 'Contact'
   const contactPlural = workspace?.contact_plural_label || 'Contacts'
   const roleName = permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
@@ -172,7 +175,6 @@ export function DealsPane({
 
   const [movingDealId, setMovingDealId] = useState(null)
   const [moveError, setMoveError] = useState('')
-  const [moveNotice, setMoveNotice] = useState('')
 
   const [createOpen, setCreateOpen] = useState(false)
   const [createForm, setCreateForm] = useState(EMPTY_FORM)
@@ -480,7 +482,6 @@ export function DealsPane({
     const oldStageName = deal.stage
     const previousBoard = boardData
     setMoveError('')
-    setMoveNotice('')
     setMovingDealId(deal.id)
     setBoardData((prev) => applyOptimisticBoardMove(prev, deal, targetStageName))
 
@@ -497,13 +498,18 @@ export function DealsPane({
           return
         }
         setBoardData(previousBoard)
-        setMoveError(data?.error || 'Could not update deal stage.')
+        const errMsg = data?.error || 'Could not update deal stage.'
+        setMoveError(errMsg)
+        showToast(errMsg, { tone: 'danger' })
         reloadBoard()
         pane.reload()
         return
       }
 
-      setMoveNotice(`Moved "${deal.title ?? deal.display_label}" from ${oldStageName} to ${targetStageName}.`)
+      showToast(
+        `Moved "${deal.title ?? deal.display_label}" from ${oldStageName} to ${targetStageName}.`,
+        { tone: 'success' },
+      )
       onAuditRecorded?.()
       pane.bumpRecordAuditRevision()
       reloadBoard()
@@ -513,7 +519,9 @@ export function DealsPane({
       }
     } catch {
       setBoardData(previousBoard)
-      setMoveError('Unable to reach the server while moving deal stage.')
+      const errMsg = 'Unable to reach the server while moving deal stage.'
+      setMoveError(errMsg)
+      showToast(errMsg, { tone: 'danger' })
     } finally {
       setMovingDealId(null)
     }
@@ -548,7 +556,6 @@ export function DealsPane({
         fieldRights={fr}
         movingDealId={movingDealId}
         moveError={moveError}
-        moveNotice={moveNotice}
         onMoveDeal={handleMoveDealStage}
         onInspectDeal={handleInspect}
         onViewStageInTable={handleViewStageInTable}
@@ -573,8 +580,8 @@ export function DealsPane({
           permissions,
           onImported: () => {
             pane.reload()
-            if (viewMode === 'board') {
-              loadBoard()
+            if (viewMode === 'kanban') {
+              reloadBoard()
             }
           },
           onSessionExpired,
@@ -911,15 +918,13 @@ export function DealsPane({
               {!hideAmount ? (
                 <div className="space-y-1">
                   <FieldLabel htmlFor="new-deal-amount" label="Amount (GHS)" readOnly={isFieldReadOnly(fr, 'amount')} />
-                  <input
+                  <NumberInput
                     id="new-deal-amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    min={0}
+                    step={0.01}
                     value={createForm.amount}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, amount: e.target.value }))}
+                    onChange={(val) => setCreateForm((f) => ({ ...f, amount: val }))}
                     disabled={creating || isFieldReadOnly(fr, 'amount')}
-                    className="crm-input w-full px-3 py-2 num-tabular"
                   />
                 </div>
               ) : null}
@@ -958,18 +963,16 @@ export function DealsPane({
               {!hideWinProb ? (
                 <div className="space-y-1">
                   <FieldLabel htmlFor="new-deal-prob" label="Win probability (%)" readOnly={isFieldReadOnly(fr, 'win_probability')} />
-                  <input
+                  <NumberInput
                     id="new-deal-prob"
-                    type="number"
-                    min="0"
-                    max="100"
+                    min={0}
+                    max={100}
                     value={createForm.win_probability}
-                    onChange={(e) =>
-                      setCreateForm((f) => ({ ...f, win_probability: e.target.value }))
+                    onChange={(val) =>
+                      setCreateForm((f) => ({ ...f, win_probability: val }))
                     }
                     placeholder="0 - 100"
                     disabled={creating || isFieldReadOnly(fr, 'win_probability')}
-                    className="crm-input w-full px-3 py-2 num-tabular"
                   />
                 </div>
               ) : null}
@@ -979,18 +982,16 @@ export function DealsPane({
           {!hideMargin ? (
             <div className="space-y-1">
               <FieldLabel htmlFor="new-deal-margin" label="Estimated margin (GHS)" readOnly={isFieldReadOnly(fr, 'estimated_margin')} />
-              <input
+              <NumberInput
                 id="new-deal-margin"
-                type="number"
-                min="0"
-                step="0.01"
+                min={0}
+                step={0.01}
                 value={createForm.estimated_margin}
-                onChange={(e) =>
-                  setCreateForm((f) => ({ ...f, estimated_margin: e.target.value }))
+                onChange={(val) =>
+                  setCreateForm((f) => ({ ...f, estimated_margin: val }))
                 }
                 placeholder="Optional internal margin"
                 disabled={creating || isFieldReadOnly(fr, 'estimated_margin')}
-                className="crm-input w-full px-3 py-2 num-tabular"
               />
             </div>
           ) : null}
@@ -1143,15 +1144,13 @@ export function DealsPane({
             {!hideAmount ? (
               <div className="space-y-1">
                 <FieldLabel htmlFor="deal-insp-amount" label="Amount (GHS)" readOnly={isFieldReadOnly(fr, 'amount')} />
-                <input
+                <NumberInput
                   id="deal-insp-amount"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  min={0}
+                  step={0.01}
                   value={formValues.amount}
                   disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'amount')}
-                  onChange={(e) => setDraft({ ...formValues, amount: e.target.value })}
-                  className="crm-input w-full px-3 py-2 num-tabular"
+                  onChange={(val) => setDraft({ ...formValues, amount: val })}
                 />
               </div>
             ) : null}
@@ -1190,17 +1189,15 @@ export function DealsPane({
             {!hideWinProb ? (
               <div className="space-y-1">
                 <FieldLabel htmlFor="deal-insp-prob" label="Win probability (%)" readOnly={isFieldReadOnly(fr, 'win_probability')} />
-                <input
+                <NumberInput
                   id="deal-insp-prob"
-                  type="number"
-                  min="0"
-                  max="100"
+                  min={0}
+                  max={100}
                   value={formValues.win_probability}
                   disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'win_probability')}
-                  onChange={(e) =>
-                    setDraft({ ...formValues, win_probability: e.target.value })
+                  onChange={(val) =>
+                    setDraft({ ...formValues, win_probability: val })
                   }
-                  className="crm-input w-full px-3 py-2 num-tabular"
                 />
               </div>
             ) : null}
@@ -1210,17 +1207,15 @@ export function DealsPane({
         {!hideMargin ? (
           <div className="space-y-1">
             <FieldLabel htmlFor="deal-insp-margin" label="Estimated margin (GHS)" readOnly={isFieldReadOnly(fr, 'estimated_margin')} />
-            <input
+            <NumberInput
               id="deal-insp-margin"
-              type="number"
-              min="0"
-              step="0.01"
+              min={0}
+              step={0.01}
               value={formValues.estimated_margin}
               disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'estimated_margin')}
-              onChange={(e) =>
-                setDraft({ ...formValues, estimated_margin: e.target.value })
+              onChange={(val) =>
+                setDraft({ ...formValues, estimated_margin: val })
               }
-              className="crm-input w-full px-3 py-2 num-tabular"
             />
           </div>
         ) : null}

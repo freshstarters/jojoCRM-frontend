@@ -11,6 +11,7 @@ import {
   RecordSharingControl,
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import {
   HorizontalBarChart,
   SummaryChartCard,
@@ -460,6 +461,9 @@ export function TicketsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder={`Search tickets by title, account, ${contactLabel.toLowerCase()}, or description...`}
+        tagFilterWorkspaceSlug={workspace?.slug}
+        selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {!hideStatus ? (

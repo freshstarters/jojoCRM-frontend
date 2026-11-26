@@ -12,6 +12,7 @@ import {
   RecordSharingControl,
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import {
   filterWritablePayload,
@@ -301,6 +302,9 @@ export function AppointmentsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder={`Search appointments by title, ${contactLabel.toLowerCase()}, or assignee...`}
+        tagFilterWorkspaceSlug={workspace?.slug}
+        selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {!hideStatus ? (

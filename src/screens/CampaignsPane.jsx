@@ -5,6 +5,7 @@ import { CampaignFormModal } from '../components/campaigns/CampaignFormModal.jsx
 import { CampaignInspectorDrawer } from '../components/campaigns/CampaignInspectorDrawer.jsx'
 import { CrmListPage } from '../components/crm/CrmListPage.jsx'
 import { SharingBadge } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import {
   CAMPAIGN_CHANNELS,
@@ -206,6 +207,9 @@ export function CampaignsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder="Search campaigns..."
+        tagFilterWorkspaceSlug={workspace?.slug}
+        selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {!hideChannel ? (

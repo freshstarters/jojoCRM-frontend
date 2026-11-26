@@ -256,7 +256,7 @@ export function AccountsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder="Search accounts..."
-        tagFilterWorkspaceSlug={workspaceSlug}
+        tagFilterWorkspaceSlug={workspace?.slug}
         selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
         onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
