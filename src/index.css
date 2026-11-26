@@ -948,3 +948,126 @@ td {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* Custom Number Stepper (Suppresses Browser Spinners) */
+input[type="number"].crm-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"].crm-input::-webkit-inner-spin-button,
+input[type="number"].crm-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.crm-number-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+.crm-number-wrap input[type="number"].crm-input {
+  padding-right: 3.6rem !important;
+}
+.crm-number-wrap.is-compact input[type="number"].crm-input {
+  padding-right: 2.1rem !important;
+}
+.crm-number-controls {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.crm-number-btn {
+  width: 1.55rem;
+  height: 100%;
+  border-radius: 0.55rem !important;
+  border: 1px solid transparent;
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.crm-number-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.crm-number-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.crm-number-wrap.is-compact .crm-number-controls {
+  flex-direction: column;
+  gap: 1px;
+}
+.crm-number-wrap.is-compact .crm-number-btn {
+  width: 1.25rem;
+  height: 50%;
+  font-size: 0.625rem;
+  line-height: 1;
+  border-radius: 0.3rem !important;
+}
+
+/* Custom Floating Toast Stack */
+#crmToastRegion {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 10020;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+  max-width: 24rem;
+  width: calc(100vw - 2rem);
+}
+.crm-toast {
+  pointer-events: auto;
+  width: auto;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.9rem !important;
+  background-color: var(--bg-modal);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 34px -10px rgba(15, 23, 42, 0.25), 0 4px 12px -4px rgba(15, 23, 42, 0.1);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  animation: toastSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] .crm-toast {
+  box-shadow: 0 18px 36px -8px rgba(0, 0, 0, 0.75);
+}
+.crm-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.crm-toast-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px !important;
+  flex-shrink: 0;
+}
+.crm-toast[data-tone="info"] .crm-toast-dot { background-color: var(--brand-primary); }
+.crm-toast[data-tone="success"] .crm-toast-dot { background-color: #10b981; }
+.crm-toast[data-tone="warn"] .crm-toast-dot { background-color: #f59e0b; }
+.crm-toast[data-tone="danger"] .crm-toast-dot { background-color: #ef4444; }
+
