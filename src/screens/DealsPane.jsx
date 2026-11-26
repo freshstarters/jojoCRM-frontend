@@ -14,6 +14,7 @@ import { PipelineStageDistribution } from '../components/crm/PipelineStageDistri
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
 import { RecordSharingControl, SharingBadge } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { DealLineItemsSection } from '../components/invoicing/DealLineItemsSection.jsx'
 import { VISIBILITY_FILTER_OPTIONS } from '../utils/crmFormOptions.js'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
@@ -671,6 +672,9 @@ export function DealsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder="Search deals..."
+        tagFilterWorkspaceSlug={workspace?.slug}
+        selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {viewMode === 'list' && !hideStage ? (
@@ -717,6 +721,7 @@ export function DealsPane({
                   From {deal.source_lead.record_code}
                 </div>
               ) : null}
+              <RecordTagChips tags={deal.tags} />
             </td>
             {!hideAccount || !hideContact ? (
               <td className="py-3 px-4 text-sub">

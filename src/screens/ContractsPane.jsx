@@ -4,6 +4,7 @@ import { Select } from '../components/Select.jsx'
 import { CrmListPage } from '../components/crm/CrmListPage.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
 import { SharingBadge } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { ContractFormModal } from '../components/contracts/ContractFormModal.jsx'
 import { ContractInspectorDrawer } from '../components/contracts/ContractInspectorDrawer.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
@@ -201,6 +202,9 @@ export function ContractsPane({
       searchValue={pane.search}
       onSearchChange={pane.setSearch}
       searchPlaceholder="Search contracts..."
+      tagFilterWorkspaceSlug={workspaceSlug}
+      selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+      onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
       filters={
         <>
           {!hideStatus ? (
@@ -270,6 +274,7 @@ export function ContractsPane({
                 ? ` · ${row.line_items_count} ${row.line_items_count === 1 ? 'line' : 'lines'}`
                 : ''}
             </div>
+            <RecordTagChips tags={row.tags} />
           </td>
           {!hideAccount ? (
             <td className="py-2.5 px-3 text-body">

@@ -5,8 +5,10 @@ import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { ActivityTimeline } from './ActivityTimeline.jsx'
 import { RecordAuditHistory } from './RecordAuditHistory.jsx'
+import { RecordFilesSection } from './RecordFilesSection.jsx'
 import { RecordLinksSection } from './RecordLinksSection.jsx'
 import { RecordSharingControl, SharingBadge } from './RecordSharingControl.jsx'
+import { RecordTagsControl } from './RecordTagsControl.jsx'
 
 export function RecordInspectorDrawer({
   open,
@@ -103,17 +105,29 @@ export function RecordInspectorDrawer({
       >
         <div className="space-y-4">
           {record ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-neutral num-tabular">
-                  {record.record_code}
-                </span>
-                <SharingBadge record={record} />
-                {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="badge badge-neutral num-tabular">
+                    {record.record_code}
+                  </span>
+                  <SharingBadge record={record} />
+                  {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
+                </div>
+                {headerActions ? (
+                  <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
+                ) : null}
               </div>
-              {headerActions ? (
-                <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
-              ) : null}
+
+              <RecordTagsControl
+                workspaceSlug={workspaceSlug}
+                objectKey={objectKey}
+                recordId={record.id}
+                tags={record.tags || []}
+                canUpdate={canUpdate}
+                onTagsChanged={() => onActivityChanged?.()}
+                onSessionExpired={onSessionExpired}
+              />
             </div>
           ) : null}
 
@@ -157,6 +171,18 @@ export function RecordInspectorDrawer({
                 contactPluralLabel={contactPluralLabel}
                 userTimezone={userTimezone}
                 onOpenRecord={onOpenLinkedRecord}
+              />
+
+              <RecordFilesSection
+                workspaceSlug={workspaceSlug}
+                objectKey={objectKey}
+                recordId={record.id}
+                files={record.files || []}
+                filesReadable={record.files_readable !== false}
+                canUpload={canUpdate}
+                userTimezone={userTimezone}
+                onFilesChanged={() => onActivityChanged?.()}
+                onSessionExpired={onSessionExpired}
               />
 
               <ActivityTimeline

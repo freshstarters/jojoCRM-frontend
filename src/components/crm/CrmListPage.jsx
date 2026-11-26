@@ -2,6 +2,7 @@ import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { PaginationBar } from './PaginationBar.jsx'
+import { TagFilterDropdown } from './TagFilterDropdown.jsx'
 
 export function CrmListPage({
   id,
@@ -21,6 +22,9 @@ export function CrmListPage({
   onSearchChange,
   searchPlaceholder = 'Search records...',
   filters = null,
+  tagFilterWorkspaceSlug = '',
+  selectedTagIds = [],
+  onTagFilterChange = null,
   loading = false,
   error = '',
   records = [],
@@ -55,6 +59,13 @@ export function CrmListPage({
           />
         ) : null}
         {filters}
+        {tagFilterWorkspaceSlug && onTagFilterChange ? (
+          <TagFilterDropdown
+            workspaceSlug={tagFilterWorkspaceSlug}
+            selectedTagIds={selectedTagIds}
+            onChange={onTagFilterChange}
+          />
+        ) : null}
         <span className="text-xs font-semibold text-main num-tabular shrink-0">
           {totalCount} {totalCount === 1 ? itemLabel : pluralLabel}
         </span>

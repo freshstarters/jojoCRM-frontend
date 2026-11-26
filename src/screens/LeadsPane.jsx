@@ -12,6 +12,7 @@ import {
   RecordSharingControl,
   SharingBadge,
 } from '../components/crm/RecordSharingControl.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { VISIBILITY_FILTER_OPTIONS } from '../utils/crmFormOptions.js'
 import {
   MiniDonutChart,
@@ -321,6 +322,9 @@ export function LeadsPane({
         searchValue={pane.search}
         onSearchChange={pane.setSearch}
         searchPlaceholder="Search leads..."
+        tagFilterWorkspaceSlug={workspace?.slug}
+        selectedTagIds={pane.filters.tag_ids ? String(pane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {!hideStatus ? (
@@ -357,7 +361,8 @@ export function LeadsPane({
             onClick={() => handleInspect(lead.id)}
           >
             <td className="py-3 px-4 font-medium text-main">
-              {lead.name ?? lead.display_label}
+              <div>{lead.name ?? lead.display_label}</div>
+              <RecordTagChips tags={lead.tags} />
             </td>
             {!hideCompany ? (
               <td className="py-3 px-4 text-sub">{lead.company || 'Not set'}</td>

@@ -6,6 +6,7 @@ import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Select } from '../components/Select.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { CrmListPage } from '../components/crm/CrmListPage.jsx'
+import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { CustomerSubscriptionsSection } from '../components/invoicing/CustomerSubscriptionsSection.jsx'
 import { InvoiceFormModal } from '../components/invoicing/InvoiceFormModal.jsx'
 import { InvoiceInspectorDrawer } from '../components/invoicing/InvoiceInspectorDrawer.jsx'
@@ -577,6 +578,9 @@ export function InvoicingPane({
         searchValue={invoicePane.search}
         onSearchChange={invoicePane.setSearch}
         searchPlaceholder="Search invoice # or customer..."
+        tagFilterWorkspaceSlug={workspaceSlug}
+        selectedTagIds={invoicePane.filters.tag_ids ? String(invoicePane.filters.tag_ids).split(',').filter(Boolean) : []}
+        onTagFilterChange={(ids) => invoicePane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
             {!hideInvStatus ? (
@@ -639,6 +643,7 @@ export function InvoicingPane({
                 {row.is_overdue ? (
                   <span className="badge badge-danger text-[10px] mt-0.5">Overdue</span>
                 ) : null}
+                <RecordTagChips tags={row.tags} />
               </td>
               {!hideInvAccount || !hideInvContact ? (
                 <td className="py-2.5 px-3">
