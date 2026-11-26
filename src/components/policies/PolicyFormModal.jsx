@@ -14,6 +14,7 @@ import { Select } from '../Select.jsx'
 import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { RecordSharingControl } from '../crm/RecordSharingControl.jsx'
+import { PolicyScheduleFieldsSection } from './PolicyScheduleFieldsSection.jsx'
 
 function addDaysIso(isoDate, days) {
   const base = new Date(`${isoDate}T00:00:00Z`)
@@ -25,13 +26,22 @@ function addDaysIso(isoDate, days) {
 function buildInitialForm(prefill = null) {
   const today = new Date().toISOString().slice(0, 10)
   return {
+    policy_number: '',
+    title: '',
     product_id: '',
     product_name: '',
+    carrier: '',
     account_id: prefill?.account_id ? String(prefill.account_id) : '',
     contact_id: prefill?.contact_id ? String(prefill.contact_id) : '',
     premium: '',
+    billing_frequency: '',
+    coverage_amount: '',
+    effective_date: '',
+    expiry_date: '',
     status: 'Active',
     renewal_date: addDaysIso(today, 365),
+    beneficiary_summary: '',
+    claims_notes: '',
     notes: '',
     visibility: 'workspace',
     shared_role_id: '',
@@ -154,13 +164,22 @@ export function PolicyFormModal({
     }
 
     const raw = {
+      policy_number: form.policy_number.trim(),
+      title: form.title.trim(),
       product_id: form.product_id ? Number(form.product_id) : null,
       product_name: form.product_name.trim(),
+      carrier: form.carrier.trim(),
       account_id: form.account_id ? Number(form.account_id) : null,
       contact_id: form.contact_id ? Number(form.contact_id) : null,
       premium: form.premium,
+      billing_frequency: form.billing_frequency,
+      coverage_amount: form.coverage_amount === '' ? null : form.coverage_amount,
+      effective_date: form.effective_date || null,
+      expiry_date: form.expiry_date || null,
       status: form.status,
       renewal_date: form.renewal_date,
+      beneficiary_summary: form.beneficiary_summary,
+      claims_notes: form.claims_notes,
       notes: form.notes,
     }
 
@@ -424,6 +443,14 @@ export function PolicyFormModal({
             />
           </div>
         ) : null}
+
+        <PolicyScheduleFieldsSection
+          idPrefix="new-policy"
+          values={form}
+          fieldRights={fieldRights}
+          disabled={submitting}
+          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+        />
 
         <RecordSharingControl
           idPrefix="new-policy-sharing"

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import {
   CONTRACT_STATUSES,
+  getContractPdfUrl,
   getContractStatusBadgeClass,
+  saveContractPdfToFiles,
 } from '../../service/commercialService.js'
 import {
   filterWritablePayload,
@@ -44,6 +46,9 @@ export function ContractInspectorDrawer({
   const [pickedAccount, setPickedAccount] = useState(null)
   const [pickedContact, setPickedContact] = useState(null)
   const [syncHint, setSyncHint] = useState('')
+  const [pdfNotice, setPdfNotice] = useState('')
+  const [pdfError, setPdfError] = useState('')
+  const [savingPdf, setSavingPdf] = useState(false)
   const [prevActiveId, setPrevActiveId] = useState(null)
 
   if (active?.id && active.id !== prevActiveId) {
@@ -52,6 +57,8 @@ export function ContractInspectorDrawer({
     setPickedAccount(null)
     setPickedContact(null)
     setSyncHint('')
+    setPdfNotice('')
+    setPdfError('')
   }
 
   const hideTitle = isFieldHidden(fr, 'title')
@@ -156,6 +163,25 @@ export function ContractInspectorDrawer({
     )
   }
 
+  async function handleSavePdfToFiles() {
+    if (!active?.id || savingPdf) return
+    setSavingPdf(true)
+    setPdfNotice('')
+    setPdfError('')
+    const { response, data } = await saveContractPdfToFiles(workspaceSlug, active.id)
+    setSavingPdf(false)
+    if (response.status === 401) {
+      onSessionExpired?.()
+      return
+    }
+    if (!response.ok) {
+      setPdfError(data?.error || 'Could not save contract PDF to Files.')
+      return
+    }
+    setPdfNotice(`Saved ${data?.file?.name || 'contract PDF'} to Files.`)
+    pane.refreshActiveRecord?.()
+  }
+
   return (
     <RecordInspectorDrawer
       open={open}
@@ -177,10 +203,34 @@ export function ContractInspectorDrawer({
       loading={pane.inspectorLoading}
       saving={pane.savingInspector}
       deleting={pane.deletingInspector}
-      error={pane.inspectorError}
-      notice={syncHint || pane.actionNotice}
+      error={pdfError || pane.inspectorError}
+      notice={pdfNotice || syncHint || pane.actionNotice}
       canUpdate={pane.rights.canUpdate}
       canDelete={pane.rights.canDelete}
+      headerActions={
+        active?.id ? (
+          <>
+            <a
+              href={getContractPdfUrl(workspaceSlug, active.id)}
+              download
+              className="btn-secondary px-2.5 py-1 text-[11px] inline-flex items-center"
+            >
+              Download PDF
+            </a>
+            {pane.rights.canUpdate ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={savingPdf}
+                onClick={handleSavePdfToFiles}
+                className="px-2.5 py-1 text-[11px]"
+              >
+                {savingPdf ? 'Saving PDF...' : 'Save to Files'}
+              </Button>
+            ) : null}
+          </>
+        ) : null
+      }
       sharingValue={{
         visibility: formValues.visibility,
         shared_role_id: formValues.shared_role_id,

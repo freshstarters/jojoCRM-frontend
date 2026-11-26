@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import {
   POLICY_STATUSES,
+  getPolicyPdfUrl,
   getPolicyStatusBadgeClass,
+  savePolicyPdfToFiles,
 } from '../../service/commercialService.js'
 import {
   filterWritablePayload,
@@ -9,11 +11,13 @@ import {
   isFieldReadOnly,
 } from '../../service/crmService.js'
 import { formatGhs } from '../../utils/formatters.js'
+import { Button } from '../Button.jsx'
 import { DatePicker } from '../DateTimePicker.jsx'
 import { Select } from '../Select.jsx'
 import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
+import { PolicyScheduleFieldsSection } from './PolicyScheduleFieldsSection.jsx'
 
 export function PolicyInspectorDrawer({
   open,
@@ -38,6 +42,9 @@ export function PolicyInspectorDrawer({
   const [pickedProduct, setPickedProduct] = useState(null)
   const [pickedAccount, setPickedAccount] = useState(null)
   const [pickedContact, setPickedContact] = useState(null)
+  const [pdfNotice, setPdfNotice] = useState('')
+  const [pdfError, setPdfError] = useState('')
+  const [savingPdf, setSavingPdf] = useState(false)
   const [prevActiveId, setPrevActiveId] = useState(null)
 
   if (active?.id && active.id !== prevActiveId) {
@@ -46,6 +53,8 @@ export function PolicyInspectorDrawer({
     setPickedProduct(null)
     setPickedAccount(null)
     setPickedContact(null)
+    setPdfNotice('')
+    setPdfError('')
   }
 
   const hideProduct = isFieldHidden(fr, 'product')
@@ -57,13 +66,22 @@ export function PolicyInspectorDrawer({
   const hideNotes = isFieldHidden(fr, 'notes')
 
   const formValues = draft ?? {
+    policy_number: active?.policy_number || '',
+    title: active?.title || '',
     product_id: active?.product_id ? String(active.product_id) : '',
     product_name: active?.product_name || '',
+    carrier: active?.carrier || '',
     account_id: active?.account_id ? String(active.account_id) : '',
     contact_id: active?.contact_id ? String(active.contact_id) : '',
     premium: active?.premium ?? '0.00',
+    billing_frequency: active?.billing_frequency || '',
+    coverage_amount: active?.coverage_amount ?? '',
+    effective_date: active?.effective_date || '',
+    expiry_date: active?.expiry_date || '',
     status: active?.status || 'Active',
     renewal_date: active?.renewal_date || '',
+    beneficiary_summary: active?.beneficiary_summary || '',
+    claims_notes: active?.claims_notes || '',
     notes: active?.notes || '',
     visibility: active?.visibility || 'workspace',
     shared_role_id: active?.shared_role_id ? String(active.shared_role_id) : '',
@@ -116,13 +134,22 @@ export function PolicyInspectorDrawer({
 
   async function handleSave() {
     const raw = {
+      policy_number: formValues.policy_number,
+      title: formValues.title,
       product_id: formValues.product_id ? Number(formValues.product_id) : null,
       product_name: formValues.product_name,
+      carrier: formValues.carrier,
       account_id: formValues.account_id ? Number(formValues.account_id) : null,
       contact_id: formValues.contact_id ? Number(formValues.contact_id) : null,
       premium: formValues.premium,
+      billing_frequency: formValues.billing_frequency,
+      coverage_amount: formValues.coverage_amount === '' ? null : formValues.coverage_amount,
+      effective_date: formValues.effective_date || null,
+      expiry_date: formValues.expiry_date || null,
       status: formValues.status,
       renewal_date: formValues.renewal_date,
+      beneficiary_summary: formValues.beneficiary_summary,
+      claims_notes: formValues.claims_notes,
       notes: formValues.notes,
     }
     const payload = filterWritablePayload(raw, fr, {
@@ -145,11 +172,32 @@ export function PolicyInspectorDrawer({
     }
   }
 
+  async function handleSavePdfToFiles() {
+    if (!active?.id || savingPdf) return
+    setSavingPdf(true)
+    setPdfNotice('')
+    setPdfError('')
+    const { response, data } = await savePolicyPdfToFiles(workspaceSlug, active.id)
+    setSavingPdf(false)
+    if (response.status === 401) {
+      onSessionExpired?.()
+      return
+    }
+    if (!response.ok) {
+      setPdfError(data?.error || 'Could not save policy schedule PDF to Files.')
+      return
+    }
+    setPdfNotice(`Saved ${data?.file?.name || 'policy schedule PDF'} to Files.`)
+    pane.refreshActiveRecord?.()
+  }
+
   return (
     <RecordInspectorDrawer
       open={open}
       onClose={() => {
         setDraft(null)
+        setPdfNotice('')
+        setPdfError('')
         onClose()
       }}
       objectKey="policy"
@@ -165,10 +213,34 @@ export function PolicyInspectorDrawer({
       loading={pane.inspectorLoading}
       saving={pane.savingInspector}
       deleting={pane.deletingInspector}
-      error={pane.inspectorError}
-      notice={pane.actionNotice}
+      error={pdfError || pane.inspectorError}
+      notice={pdfNotice || pane.actionNotice}
       canUpdate={pane.rights.canUpdate}
       canDelete={pane.rights.canDelete}
+      headerActions={
+        active?.id ? (
+          <>
+            <a
+              href={getPolicyPdfUrl(workspaceSlug, active.id)}
+              download
+              className="btn-secondary px-2.5 py-1 text-[11px] inline-flex items-center"
+            >
+              Download PDF
+            </a>
+            {pane.rights.canUpdate ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={savingPdf}
+                onClick={handleSavePdfToFiles}
+                className="px-2.5 py-1 text-[11px]"
+              >
+                {savingPdf ? 'Saving PDF...' : 'Save to Files'}
+              </Button>
+            ) : null}
+          </>
+        ) : null
+      }
       sharingValue={{
         visibility: formValues.visibility,
         shared_role_id: formValues.shared_role_id,
@@ -414,6 +486,14 @@ export function PolicyInspectorDrawer({
           />
         </div>
       ) : null}
+
+      <PolicyScheduleFieldsSection
+        idPrefix="pol-insp"
+        values={formValues}
+        fieldRights={fr}
+        disabled={!pane.rights.canUpdate || pane.savingInspector}
+        onChange={(patch) => setDraft({ ...formValues, ...patch })}
+      />
     </RecordInspectorDrawer>
   )
 }
