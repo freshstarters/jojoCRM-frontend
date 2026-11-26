@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { isFieldHidden } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
+import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import {
   canUserExport,
@@ -12,6 +14,21 @@ import {
 import { CsvImportModal } from './CsvImportModal.jsx'
 import { PaginationBar } from './PaginationBar.jsx'
 import { TagFilterDropdown } from './TagFilterDropdown.jsx'
+
+export function SelectRowCell({ checked, onChange, ariaLabel = 'Select row' }) {
+  return (
+    <td
+      className="py-3 pl-4 pr-2 w-8 align-middle"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Checkbox
+        checked={Boolean(checked)}
+        onChange={onChange}
+        aria-label={ariaLabel}
+      />
+    </td>
+  )
+}
 
 export function CrmListPage({
   id,
@@ -26,6 +43,8 @@ export function CrmListPage({
   stats = [],
   statsAddon = null,
   extraContent = null,
+  savedViewBar = null,
+  bulkActionBar = null,
   toolbarCaption = '',
   searchValue = '',
   onSearchChange,
@@ -39,6 +58,14 @@ export function CrmListPage({
   records = [],
   emptyMessage = 'No records yet.',
   columns = [],
+  visibleColumnKeys = null,
+  fieldRights = {},
+  sortBy = '',
+  sortDir = 'desc',
+  onSortChange = null,
+  selectable = false,
+  selectedIds = [],
+  onSelectAllOnPage = null,
   renderRow,
   page = 1,
   totalPages = 1,
@@ -97,6 +124,24 @@ export function CrmListPage({
       setExportingCsv(false)
     }
   }
+  const effectiveColumns = useMemo(() => {
+    const permitted = columns.filter(
+      (col) => !col.fieldRightKey || !isFieldHidden(fieldRights, col.fieldRightKey),
+    )
+    if (!Array.isArray(visibleColumnKeys) || visibleColumnKeys.length === 0) {
+      return permitted
+    }
+    const byKey = new Map(permitted.map((c) => [c.key, c]))
+    const ordered = visibleColumnKeys.map((k) => byKey.get(k)).filter(Boolean)
+    return ordered.length > 0 ? ordered : permitted
+  }, [columns, visibleColumnKeys, fieldRights])
+
+  const selectedSet = useMemo(() => new Set(selectedIds || []), [selectedIds])
+  const allPageSelected =
+    selectable &&
+    records.length > 0 &&
+    records.every((rec) => selectedSet.has(rec.id))
+
   const toolbarBar = (
     <div className="px-4 py-3 border-b crm-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
       <span className="text-xs text-sub min-w-0">{toolbarCaption}</span>
@@ -243,6 +288,10 @@ export function CrmListPage({
 
           {extraContent}
 
+          {savedViewBar}
+
+          {bulkActionBar}
+
           <FeedbackNotice tone="danger" message={error || csvError} />
 
           {hideTable && keepToolbarWhenTableHidden ? (
@@ -293,18 +342,59 @@ export function CrmListPage({
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b crm-border text-[11px] font-semibold uppercase text-sub crm-subtle">
-                        {columns.map((col) => (
-                          <th
-                            key={col.key}
-                            className={`py-3 px-4 font-medium ${col.align === 'right' ? 'text-right' : ''}`.trim()}
-                          >
-                            {col.label}
+                        {selectable ? (
+                          <th className="py-3 pl-4 pr-2 w-8">
+                            <Checkbox
+                              checked={allPageSelected}
+                              onChange={() => onSelectAllOnPage?.(records)}
+                              aria-label="Select all rows on page"
+                            />
                           </th>
-                        ))}
+                        ) : null}
+                        {effectiveColumns.map((col) => {
+                          const canSort = Boolean(onSortChange && col.sortKey)
+                          const isSorted = canSort && sortBy === col.sortKey
+                          return (
+                            <th
+                              key={col.key}
+                              className={`py-3 px-4 font-medium ${col.align === 'right' ? 'text-right' : ''}`.trim()}
+                            >
+                              {canSort ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onSortChange(col.sortKey)}
+                                  className={`inline-flex items-center gap-1 hover:text-main transition-colors ${
+                                    col.align === 'right' ? 'flex-row-reverse' : ''
+                                  }`.trim()}
+                                >
+                                  <span>{col.label}</span>
+                                  {isSorted ? (
+                                    <svg
+                                      className="w-3 h-3 shrink-0"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2.2"
+                                      aria-hidden="true"
+                                    >
+                                      {sortDir === 'asc' ? (
+                                        <polyline points="18 15 12 9 6 15" />
+                                      ) : (
+                                        <polyline points="6 9 12 15 18 9" />
+                                      )}
+                                    </svg>
+                                  ) : null}
+                                </button>
+                              ) : (
+                                col.label
+                              )}
+                            </th>
+                          )
+                        })}
                       </tr>
                     </thead>
                     <tbody className="divide-y crm-border text-xs">
-                      {records.map((rec) => renderRow(rec))}
+                      {records.map((rec) => renderRow(rec, effectiveColumns))}
                     </tbody>
                   </table>
                 </div>

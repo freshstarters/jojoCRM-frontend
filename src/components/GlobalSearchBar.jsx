@@ -37,6 +37,8 @@ export function GlobalSearchBar({
   permissions,
   permissionsRevision = 0,
   onSelectResult,
+  onSelectCommand,
+  onQuickCreate,
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug || ''
@@ -225,16 +227,43 @@ export function GlobalSearchBar({
   }, [open, mobileExpanded])
 
   const results = useMemo(() => searchData?.results || [], [searchData?.results])
+  const commands = useMemo(() => searchData?.commands || [], [searchData?.commands])
+  const quickCreate = useMemo(
+    () => (results.length === 0 ? searchData?.quick_create || [] : []),
+    [results.length, searchData?.quick_create],
+  )
   const searchableObjects = searchData?.searchable_objects || fallbackObjects
   const totalCount = searchData?.total_count ?? 0
   const allObjectsTotal = searchData?.all_objects_total_count ?? totalCount
   const totalPages = searchData?.total_pages ?? 1
+
+  const selectableItems = useMemo(() => {
+    const items = []
+    results.forEach((hit) => items.push({ kind: 'hit', item: hit }))
+    quickCreate.forEach((qc) => items.push({ kind: 'quick_create', item: qc }))
+    commands.forEach((cmd) => items.push({ kind: 'command', item: cmd }))
+    return items
+  }, [results, quickCreate, commands])
 
   function handleSelectHit(hit) {
     if (!hit) return
     setOpen(false)
     setMobileExpanded(false)
     onSelectResult?.(hit)
+  }
+
+  function handleSelectCmd(cmd) {
+    if (!cmd) return
+    setOpen(false)
+    setMobileExpanded(false)
+    onSelectCommand?.(cmd)
+  }
+
+  function handleSelectQuickCreate(qc) {
+    if (!qc) return
+    setOpen(false)
+    setMobileExpanded(false)
+    onQuickCreate?.(qc)
   }
 
   function handleInputKeyDown(event) {
@@ -246,18 +275,21 @@ export function GlobalSearchBar({
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      if (results.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % results.length)
+      if (selectableItems.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % selectableItems.length)
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      if (results.length > 0) {
-        setActiveIndex((prev) => (prev - 1 + results.length) % results.length)
+      if (selectableItems.length > 0) {
+        setActiveIndex((prev) => (prev - 1 + selectableItems.length) % selectableItems.length)
       }
     } else if (event.key === 'Enter') {
-      if (results[activeIndex]) {
+      const selected = selectableItems[activeIndex]
+      if (selected) {
         event.preventDefault()
-        handleSelectHit(results[activeIndex])
+        if (selected.kind === 'hit') handleSelectHit(selected.item)
+        else if (selected.kind === 'quick_create') handleSelectQuickCreate(selected.item)
+        else if (selected.kind === 'command') handleSelectCmd(selected.item)
       }
     }
   }
@@ -441,17 +473,50 @@ export function GlobalSearchBar({
               })}
             </div>
 
-            {/* Results list */}
-            <div id="globalSearchResultsList" className="divide-y crm-border">
+            {/* Results, quick-create & quick-navigation commands */}
+            <div id="globalSearchResultsList" className="divide-y crm-border max-h-96 overflow-y-auto">
               {error ? (
                 <div className="px-3.5 py-4 text-xs text-rose-600">{error}</div>
               ) : loading && results.length === 0 ? (
                 <div className="px-3.5 py-4 text-xs text-sub">Searching workspace records...</div>
               ) : results.length === 0 ? (
-                <div className="px-3.5 py-5 text-xs text-sub">
-                  {effectiveQuery
-                    ? `No matching records found for "${effectiveQuery}".`
-                    : 'No readable records yet in the selected scope.'}
+                <div>
+                  <div className="px-3.5 py-3 text-xs text-sub">
+                    {effectiveQuery
+                      ? `No matching records found for "${effectiveQuery}".`
+                      : 'No readable records yet in the selected scope.'}
+                  </div>
+                  {quickCreate.length > 0 ? (
+                    <div className="border-t crm-border">
+                      <div className="px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-sub crm-subtle">
+                        Quick Create
+                      </div>
+                      {quickCreate.map((qc, qcIdx) => {
+                        const itemIdx = results.length + qcIdx
+                        const isHighlighted = itemIdx === activeIndex
+                        return (
+                          <button
+                            key={`qc-${qc.object_key}`}
+                            type="button"
+                            data-quick-create={qc.object_key}
+                            onMouseEnter={() => setActiveIndex(itemIdx)}
+                            onClick={() => handleSelectQuickCreate(qc)}
+                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between gap-2 transition-colors ${
+                              isHighlighted ? 'brand-soft' : 'hover:bg-white/20 dark:hover:bg-white/5'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="badge badge-info shrink-0">New {qc.object_label}</span>
+                              <span className="text-xs font-medium text-main truncate">
+                                {qc.label}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-sub shrink-0">Create</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 results.map((hit, idx) => {
@@ -491,6 +556,40 @@ export function GlobalSearchBar({
                   )
                 })
               )}
+
+              {commands.length > 0 ? (
+                <div className="border-t crm-border">
+                  <div className="px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-sub crm-subtle">
+                    Quick Navigation
+                  </div>
+                  {commands.map((cmd, cmdIdx) => {
+                    const itemIdx = results.length + quickCreate.length + cmdIdx
+                    const isHighlighted = itemIdx === activeIndex
+                    return (
+                      <button
+                        key={cmd.id}
+                        type="button"
+                        data-search-command={cmd.id}
+                        onMouseEnter={() => setActiveIndex(itemIdx)}
+                        onClick={() => handleSelectCmd(cmd)}
+                        className={`w-full text-left px-3.5 py-2 flex items-center justify-between gap-2 transition-colors ${
+                          isHighlighted ? 'brand-soft' : 'hover:bg-white/20 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-main truncate">
+                            {cmd.label}
+                          </div>
+                          {cmd.subtitle ? (
+                            <div className="text-[11px] text-sub truncate">{cmd.subtitle}</div>
+                          ) : null}
+                        </div>
+                        <span className="badge badge-neutral shrink-0">Jump</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
             </div>
 
             {/* Pagination footer */}
