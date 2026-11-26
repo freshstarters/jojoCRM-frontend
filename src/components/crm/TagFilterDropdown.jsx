@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fetchWorkspaceTags, getTagBadgeClass } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
+import { Checkbox } from '../Checkbox.jsx'
 
 export function TagFilterDropdown({
   workspaceSlug,
@@ -9,13 +11,49 @@ export function TagFilterDropdown({
 }) {
   const [open, setOpen] = useState(false)
   const [tags, setTags] = useState([])
-  const [loading, setLoading] = useState(false)
-  const containerRef = useRef(null)
+  const [loadedSlug, setLoadedSlug] = useState('')
+  const [menuStyle, setMenuStyle] = useState({ top: 0, left: 0, width: 240 })
+  const triggerRef = useRef(null)
+  const portalRef = useRef(null)
+  const loading = open && Boolean(workspaceSlug) && loadedSlug !== workspaceSlug
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current
+    if (!trigger) return
+    const rect = trigger.getBoundingClientRect()
+    const width = 240
+    const estimatedHeight = Math.min(260, Math.max(84, tags.length * 32 + 56))
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const openAbove =
+      rect.bottom + estimatedHeight + 8 > viewportHeight &&
+      rect.top > estimatedHeight + 8
+    const left = Math.min(
+      Math.max(8, rect.right - width),
+      Math.max(8, viewportWidth - width - 8),
+    )
+
+    setMenuStyle({
+      left,
+      width,
+      top: openAbove ? Math.max(8, rect.top - estimatedHeight - 4) : rect.bottom + 4,
+    })
+  }, [tags.length])
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [open, updatePosition])
 
   useEffect(() => {
     if (!open || !workspaceSlug) return
     let cancelled = false
-    setLoading(true)
     fetchWorkspaceTags(workspaceSlug)
       .then(({ response, data }) => {
         if (!cancelled && response.ok) {
@@ -23,7 +61,7 @@ export function TagFilterDropdown({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setLoadedSlug(workspaceSlug)
       })
     return () => {
       cancelled = true
@@ -32,13 +70,28 @@ export function TagFilterDropdown({
 
   useEffect(() => {
     if (!open) return undefined
-    function handleOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+    function handleOutside(event) {
+      if (
+        triggerRef.current?.contains(event.target) ||
+        portalRef.current?.contains(event.target)
+      ) {
+        return
+      }
+      setOpen(false)
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
         setOpen(false)
       }
     }
     document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKeyDown, true)
+    }
   }, [open])
 
   const selectedSet = new Set(selectedTagIds.map((id) => String(id)))
@@ -55,7 +108,7 @@ export function TagFilterDropdown({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={triggerRef} className="relative inline-flex">
       <Button
         type="button"
         variant="secondary"
@@ -67,51 +120,67 @@ export function TagFilterDropdown({
         </span>
       </Button>
 
-      {open ? (
-        <div
-          className="absolute right-0 top-full mt-1 z-30 w-60 rounded-xl border crm-border p-2.5 shadow-lg space-y-2"
-          style={{ background: 'var(--bg-modal)' }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-main">Filter by tags</span>
-            {selectedTagIds.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => onChange?.([])}
-                className="text-[11px] text-sub hover:text-main"
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-
-          <div className="max-h-48 overflow-y-auto space-y-1">
-            {loading ? (
-              <p className="text-[11px] text-sub py-1">Loading tags...</p>
-            ) : tags.length === 0 ? (
-              <p className="text-[11px] text-sub py-1">No workspace tags yet.</p>
-            ) : (
-              tags.map((tag) => {
-                const checked = selectedSet.has(String(tag.id))
-                return (
-                  <label
-                    key={tag.id}
-                    className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-slate-500/10 cursor-pointer text-xs"
+      {open
+        ? createPortal(
+            <div
+              ref={portalRef}
+              className="custom-select-portal p-2.5 space-y-2"
+              style={{
+                position: 'fixed',
+                top: `${menuStyle.top}px`,
+                left: `${menuStyle.left}px`,
+                width: `${menuStyle.width}px`,
+                zIndex: 10010,
+                backgroundColor: 'var(--bg-modal)',
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-main">Filter by tags</span>
+                {selectedTagIds.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onChange?.([])}
+                    className="text-[11px] text-sub hover:text-main"
                   >
-                    <span className={getTagBadgeClass(tag.color)}>{tag.name}</span>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleTag(tag.id)}
-                      className="rounded"
-                    />
-                  </label>
-                )
-              })
-            )}
-          </div>
-        </div>
-      ) : null}
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="max-h-48 overflow-y-auto space-y-1">
+                {loading ? (
+                  <p className="text-[11px] text-sub py-1">Loading tags...</p>
+                ) : tags.length === 0 ? (
+                  <p className="text-[11px] text-sub py-1">No workspace tags yet.</p>
+                ) : (
+                  tags.map((tag) => {
+                    const checked = selectedSet.has(String(tag.id))
+                    return (
+                      <div
+                        key={tag.id}
+                        className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-slate-500/10"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleTag(tag.id)}
+                          className="flex-1 text-left cursor-pointer"
+                        >
+                          <span className={getTagBadgeClass(tag.color)}>{tag.name}</span>
+                        </button>
+                        <Checkbox
+                          checked={checked}
+                          onChange={() => toggleTag(tag.id)}
+                          ariaLabel={`Filter by ${tag.name}`}
+                        />
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

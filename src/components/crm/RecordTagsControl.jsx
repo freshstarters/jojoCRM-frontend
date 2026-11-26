@@ -36,24 +36,35 @@ export function RecordTagsControl({
   onTagsChanged,
   onSessionExpired,
 }) {
-  const [localTags, setLocalTags] = useState(tags)
+  const [tagsOverride, setTagsOverride] = useState(null)
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [workspaceTags, setWorkspaceTags] = useState([])
-  const [loadingTags, setLoadingTags] = useState(false)
+  const [loadedSlug, setLoadedSlug] = useState('')
   const [query, setQuery] = useState('')
   const [newColor, setNewColor] = useState('indigo')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const containerRef = useRef(null)
 
-  useEffect(() => {
-    setLocalTags(Array.isArray(tags) ? tags : [])
-  }, [tags, recordId])
+  const localTags =
+    tagsOverride &&
+    tagsOverride.recordId === recordId &&
+    tagsOverride.tagsProp === tags
+      ? tagsOverride.tags
+      : Array.isArray(tags)
+        ? tags
+        : []
+
+  const loadingTags =
+    popoverOpen && Boolean(workspaceSlug) && loadedSlug !== workspaceSlug
+
+  function setLocalTags(next) {
+    setTagsOverride({ recordId, tagsProp: tags, tags: next })
+  }
 
   useEffect(() => {
     if (!popoverOpen || !workspaceSlug) return
     let cancelled = false
-    setLoadingTags(true)
     fetchWorkspaceTags(workspaceSlug)
       .then(({ response, data }) => {
         if (cancelled) return
@@ -66,7 +77,7 @@ export function RecordTagsControl({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingTags(false)
+        if (!cancelled) setLoadedSlug(workspaceSlug)
       })
     return () => {
       cancelled = true

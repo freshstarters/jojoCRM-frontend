@@ -9,6 +9,7 @@ import {
   listCrmRecords,
   updateCrmRecord,
 } from '../service/crmService.js'
+import { useToast } from './useToast.js'
 
 export function useCrmRecordsPane({
   workspaceSlug,
@@ -25,6 +26,7 @@ export function useCrmRecordsPane({
 }) {
   const rights = getObjectRights(permissions, objectKey)
   const fieldRights = getFieldRights(permissions, objectKey)
+  const { showToast } = useToast()
 
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -294,6 +296,7 @@ export function useCrmRecordsPane({
         }
         onAuditRecorded?.()
         reload()
+        showToast('Record created', 'success')
         return { ok: true, record: data.record, message: data.message }
       } catch {
         return {
@@ -333,6 +336,7 @@ export function useCrmRecordsPane({
           setRecordAuditRevision((prev) => prev + 1)
         }
         reload()
+        showToast('Record saved', 'success')
         return true
       } catch {
         setInspectorError('Unable to reach the server. Please try again.')
@@ -377,6 +381,7 @@ export function useCrmRecordsPane({
       } else {
         reload()
       }
+      showToast('Record deleted', 'success')
       return { ok: true, message: data?.message }
     } catch {
       const msg = 'Unable to reach the server while deleting record.'

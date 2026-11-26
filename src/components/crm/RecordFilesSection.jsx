@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   deleteRecordFile,
   fetchRecordFiles,
@@ -9,6 +9,7 @@ import {
 import { formatDateTime } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { useToast } from '../../hooks/useToast.js'
 
 const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024
 
@@ -23,19 +24,38 @@ export function RecordFilesSection({
   onFilesChanged,
   onSessionExpired,
 }) {
-  const [items, setItems] = useState(files)
+  const [itemsOverride, setItemsOverride] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [dragActive, setDragActive] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [errorState, setErrorState] = useState({ recordId: null, message: '' })
+  const [noticeState, setNoticeState] = useState({ recordId: null, message: '' })
   const fileInputRef = useRef(null)
+  const { showToast } = useToast()
 
-  useEffect(() => {
-    setItems(Array.isArray(files) ? files : [])
-    setError('')
-    setNotice('')
-  }, [files, recordId])
+  const items =
+    itemsOverride &&
+    itemsOverride.recordId === recordId &&
+    itemsOverride.filesProp === files
+      ? itemsOverride.items
+      : Array.isArray(files)
+        ? files
+        : []
+
+  const error = errorState.recordId === recordId ? errorState.message : ''
+  const notice = noticeState.recordId === recordId ? noticeState.message : ''
+
+  function setItems(next) {
+    setItemsOverride({ recordId, filesProp: files, items: next })
+  }
+
+  function setError(message) {
+    setErrorState({ recordId, message })
+  }
+
+  function setNotice(message) {
+    setNoticeState({ recordId, message })
+  }
 
   if (!filesReadable) {
     return null
