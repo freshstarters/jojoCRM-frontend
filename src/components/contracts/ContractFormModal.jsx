@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   CONTRACT_STATUSES,
   createContractFromDeal,
+  renewContractRecord,
 } from '../../service/commercialService.js'
 import {
   filterWritablePayload,
@@ -30,10 +31,44 @@ function addDaysIso(isoDate, days) {
   return base.toISOString().slice(0, 10)
 }
 
-function buildInitialForm(sourceDeal) {
+function diffDaysIso(startIso, endIso) {
+  const s = new Date(`${startIso}T00:00:00Z`)
+  const e = new Date(`${endIso}T00:00:00Z`)
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 365
+  const days = Math.round((e.getTime() - s.getTime()) / 86400000)
+  return days > 0 ? days : 365
+}
+
+function buildInitialForm(sourceDeal, renewContract = null) {
   const start = todayIso()
   const end = addDaysIso(start, 365)
   const renewal = addDaysIso(end, -30)
+  if (renewContract) {
+    const nextStart = renewContract.end_date ? addDaysIso(renewContract.end_date, 1) : start
+    const duration =
+      renewContract.start_date && renewContract.end_date
+        ? diffDaysIso(renewContract.start_date, renewContract.end_date)
+        : 365
+    const nextEnd = addDaysIso(nextStart, duration)
+    const nextRenewal = addDaysIso(nextEnd, -30)
+    const priorRef = renewContract.record_code || renewContract.title || 'prior contract'
+    const baseTitle = renewContract.title || ''
+    return {
+      title: baseTitle ? `${baseTitle} (Renewal)` : '',
+      account_id: renewContract.account_id ? String(renewContract.account_id) : '',
+      contact_id: renewContract.contact_id ? String(renewContract.contact_id) : '',
+      status: 'Draft',
+      value: renewContract.value ?? '0.00',
+      start_date: nextStart,
+      end_date: nextEnd,
+      renewal_date: nextRenewal,
+      notes: renewContract.notes
+        ? `Renewed from ${priorRef}. ${renewContract.notes}`
+        : `Renewed from ${priorRef}.`,
+      visibility: renewContract.visibility || 'workspace',
+      shared_role_id: renewContract.shared_role_id ? String(renewContract.shared_role_id) : '',
+    }
+  }
   if (!sourceDeal) {
     return {
       title: '',
@@ -81,29 +116,35 @@ export function ContractFormModal({
   contactLabel = 'Contact',
   contactPlural = 'Contacts',
   sourceDeal = null,
+  renewContract = null,
   onSubmitCreate,
   onCreatedFromDeal,
+  onRenewed,
   onSessionExpired,
 }) {
   const enabledKeys = new Set(workspace?.enabled_object_keys || [])
   const productEnabled = enabledKeys.has('product')
   const lineItemEnabled = enabledKeys.has('line_item')
   const isDealPrefill = Boolean(sourceDeal?.id)
+  const isRenew = Boolean(renewContract?.id)
+  const prefillSource = renewContract || sourceDeal
 
-  const [form, setForm] = useState(() => buildInitialForm(sourceDeal))
-  const [pickedAccount, setPickedAccount] = useState(() => sourceDeal?.account || null)
-  const [pickedContact, setPickedContact] = useState(() => sourceDeal?.contact || null)
+  const [form, setForm] = useState(() => buildInitialForm(sourceDeal, renewContract))
+  const [pickedAccount, setPickedAccount] = useState(() => prefillSource?.account || null)
+  const [pickedContact, setPickedContact] = useState(() => prefillSource?.contact || null)
   const [draftLines, setDraftLines] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [prevSessionKey, setPrevSessionKey] = useState('')
 
-  const sessionKey = open ? `${sourceDeal?.id || 'new'}` : ''
+  const sessionKey = open
+    ? `${renewContract?.id ? `renew-${renewContract.id}` : sourceDeal?.id || 'new'}`
+    : ''
   if (open && sessionKey !== prevSessionKey) {
     setPrevSessionKey(sessionKey)
-    setForm(buildInitialForm(sourceDeal))
-    setPickedAccount(sourceDeal?.account || null)
-    setPickedContact(sourceDeal?.contact || null)
+    setForm(buildInitialForm(sourceDeal, renewContract))
+    setPickedAccount(prefillSource?.account || null)
+    setPickedContact(prefillSource?.contact || null)
     setDraftLines([])
     setError('')
   } else if (!open && prevSessionKey) {
@@ -204,6 +245,25 @@ export function ContractFormModal({
 
     setSubmitting(true)
     try {
+      if (isRenew) {
+        const { response, data } = await renewContractRecord(
+          workspaceSlug,
+          renewContract.id,
+          payload,
+        )
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setError(data?.error || data?.detail || 'Could not renew contract.')
+          return
+        }
+        onRenewed?.(data)
+        onClose()
+        return
+      }
+
       if (isDealPrefill) {
         const { response, data } = await createContractFromDeal(
           workspaceSlug,
@@ -247,11 +307,19 @@ export function ContractFormModal({
   return (
     <Modal
       open={open}
-      title={isDealPrefill ? 'Create Contract from Deal' : 'New Contract'}
+      title={
+        isRenew
+          ? 'Renew Contract'
+          : isDealPrefill
+            ? 'Create Contract from Deal'
+            : 'New Contract'
+      }
       subtitle={
-        isDealPrefill
-          ? `Pre-filled from "${sourceDeal.title}". Review fields and dates before saving.`
-          : `Links an Account and one ${contactLabel.toLowerCase()}. Typed GHS value stays independent of catalog lines.`
+        isRenew
+          ? `Pre-filled from "${renewContract.title || renewContract.record_code}". Saving marks the prior contract Renewed.`
+          : isDealPrefill
+            ? `Pre-filled from "${sourceDeal.title}". Review fields and dates before saving.`
+            : `Links an Account and one ${contactLabel.toLowerCase()}. Typed GHS value stays independent of catalog lines.`
       }
       maxWidthClass="max-w-2xl"
       onClose={() => {

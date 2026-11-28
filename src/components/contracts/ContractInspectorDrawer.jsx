@@ -33,6 +33,7 @@ export function ContractInspectorDrawer({
   contactPlural = 'Contacts',
   onOpenLinkedRecord,
   onContractMutated,
+  onRenewContract,
   onSessionExpired,
 }) {
   const active = pane.activeRecord
@@ -226,6 +227,19 @@ export function ContractInspectorDrawer({
                 className="px-2.5 py-1 text-[11px]"
               >
                 {savingPdf ? 'Saving PDF...' : 'Save to Files'}
+              </Button>
+            ) : null}
+            {onRenewContract &&
+            pane.rights.canCreate &&
+            pane.rights.canUpdate &&
+            active.status !== 'Renewed' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => onRenewContract(active)}
+                className="px-2.5 py-1 text-[11px]"
+              >
+                Renew Contract
               </Button>
             ) : null}
           </>

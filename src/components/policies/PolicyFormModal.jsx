@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { POLICY_STATUSES } from '../../service/commercialService.js'
+import { POLICY_STATUSES, renewPolicyRecord } from '../../service/commercialService.js'
 import {
   filterWritablePayload,
   isFieldHidden,
@@ -23,8 +23,54 @@ function addDaysIso(isoDate, days) {
   return base.toISOString().slice(0, 10)
 }
 
-function buildInitialForm(prefill = null) {
+function diffDaysIso(startIso, endIso) {
+  const s = new Date(`${startIso}T00:00:00Z`)
+  const e = new Date(`${endIso}T00:00:00Z`)
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 365
+  const days = Math.round((e.getTime() - s.getTime()) / 86400000)
+  return days > 0 ? days : 365
+}
+
+function buildInitialForm(prefill = null, renewPolicy = null) {
   const today = new Date().toISOString().slice(0, 10)
+  if (renewPolicy) {
+    const nextEffective = renewPolicy.expiry_date
+      ? addDaysIso(renewPolicy.expiry_date, 1)
+      : renewPolicy.renewal_date
+        ? addDaysIso(renewPolicy.renewal_date, 1)
+        : today
+    const duration =
+      renewPolicy.effective_date && renewPolicy.expiry_date
+        ? diffDaysIso(renewPolicy.effective_date, renewPolicy.expiry_date)
+        : 365
+    const nextExpiry = addDaysIso(nextEffective, duration)
+    const nextRenewal = addDaysIso(nextExpiry, -30)
+    const priorRef = renewPolicy.policy_number || renewPolicy.record_code || renewPolicy.title || 'prior policy'
+    const baseTitle = renewPolicy.title || ''
+    return {
+      policy_number: '',
+      title: baseTitle ? `${baseTitle} (Renewal)` : '',
+      product_id: renewPolicy.product_id ? String(renewPolicy.product_id) : '',
+      product_name: renewPolicy.product_name || '',
+      carrier: renewPolicy.carrier || '',
+      account_id: renewPolicy.account_id ? String(renewPolicy.account_id) : '',
+      contact_id: renewPolicy.contact_id ? String(renewPolicy.contact_id) : '',
+      premium: renewPolicy.premium ?? '',
+      billing_frequency: renewPolicy.billing_frequency || '',
+      coverage_amount: renewPolicy.coverage_amount ?? '',
+      effective_date: nextEffective,
+      expiry_date: nextExpiry,
+      status: 'Active',
+      renewal_date: nextRenewal,
+      beneficiary_summary: renewPolicy.beneficiary_summary || '',
+      claims_notes: renewPolicy.claims_notes || '',
+      notes: renewPolicy.notes
+        ? `Renewed from ${priorRef}. ${renewPolicy.notes}`
+        : `Renewed from ${priorRef}.`,
+      visibility: renewPolicy.visibility || 'workspace',
+      shared_role_id: renewPolicy.shared_role_id ? String(renewPolicy.shared_role_id) : '',
+    }
+  }
   return {
     policy_number: '',
     title: '',
@@ -58,29 +104,35 @@ export function PolicyFormModal({
   contactLabel = 'Contact',
   contactPlural = 'Contacts',
   prefill = null,
+  renewPolicy = null,
   onSubmitCreate,
+  onRenewed,
   onSessionExpired,
 }) {
   const enabledKeys = new Set(workspace?.enabled_object_keys || [])
   const productEnabled = enabledKeys.has('product')
+  const isRenew = Boolean(renewPolicy?.id)
+  const prefillSource = renewPolicy || prefill
 
-  const [form, setForm] = useState(() => buildInitialForm(prefill))
-  const [pickedProduct, setPickedProduct] = useState(null)
-  const [pickedAccount, setPickedAccount] = useState(() => prefill?.account || null)
-  const [pickedContact, setPickedContact] = useState(() => prefill?.contact || null)
+  const [form, setForm] = useState(() => buildInitialForm(prefill, renewPolicy))
+  const [pickedProduct, setPickedProduct] = useState(() => renewPolicy?.product || null)
+  const [pickedAccount, setPickedAccount] = useState(() => prefillSource?.account || null)
+  const [pickedContact, setPickedContact] = useState(() => prefillSource?.contact || null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [prevSessionKey, setPrevSessionKey] = useState('')
 
   const sessionKey = open
-    ? `${prefill?.account_id || ''}:${prefill?.contact_id || ''}:new`
+    ? renewPolicy?.id
+      ? `renew-${renewPolicy.id}`
+      : `${prefill?.account_id || ''}:${prefill?.contact_id || ''}:new`
     : ''
   if (open && sessionKey !== prevSessionKey) {
     setPrevSessionKey(sessionKey)
-    setForm(buildInitialForm(prefill))
-    setPickedProduct(null)
-    setPickedAccount(prefill?.account || null)
-    setPickedContact(prefill?.contact || null)
+    setForm(buildInitialForm(prefill, renewPolicy))
+    setPickedProduct(renewPolicy?.product || null)
+    setPickedAccount(prefillSource?.account || null)
+    setPickedContact(prefillSource?.contact || null)
     setError('')
   } else if (!open && prevSessionKey) {
     setPrevSessionKey('')
@@ -196,6 +248,25 @@ export function PolicyFormModal({
 
     setSubmitting(true)
     try {
+      if (isRenew) {
+        const { response, data } = await renewPolicyRecord(
+          workspaceSlug,
+          renewPolicy.id,
+          payload,
+        )
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setError(data?.error || data?.detail || 'Could not renew policy.')
+          return
+        }
+        onRenewed?.(data)
+        onClose()
+        return
+      }
+
       const res = await onSubmitCreate(payload)
       if (!res?.ok) {
         setError(res?.error || 'Could not create policy.')
@@ -216,8 +287,12 @@ export function PolicyFormModal({
   return (
     <Modal
       open={open}
-      title="New Policy"
-      subtitle={`Record a finance product, premium, status, and renewal linked to an Account or ${contactLabel.toLowerCase()}.`}
+      title={isRenew ? 'Renew Policy' : 'New Policy'}
+      subtitle={
+        isRenew
+          ? `Pre-filled from "${renewPolicy.title || renewPolicy.policy_number || renewPolicy.record_code}". Saving marks the prior policy Renewed.`
+          : `Record a finance product, premium, status, and renewal linked to an Account or ${contactLabel.toLowerCase()}.`
+      }
       maxWidthClass="max-w-xl"
       onClose={() => {
         if (!submitting) onClose()

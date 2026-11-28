@@ -68,6 +68,7 @@ export function ContractsPane({
   const hideStatus = isFieldHidden(fr, 'status')
 
   const [createOpen, setCreateOpen] = useState(false)
+  const [renewSource, setRenewSource] = useState(null)
 
   const configuredStatuses = useMemo(
     () => pane.optionsData?.constants?.contract_statuses || CONTRACT_STATUSES,
@@ -407,14 +408,26 @@ export function ContractsPane({
       />
 
       <ContractFormModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        open={createOpen || Boolean(renewSource)}
+        onClose={() => {
+          setCreateOpen(false)
+          setRenewSource(null)
+        }}
         workspace={workspace}
         workspaceSlug={workspaceSlug}
         fieldRights={fr}
         optionsData={pane.optionsData || {}}
         contactLabel={contactLabel}
         contactPlural={contactPlural}
+        renewContract={renewSource}
+        onRenewed={(data) => {
+          setRenewSource(null)
+          pane.reload()
+          if (data?.record?.id) {
+            pane.openInspector(data.record.id)
+          }
+          onAuditRecorded?.()
+        }}
         onSubmitCreate={async (payload) => {
           const res = await pane.createRecord(payload)
           if (res.ok && res.record?.id) {
@@ -437,6 +450,10 @@ export function ContractsPane({
         contactPlural={contactPlural}
         onOpenLinkedRecord={onOpenLinkedRecord}
         onContractMutated={() => pane.reload()}
+        onRenewContract={(rec) => {
+          pane.closeInspector()
+          setRenewSource(rec)
+        }}
         onSessionExpired={onSessionExpired}
       />
     </>

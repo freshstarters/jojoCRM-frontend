@@ -83,7 +83,7 @@ export function createJobFromDeal(slug, dealId, payload = {}) {
   )
 }
 
-export const CONTRACT_STATUSES = ['Draft', 'Active', 'Expired', 'Terminated']
+export const CONTRACT_STATUSES = ['Draft', 'Active', 'Expired', 'Terminated', 'Renewed']
 
 export function getContractStatusBadgeClass(status) {
   switch (status) {
@@ -93,6 +93,7 @@ export function getContractStatusBadgeClass(status) {
       return 'badge badge-warn'
     case 'Terminated':
       return 'badge badge-danger'
+    case 'Renewed':
     default:
       return 'badge badge-neutral'
   }
@@ -130,6 +131,13 @@ export function saveContractPdfToFiles(slug, contractId) {
   )
 }
 
+export function renewContractRecord(slug, contractId, payload = {}) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/contract/${contractId}/renew/`,
+    payload,
+  )
+}
+
 export const POLICY_BILLING_FREQUENCIES = [
   'Monthly',
   'Quarterly',
@@ -150,12 +158,20 @@ export function savePolicyPdfToFiles(slug, policyId) {
   )
 }
 
+export function renewPolicyRecord(slug, policyId, payload = {}) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/policy/${policyId}/renew/`,
+    payload,
+  )
+}
+
 export const POLICY_STATUSES = [
   'Draft',
   'Active',
   'Pending Renewal',
   'Expired',
   'Cancelled',
+  'Renewed',
 ]
 
 export function getPolicyStatusBadgeClass(status) {
@@ -167,6 +183,7 @@ export function getPolicyStatusBadgeClass(status) {
       return 'badge badge-warn'
     case 'Cancelled':
       return 'badge badge-danger'
+    case 'Renewed':
     default:
       return 'badge badge-neutral'
   }

@@ -71,6 +71,7 @@ export function PoliciesPane({
 
   const [createOpen, setCreateOpen] = useState(() => Boolean(prefillCreate))
   const [modalPrefill, setModalPrefill] = useState(() => prefillCreate)
+  const [renewSource, setRenewSource] = useState(null)
 
   const configuredStatuses = useMemo(
     () => pane.optionsData?.constants?.policy_statuses || POLICY_STATUSES,
@@ -396,10 +397,11 @@ export function PoliciesPane({
       />
 
       <PolicyFormModal
-        open={createOpen}
+        open={createOpen || Boolean(renewSource)}
         onClose={() => {
           setCreateOpen(false)
           setModalPrefill(null)
+          setRenewSource(null)
           onClearPrefillCreate?.()
         }}
         workspace={workspace}
@@ -409,6 +411,15 @@ export function PoliciesPane({
         contactLabel={contactLabel}
         contactPlural={contactPlural}
         prefill={modalPrefill}
+        renewPolicy={renewSource}
+        onRenewed={(data) => {
+          setRenewSource(null)
+          pane.reload()
+          if (data?.record?.id) {
+            pane.openInspector(data.record.id)
+          }
+          onAuditRecorded?.()
+        }}
         onSubmitCreate={pane.createRecord}
         onSessionExpired={onSessionExpired}
       />
@@ -425,6 +436,10 @@ export function PoliciesPane({
         contactPlural={contactPlural}
         onOpenLinkedRecord={onOpenLinkedRecord}
         onPolicyMutated={pane.reloadList}
+        onRenewPolicy={(rec) => {
+          pane.closeInspector()
+          setRenewSource(rec)
+        }}
         onSessionExpired={onSessionExpired}
       />
     </>

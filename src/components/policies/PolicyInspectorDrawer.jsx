@@ -31,6 +31,7 @@ export function PolicyInspectorDrawer({
   contactPlural = 'Contacts',
   onOpenLinkedRecord,
   onPolicyMutated,
+  onRenewPolicy,
   onSessionExpired,
 }) {
   const active = pane.activeRecord
@@ -236,6 +237,19 @@ export function PolicyInspectorDrawer({
                 className="px-2.5 py-1 text-[11px]"
               >
                 {savingPdf ? 'Saving PDF...' : 'Save to Files'}
+              </Button>
+            ) : null}
+            {onRenewPolicy &&
+            pane.rights.canCreate &&
+            pane.rights.canUpdate &&
+            active.status !== 'Renewed' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => onRenewPolicy(active)}
+                className="px-2.5 py-1 text-[11px]"
+              >
+                Renew Policy
               </Button>
             ) : null}
           </>
