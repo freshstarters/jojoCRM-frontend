@@ -4,6 +4,7 @@ import { DateTimePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
+import { Subtabs } from '../components/Subtabs.jsx'
 import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
@@ -15,6 +16,10 @@ import {
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
+import {
+  ScheduleAgendaView,
+  getAgendaRange,
+} from '../components/crm/ScheduleAgendaView.jsx'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
@@ -38,6 +43,12 @@ const VISIT_FIELD_MAP = {
   assignee_id: 'assignee',
   contact_id: 'contact',
 }
+
+const AGENDA_TABS = [
+  { id: 'list', label: 'List' },
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+]
 
 function buildInitialCreateForm(userTimezone, prefill = null) {
   const defaultDate = prefill?.date
@@ -287,6 +298,40 @@ export function VisitsPane({
     }
   }
 
+  const [agendaMode, setAgendaMode] = useState('list')
+  const [agendaDate, setAgendaDate] = useState(() => new Date())
+
+  function applyAgendaRange(nextDate, nextMode) {
+    if (nextMode === 'list') {
+      pane.updateFilter('date_from', '')
+      pane.updateFilter('date_to', '')
+      return
+    }
+    const range = getAgendaRange(nextDate, nextMode, userTimezone)
+    pane.updateFilter('date_from', range.from)
+    pane.updateFilter('date_to', range.to)
+  }
+
+  function handleAgendaModeChange(nextMode) {
+    setAgendaMode(nextMode)
+    applyAgendaRange(agendaDate, nextMode)
+  }
+
+  function handleAgendaNavigate(direction) {
+    const base = new Date(agendaDate)
+    const stepDays = agendaMode === 'week' ? 7 : 1
+    let nextDate = base
+    if (direction === 'today') {
+      nextDate = new Date()
+    } else if (direction === 'prev') {
+      nextDate.setDate(base.getDate() - stepDays)
+    } else if (direction === 'next') {
+      nextDate.setDate(base.getDate() + stepDays)
+    }
+    setAgendaDate(nextDate)
+    applyAgendaRange(nextDate, agendaMode)
+  }
+
   function handleInspect(recordId) {
     setDraft(null)
     setValidationError('')
@@ -304,6 +349,33 @@ export function VisitsPane({
         canCreate={pane.rights.canCreate}
         createLabel="New Visit"
         onCreateClick={openCreateModal}
+        headerActions={
+          <Subtabs
+            tabs={AGENDA_TABS}
+            activeId={agendaMode}
+            onChange={handleAgendaModeChange}
+            ariaLabel="Visits view mode"
+          />
+        }
+        hideTable={agendaMode !== 'list'}
+        keepToolbarWhenTableHidden={true}
+        hidePaginationWhenTableHidden={true}
+        customTableContent={
+          agendaMode !== 'list' ? (
+            <ScheduleAgendaView
+              records={pane.records}
+              loading={pane.loading}
+              userTimezone={userTimezone}
+              mode={agendaMode}
+              referenceDate={agendaDate}
+              onNavigate={handleAgendaNavigate}
+              objectKey="visit"
+              fieldRights={fr}
+              contactLabel={contactLabel}
+              onInspect={handleInspect}
+            />
+          ) : null
+        }
         csvConfig={{
           workspaceSlug: workspace?.slug,
           objectKey: 'visit',
