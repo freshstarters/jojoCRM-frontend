@@ -16,6 +16,9 @@ import {
 const AccountsPane = lazy(() =>
   import('./AccountsPane.jsx').then((m) => ({ default: m.AccountsPane })),
 )
+const ActivitiesPane = lazy(() =>
+  import('./ActivitiesPane.jsx').then((m) => ({ default: m.ActivitiesPane })),
+)
 const AppointmentsPane = lazy(() =>
   import('./AppointmentsPane.jsx').then((m) => ({ default: m.AppointmentsPane })),
 )
@@ -136,6 +139,13 @@ function SidebarIcon({ id, isActive = false }) {
         <svg className={secondaryClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
           <rect x="2" y="5" width="20" height="14" rx="2" />
           <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+      )
+    case 'activities':
+      return (
+        <svg className={secondaryClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
       )
     case 'tickets':
@@ -696,6 +706,7 @@ export function WorkspaceShell({
             />
           ) : resolvedPane.status === 'active' &&
             [
+              'activities',
               'accounts',
               'contacts',
               'leads',
@@ -728,6 +739,9 @@ export function WorkspaceShell({
                 onOpenLinkedRecord: handleOpenLinkedRecord,
                 onAuditRecorded: handleAuditRecorded,
                 onSessionExpired,
+              }
+              if (resolvedPane.paneId === 'activities') {
+                return <ActivitiesPane {...crmProps} />
               }
               if (resolvedPane.paneId === 'accounts') {
                 return (

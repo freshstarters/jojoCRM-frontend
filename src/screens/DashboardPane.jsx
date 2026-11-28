@@ -6,7 +6,7 @@ import { RefreshButton } from '../components/RefreshButton.jsx'
 import { DashboardBottomBento } from '../components/dashboard/DashboardBottomBento.jsx'
 import { DashboardKpiRow } from '../components/dashboard/DashboardKpiRow.jsx'
 import { DashboardVelocityBento } from '../components/dashboard/DashboardVelocityBento.jsx'
-import { fetchDashboardSummary, getObjectRights, updateCrmRecord } from '../service/crmService.js'
+import { createCrmRecord, fetchDashboardSummary, getObjectRights, updateCrmRecord } from '../service/crmService.js'
 
 function getTimeOfDayGreeting(timeZone = 'Africa/Accra') {
   try {
@@ -55,6 +55,7 @@ export function DashboardPane({
   const [error, setError] = useState('')
   const [taskError, setTaskError] = useState('')
   const [togglingTaskIds, setTogglingTaskIds] = useState({})
+  const [creatingTask, setCreatingTask] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
 
   const loadSummary = useCallback(() => {
@@ -126,6 +127,31 @@ export function DashboardPane({
         delete next[item.id]
         return next
       })
+    }
+  }
+
+  async function handleQuickCreateTask(payload) {
+    if (!workspaceSlug || creatingTask) return false
+    setTaskError('')
+    setCreatingTask(true)
+    try {
+      const { response, data } = await createCrmRecord(workspaceSlug, 'activity', payload)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return false
+        }
+        setTaskError(data?.error || data?.detail || 'Could not create task.')
+        return false
+      }
+      onAuditRecorded?.()
+      loadSummary()
+      return true
+    } catch {
+      setTaskError('Network error while creating task.')
+      return false
+    } finally {
+      setCreatingTask(false)
     }
   }
 
@@ -242,10 +268,16 @@ export function DashboardPane({
           {/* Row 2: Hero Velocity Bento, Action Items Checklist & Activity Mix */}
           <DashboardVelocityBento
             dashboardData={dashboardData}
+            workspaceSlug={workspaceSlug}
+            contactLabel={contactLabel}
             userTimezone={userTimezone}
             togglingTaskIds={togglingTaskIds}
+            creatingTask={creatingTask}
             onToggleTask={handleToggleTask}
+            onCreateTask={handleQuickCreateTask}
+            onSelectPane={onSelectPane}
             onOpenRecord={onOpenRecord}
+            onSessionExpired={onSessionExpired}
           />
 
           {/* Row 3: Active Deals / Visits-Appointments + Ghana 16-Region Map + Tickets */}

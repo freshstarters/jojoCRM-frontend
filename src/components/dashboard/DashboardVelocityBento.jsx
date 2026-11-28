@@ -1,7 +1,11 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { OBJECT_LABELS } from '../../utils/catalog.js'
 import { formatDateTime, formatGhs } from '../../utils/formatters.js'
+import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
+import { Select } from '../Select.jsx'
 import { Subtabs } from '../Subtabs.jsx'
+import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 
 const VELOCITY_TABS = [
   { id: 'week', label: 'Week' },
@@ -12,10 +16,16 @@ const VELOCITY_TABS = [
 
 export function DashboardVelocityBento({
   dashboardData,
+  workspaceSlug,
+  contactLabel = 'Contact',
   userTimezone = 'Africa/Accra',
   togglingTaskIds = {},
+  creatingTask = false,
   onToggleTask,
+  onCreateTask,
+  onSelectPane,
   onOpenRecord,
+  onSessionExpired,
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const barGradId = `dashVelocityBar-${uid}`
@@ -24,9 +34,38 @@ export function DashboardVelocityBento({
 
   const [period, setPeriod] = useState('year')
   const [hoveredBucketIdx, setHoveredBucketIdx] = useState(null)
+  const [quickTargetType, setQuickTargetType] = useState('')
+  const [quickTargetId, setQuickTargetId] = useState('')
+  const [quickSummary, setQuickSummary] = useState('')
 
   const dealSummary = dashboardData?.deal_summary || null
   const taskSummary = dashboardData?.task_summary || null
+
+  const targetTypeOptions = useMemo(() => {
+    const types = taskSummary?.creatable_target_types || []
+    return types.map((key) => ({
+      value: key,
+      label: key === 'contact' ? contactLabel : OBJECT_LABELS[key]?.label || key,
+    }))
+  }, [taskSummary?.creatable_target_types, contactLabel])
+
+  const effectiveTargetType = quickTargetType || targetTypeOptions[0]?.value || ''
+
+  async function handleQuickTaskSubmit(event) {
+    event.preventDefault()
+    const trimmed = quickSummary.trim()
+    if (!trimmed || !effectiveTargetType || !quickTargetId || creatingTask) return
+    const ok = await onCreateTask?.({
+      activity_type: 'task',
+      target_object_type: effectiveTargetType,
+      target_object_id: Number(quickTargetId),
+      summary: trimmed,
+    })
+    if (ok) {
+      setQuickSummary('')
+      setQuickTargetId('')
+    }
+  }
   const breakdown = dashboardData?.activity_breakdown || null
   const countsByObject = dashboardData?.counts_by_object || {}
   const openCounts = dashboardData?.open_counts || {}
@@ -288,6 +327,15 @@ export function DashboardVelocityBento({
             <span className="badge badge-neutral num-tabular">
               {taskSummary?.open_count ?? 0} open
             </span>
+            {onSelectPane ? (
+              <button
+                type="button"
+                onClick={() => onSelectPane('activities')}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline ml-1"
+              >
+                View all
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -363,6 +411,57 @@ export function DashboardVelocityBento({
             })}
           </div>
         )}
+
+        {taskSummary?.can_create && targetTypeOptions.length > 0 && workspaceSlug ? (
+          <form
+            onSubmit={handleQuickTaskSubmit}
+            className="pt-2.5 border-t crm-border space-y-2"
+          >
+            <div className="grid grid-cols-2 gap-1.5">
+              <Select
+                ariaLabel="Quick task parent type"
+                value={effectiveTargetType}
+                options={targetTypeOptions}
+                onChange={(val) => {
+                  setQuickTargetType(val)
+                  setQuickTargetId('')
+                }}
+                disabled={creatingTask}
+              />
+              <RecordRelationPicker
+                ariaLabel="Quick task parent record"
+                workspaceSlug={workspaceSlug}
+                objectKey={effectiveTargetType}
+                objectPluralLabel={
+                  OBJECT_LABELS[effectiveTargetType]?.label || effectiveTargetType
+                }
+                value={quickTargetId}
+                allowEmpty={false}
+                placeholder="Link record..."
+                onChange={setQuickTargetId}
+                disabled={creatingTask || !effectiveTargetType}
+                onSessionExpired={onSessionExpired}
+              />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                className="crm-input flex-1 px-2.5 py-1.5 text-xs"
+                placeholder="New task..."
+                value={quickSummary}
+                onChange={(e) => setQuickSummary(e.target.value)}
+                disabled={creatingTask}
+              />
+              <Button
+                type="submit"
+                className="px-2.5 py-1.5 text-xs shrink-0"
+                disabled={creatingTask || !quickSummary.trim() || !quickTargetId}
+              >
+                {creatingTask ? 'Adding...' : 'Add'}
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </Card>
 
       {/* Right 3 cols: Activity Engagement Line Chart & Mix */}
