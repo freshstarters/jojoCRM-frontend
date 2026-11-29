@@ -186,13 +186,13 @@ export function DashboardKpiRow({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-sub uppercase tracking-wider">
-              {dealSummary ? 'Pipeline Value' : 'Workspace Records'}
+              {dealSummary ? 'Open Pipeline' : 'Workspace Records'}
             </span>
             <p className="text-2xl font-bold text-main num-tabular mt-1 truncate">
               {dealSummary
                 ? hasDealAmount
-                  ? formatGhs(dealSummary.total_amount)
-                  : `${dealSummary.total_count} Deals`
+                  ? formatGhs(dealSummary.open_pipeline_value ?? dealSummary.total_amount)
+                  : `${dealSummary.open_count ?? dealSummary.total_count} Open`
                 : totalRecords}
             </p>
           </div>
@@ -204,7 +204,7 @@ export function DashboardKpiRow({
         <p className="text-[11px] text-sub mt-1 truncate num-tabular">
           {dealSummary
             ? hasDealAmount
-              ? `${dealSummary.total_count} deals · ${dealSummary.won_count} won`
+              ? `Won: ${formatGhs(dealSummary.won_revenue ?? 0)} (${dealSummary.won_count}) · Lost: ${dealSummary.lost_count}`
               : 'Amount hidden by role · open pipeline summary'
             : `${countsByObject.contact ?? 0} ${contactPlural.toLowerCase()} · ${countsByObject.account ?? 0} accounts`}
         </p>

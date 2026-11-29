@@ -5,6 +5,7 @@ import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { RefreshButton } from '../components/RefreshButton.jsx'
 import { DashboardBottomBento } from '../components/dashboard/DashboardBottomBento.jsx'
 import { DashboardKpiRow } from '../components/dashboard/DashboardKpiRow.jsx'
+import { DashboardPipelineAnalytics } from '../components/dashboard/DashboardPipelineAnalytics.jsx'
 import { DashboardVelocityBento } from '../components/dashboard/DashboardVelocityBento.jsx'
 import { createCrmRecord, fetchDashboardSummary, getObjectRights, updateCrmRecord } from '../service/crmService.js'
 
@@ -264,6 +265,11 @@ export function DashboardPane({
             contactPlural={contactPlural}
             onSelectPane={onSelectPane}
           />
+
+          {/* Pipeline Funnel, Cycle Velocity & Win/Loss Breakdown */}
+          {dashboardData?.deal_summary ? (
+            <DashboardPipelineAnalytics dealSummary={dashboardData.deal_summary} />
+          ) : null}
 
           {/* Row 2: Hero Velocity Bento, Action Items Checklist & Activity Mix */}
           <DashboardVelocityBento
