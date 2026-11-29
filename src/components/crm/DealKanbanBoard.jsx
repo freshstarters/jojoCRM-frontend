@@ -135,6 +135,36 @@ export function DealKanbanBoard({
               >
                 <div className="flex items-center justify-between gap-2 pb-2 border-b crm-border">
                   <div className="flex items-center gap-1.5 min-w-0">
+                    {col.outcome === 'won' ? (
+                      <svg
+                        className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        data-tooltip="Won outcome stage"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : col.outcome === 'lost' ? (
+                      <svg
+                        className="w-3.5 h-3.5 text-rose-600 shrink-0"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        data-tooltip="Lost outcome stage"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    ) : null}
                     <span
                       className={`${getStageBadgeClass(col.tone, col.name)} truncate`}
                     >

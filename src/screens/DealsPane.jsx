@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
-import { DatePicker } from '../components/DateTimePicker.jsx'
+import { DatePicker, DateTimePicker } from '../components/DateTimePicker.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NumberInput } from '../components/NumberInput.jsx'
@@ -44,13 +44,31 @@ const FALLBACK_STAGES = [
   { id: null, name: 'Lost', tone: 'danger' },
 ]
 
+const WON_REASON_PRESETS = [
+  'Price / Value',
+  'Product Fit',
+  'Relationship',
+  'Fast Turnaround',
+]
+
+const LOST_REASON_PRESETS = [
+  'Price',
+  'Competitor',
+  'Timing',
+  'No Response',
+  'Scope Mismatch',
+]
+
 const EMPTY_FORM = {
   title: '',
   account_id: '',
   contact_id: '',
   amount: '0.00',
+  pipeline_id: '',
   stage: '',
   target_close_date: '',
+  closed_at: '',
+  close_reason: '',
   win_probability: '',
   estimated_margin: '',
   notes: '',
@@ -61,6 +79,9 @@ const EMPTY_FORM = {
 const DEAL_FIELD_MAP = {
   account_id: 'account',
   contact_id: 'contact',
+  pipeline_id: 'stage',
+  closed_at: 'stage',
+  close_reason: 'stage',
 }
 
 function applyOptimisticBoardMove(currentBoard, deal, targetStageName) {
@@ -179,6 +200,7 @@ export function DealsPane({
   })
 
   const [boardData, setBoardData] = useState(null)
+  const [activePipelineId, setActivePipelineId] = useState('')
   const [completedBoardKey, setCompletedBoardKey] = useState('')
   const [boardError, setBoardError] = useState('')
   const [boardRefreshTick, setBoardRefreshTick] = useState(0)
@@ -186,6 +208,8 @@ export function DealsPane({
 
   const [movingDealId, setMovingDealId] = useState(null)
   const [moveError, setMoveError] = useState('')
+  const [closePrompt, setClosePrompt] = useState(null)
+  const [reopenPrompt, setReopenPrompt] = useState(null)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [createForm, setCreateForm] = useState(EMPTY_FORM)
@@ -224,7 +248,7 @@ export function DealsPane({
 
   const boardRequestKey =
     workspaceSlug && pane.rights.canRead && viewMode === 'kanban'
-      ? `${workspaceSlug}:${effectiveBoardSearch}:${boardVisibilityFilter}:${boardRefreshTick}:${permissionsRevision}`
+      ? `${workspaceSlug}:${activePipelineId}:${effectiveBoardSearch}:${boardVisibilityFilter}:${boardRefreshTick}:${permissionsRevision}`
       : ''
   const boardLoading = Boolean(
     boardRequestKey && completedBoardKey !== boardRequestKey,
@@ -236,6 +260,7 @@ export function DealsPane({
     const activeKey = boardRequestKey
 
     const params = {}
+    if (activePipelineId) params.pipeline_id = activePipelineId
     if (effectiveBoardSearch) params.q = effectiveBoardSearch
     if (boardVisibilityFilter) params.visibility = boardVisibilityFilter
 
@@ -252,6 +277,9 @@ export function DealsPane({
         }
         setBoardError('')
         setBoardData(data)
+        if (!activePipelineId && data?.pipeline?.id) {
+          setActivePipelineId(String(data.pipeline.id))
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -267,7 +295,14 @@ export function DealsPane({
     return () => {
       cancelled = true
     }
-  }, [boardRequestKey, workspaceSlug, effectiveBoardSearch, boardVisibilityFilter, onSessionExpired])
+  }, [
+    boardRequestKey,
+    workspaceSlug,
+    activePipelineId,
+    effectiveBoardSearch,
+    boardVisibilityFilter,
+    onSessionExpired,
+  ])
 
   const activeStages = useMemo(() => {
     if (viewMode === 'kanban' && Array.isArray(boardData?.stages) && boardData.stages.length > 0) {
@@ -294,6 +329,56 @@ export function DealsPane({
     return map
   }, [activeStages])
 
+  const optPipelines = pane.optionsData?.constants?.pipelines
+  const allPipelines = useMemo(() => {
+    if (Array.isArray(optPipelines) && optPipelines.length > 0) return optPipelines
+    if (Array.isArray(boardData?.pipelines) && boardData.pipelines.length > 0) {
+      return boardData.pipelines
+    }
+    if (boardData?.pipeline?.id) {
+      return [{ ...boardData.pipeline, stages: boardData.stages || [] }]
+    }
+    return []
+  }, [optPipelines, boardData])
+
+  const defaultPipelineId = useMemo(() => {
+    const def = allPipelines.find((p) => p.is_default) || allPipelines[0]
+    return def ? String(def.id) : ''
+  }, [allPipelines])
+
+  const effectiveKanbanPipelineId = activePipelineId || defaultPipelineId
+
+  const pipelineSelectOptions = useMemo(
+    () =>
+      allPipelines.map((p) => ({
+        value: String(p.id),
+        label: p.is_default ? `${p.name} (Default)` : p.name,
+      })),
+    [allPipelines],
+  )
+
+  const pipelineFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All pipelines' },
+      ...allPipelines.map((p) => ({
+        value: String(p.id),
+        label: p.name,
+      })),
+    ],
+    [allPipelines],
+  )
+
+  const getStagesForPipelineId = useCallback(
+    (pid) => {
+      const found = allPipelines.find((p) => String(p.id) === String(pid))
+      if (found && Array.isArray(found.stages) && found.stages.length > 0) {
+        return found.stages
+      }
+      return activeStages
+    },
+    [allPipelines, activeStages],
+  )
+
   const stageFilterOptions = useMemo(
     () => [
       { value: '', label: 'All stages' },
@@ -306,6 +391,11 @@ export function DealsPane({
     () => activeStages.map((stage) => ({ value: stage.name, label: stage.name })),
     [activeStages],
   )
+
+  const createStageOptions = useMemo(() => {
+    const stages = getStagesForPipelineId(createForm.pipeline_id || effectiveKanbanPipelineId)
+    return stages.map((s) => ({ value: s.name, label: s.name }))
+  }, [getStagesForPipelineId, createForm.pipeline_id, effectiveKanbanPipelineId])
 
   const defaultStageName = activeStages[0]?.name || 'New'
 
@@ -363,8 +453,11 @@ export function DealsPane({
     account_id: active?.account_id ? String(active.account_id) : '',
     contact_id: active?.contact_id ? String(active.contact_id) : '',
     amount: active?.amount ?? '0.00',
+    pipeline_id: active?.pipeline_id ? String(active.pipeline_id) : defaultPipelineId,
     stage: active?.stage || defaultStageName,
     target_close_date: active?.target_close_date || '',
+    closed_at: active?.closed_at ? String(active.closed_at).slice(0, 16) : '',
+    close_reason: active?.close_reason || '',
     win_probability:
       active?.win_probability !== null && active?.win_probability !== undefined
         ? String(active.win_probability)
@@ -375,12 +468,35 @@ export function DealsPane({
     shared_role_id: active?.shared_role_id ? String(active.shared_role_id) : '',
   }
 
+  const inspectorStages = useMemo(
+    () => getStagesForPipelineId(formValues.pipeline_id || active?.pipeline_id || defaultPipelineId),
+    [getStagesForPipelineId, formValues.pipeline_id, active?.pipeline_id, defaultPipelineId],
+  )
+
+  const inspectorStageOptions = useMemo(
+    () => inspectorStages.map((s) => ({ value: s.name, label: s.name })),
+    [inspectorStages],
+  )
+
+  const inspectorSelectedStage = useMemo(
+    () => inspectorStages.find((s) => s.name === formValues.stage) || null,
+    [inspectorStages, formValues.stage],
+  )
+  const inspectorIsClosedOutcome =
+    inspectorSelectedStage?.outcome === 'won' ||
+    inspectorSelectedStage?.outcome === 'lost' ||
+    (!inspectorSelectedStage &&
+      (active?.stage_outcome === 'won' || active?.stage_outcome === 'lost'))
+
   const columns = useMemo(() => {
     const cols = [{ key: 'title', label: 'Deal Name', sortKey: 'title', fieldRightKey: 'title' }]
     if (!hideAccount || !hideContact) {
       cols.push({ key: 'account', label: `Account & ${contactLabel}`, sortKey: 'account' })
     }
-    if (!hideStage) cols.push({ key: 'stage', label: 'Stage', sortKey: 'stage', fieldRightKey: 'stage' })
+    if (!hideStage) {
+      cols.push({ key: 'pipeline', label: 'Pipeline', fieldRightKey: 'stage' })
+      cols.push({ key: 'stage', label: 'Stage', sortKey: 'stage', fieldRightKey: 'stage' })
+    }
     if (!hideAmount) cols.push({ key: 'amount', label: 'Value (GHS)', sortKey: 'amount', fieldRightKey: 'amount' })
     if (!hideMargin) cols.push({ key: 'estimated_margin', label: 'Est. Margin', sortKey: 'estimated_margin', fieldRightKey: 'estimated_margin' })
     if (!hideCloseDate) cols.push({ key: 'target_close_date', label: 'Target Close', sortKey: 'target_close_date', fieldRightKey: 'target_close_date' })
@@ -419,7 +535,13 @@ export function DealsPane({
   }, [quickCreateRequest, pane.rights.canCreate, defaultStageName, onClearQuickCreate])
 
   function openCreateModal() {
-    setCreateForm({ ...EMPTY_FORM, stage: defaultStageName })
+    const initialPipeId = effectiveKanbanPipelineId || defaultPipelineId
+    const initialStages = getStagesForPipelineId(initialPipeId)
+    setCreateForm({
+      ...EMPTY_FORM,
+      pipeline_id: initialPipeId,
+      stage: initialStages[0]?.name || defaultStageName,
+    })
     setCreateError('')
     setCreateOpen(true)
   }
@@ -442,6 +564,7 @@ export function DealsPane({
         account_id: createForm.account_id ? Number(createForm.account_id) : null,
         contact_id: createForm.contact_id ? Number(createForm.contact_id) : null,
         amount: createForm.amount || '0.00',
+        ...(createForm.pipeline_id ? { pipeline_id: Number(createForm.pipeline_id) } : {}),
         stage: createForm.stage || defaultStageName,
         target_close_date: createForm.target_close_date || null,
         win_probability: createForm.win_probability === '' ? null : Number(createForm.win_probability),
@@ -474,8 +597,15 @@ export function DealsPane({
         account_id: formValues.account_id ? Number(formValues.account_id) : null,
         contact_id: formValues.contact_id ? Number(formValues.contact_id) : null,
         amount: formValues.amount || '0.00',
+        ...(formValues.pipeline_id ? { pipeline_id: Number(formValues.pipeline_id) } : {}),
         stage: formValues.stage,
         target_close_date: formValues.target_close_date || null,
+        ...(inspectorIsClosedOutcome
+          ? {
+              close_reason: formValues.close_reason || '',
+              ...(formValues.closed_at ? { closed_at: formValues.closed_at } : {}),
+            }
+          : {}),
         win_probability: formValues.win_probability === '' ? null : Number(formValues.win_probability),
         estimated_margin: formValues.estimated_margin === '' ? null : formValues.estimated_margin,
         notes: formValues.notes,
@@ -515,7 +645,7 @@ export function DealsPane({
     pane.openInspector(recordId)
   }
 
-  async function handleMoveDealStage(deal, targetStageName) {
+  async function executeMoveDealStage(deal, targetStageName, extraPayload = {}) {
     if (!workspaceSlug || !deal || !targetStageName || deal.stage === targetStageName) {
       return
     }
@@ -526,11 +656,16 @@ export function DealsPane({
     setBoardData((prev) => applyOptimisticBoardMove(prev, deal, targetStageName))
 
     try {
+      const payload = {
+        stage: targetStageName,
+        ...(effectiveKanbanPipelineId ? { pipeline_id: Number(effectiveKanbanPipelineId) } : {}),
+        ...extraPayload,
+      }
       const { response, data } = await updateCrmRecord(
         workspaceSlug,
         'deal',
         deal.id,
-        { stage: targetStageName },
+        payload,
       )
       if (!response.ok) {
         if (response.status === 401) {
@@ -565,6 +700,37 @@ export function DealsPane({
     } finally {
       setMovingDealId(null)
     }
+  }
+
+  function handleMoveDealStage(deal, targetStageName) {
+    if (!workspaceSlug || !deal || !targetStageName || deal.stage === targetStageName) {
+      return
+    }
+    const targetStageObj = (boardData?.stages || []).find((s) => s.name === targetStageName)
+    const targetOutcome = targetStageObj?.outcome || 'open'
+    const currentOutcome = deal.stage_outcome || 'open'
+
+    if ((targetOutcome === 'won' || targetOutcome === 'lost') && currentOutcome === 'open') {
+      setClosePrompt({
+        deal,
+        targetStageName,
+        targetOutcome,
+        closeReason: '',
+        closedAt: new Date().toISOString().slice(0, 16),
+      })
+      return
+    }
+
+    if (targetOutcome === 'open' && (currentOutcome === 'won' || currentOutcome === 'lost')) {
+      setReopenPrompt({
+        deal,
+        targetStageName,
+        currentOutcome,
+      })
+      return
+    }
+
+    executeMoveDealStage(deal, targetStageName)
   }
 
   function handleViewStageInTable(stageName) {
@@ -699,9 +865,18 @@ export function DealsPane({
           ...(!hideAmount
             ? [
                 {
-                  label: 'Pipeline value',
-                  value: formatGhs(effectiveSummary?.total_amount || 0),
-                  caption: 'Total GHS across visible deals',
+                  label: 'Open pipeline',
+                  value: formatGhs(
+                    effectiveSummary?.open_pipeline_value ??
+                      effectiveSummary?.total_amount ??
+                      0,
+                  ),
+                  caption: 'Active open stages only',
+                },
+                {
+                  label: 'Won revenue',
+                  value: formatGhs(effectiveSummary?.won_revenue ?? 0),
+                  caption: `${effectiveSummary?.won_count ?? 0} won · ${effectiveSummary?.lost_count ?? 0} lost`,
                 },
               ]
             : []),
@@ -737,6 +912,28 @@ export function DealsPane({
         onTagFilterChange={(ids) => pane.updateFilter('tag_ids', ids.join(','))}
         filters={
           <>
+            {viewMode === 'kanban' && !hideStage && pipelineSelectOptions.length > 0 ? (
+              <div className="w-48">
+                <Select
+                  id="deal-kanban-pipeline-switcher"
+                  ariaLabel="Switch active sales pipeline"
+                  value={effectiveKanbanPipelineId}
+                  onChange={(val) => setActivePipelineId(val)}
+                  options={pipelineSelectOptions}
+                />
+              </div>
+            ) : null}
+            {viewMode === 'list' && !hideStage && pipelineFilterOptions.length > 1 ? (
+              <div className="w-44">
+                <Select
+                  id="deal-pipeline-filter"
+                  ariaLabel="Filter deals by pipeline"
+                  value={pane.filters.pipeline_id || ''}
+                  onChange={(val) => pane.updateFilter('pipeline_id', val)}
+                  options={pipelineFilterOptions}
+                />
+              </div>
+            ) : null}
             {viewMode === 'list' && !hideStage ? (
               <div className="w-40">
                 <Select
@@ -808,6 +1005,15 @@ export function DealsPane({
                 return (
                   <td key={col.key} className="py-3 px-4 text-sub">
                     {[deal.account?.name, deal.contact?.name].filter(Boolean).join(' · ') || 'Unlinked'}
+                  </td>
+                )
+              }
+              if (col.key === 'pipeline') {
+                return (
+                  <td key={col.key} className="py-3 px-4 text-sub">
+                    <span className="badge badge-neutral">
+                      {deal.pipeline_name || pipelineLabel}
+                    </span>
                   </td>
                 )
               }
@@ -1001,6 +1207,27 @@ export function DealsPane({
             </div>
           ) : null}
 
+          {!hideStage && pipelineSelectOptions.length > 0 ? (
+            <div className="space-y-1">
+              <FieldLabel htmlFor="new-deal-pipeline" label="Sales Pipeline" readOnly={isFieldReadOnly(fr, 'stage')} />
+              <Select
+                id="new-deal-pipeline"
+                ariaLabel="Sales Pipeline"
+                value={createForm.pipeline_id || effectiveKanbanPipelineId}
+                onChange={(val) => {
+                  const stages = getStagesForPipelineId(val)
+                  setCreateForm((f) => ({
+                    ...f,
+                    pipeline_id: val,
+                    stage: stages[0]?.name || f.stage,
+                  }))
+                }}
+                options={pipelineSelectOptions}
+                disabled={creating || isFieldReadOnly(fr, 'stage')}
+              />
+            </div>
+          ) : null}
+
           {!hideAmount || !hideStage ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {!hideAmount ? (
@@ -1024,7 +1251,7 @@ export function DealsPane({
                     ariaLabel="Stage"
                     value={createForm.stage}
                     onChange={(val) => setCreateForm((f) => ({ ...f, stage: val }))}
-                    options={stageFieldOptions}
+                    options={createStageOptions}
                     disabled={creating || isFieldReadOnly(fr, 'stage')}
                   />
                 </div>
@@ -1149,6 +1376,24 @@ export function DealsPane({
           active?.stage,
         )}
       >
+        {!hideStage && active?.pipeline_name ? (
+          <div className="flex flex-wrap items-center gap-2 pb-1">
+            <span className="text-[11px] text-sub">Pipeline:</span>
+            <span className="badge badge-neutral">{active.pipeline_name}</span>
+            {active.stage_outcome && active.stage_outcome !== 'open' ? (
+              <span
+                className={
+                  active.stage_outcome === 'won'
+                    ? 'badge badge-success'
+                    : 'badge badge-danger'
+                }
+              >
+                {active.stage_outcome === 'won' ? 'Won' : 'Lost'}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
         {!hideTitle ? (
           <div className="space-y-1">
             <FieldLabel htmlFor="deal-insp-title" label="Deal title" readOnly={isFieldReadOnly(fr, 'title')} />
@@ -1227,6 +1472,27 @@ export function DealsPane({
           </div>
         ) : null}
 
+        {!hideStage && pipelineSelectOptions.length > 0 ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="deal-insp-pipeline" label="Sales Pipeline" readOnly={isFieldReadOnly(fr, 'stage')} />
+            <Select
+              id="deal-insp-pipeline"
+              ariaLabel="Sales Pipeline"
+              value={formValues.pipeline_id}
+              onChange={(val) => {
+                const stages = getStagesForPipelineId(val)
+                setDraft({
+                  ...formValues,
+                  pipeline_id: val,
+                  stage: stages[0]?.name || formValues.stage,
+                })
+              }}
+              options={pipelineSelectOptions}
+              disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'stage')}
+            />
+          </div>
+        ) : null}
+
         {!hideAmount || !hideStage ? (
           <div className="grid grid-cols-2 gap-3">
             {!hideAmount ? (
@@ -1250,11 +1516,39 @@ export function DealsPane({
                   ariaLabel="Stage"
                   value={formValues.stage}
                   onChange={(val) => setDraft({ ...formValues, stage: val })}
-                  options={stageFieldOptions}
+                  options={inspectorStageOptions}
                   disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'stage')}
                 />
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {!hideStage && inspectorIsClosedOutcome ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 crm-subtle p-3 rounded-lg">
+            <div className="space-y-1">
+              <FieldLabel htmlFor="deal-insp-closed-at" label="Actual closed date" readOnly={isFieldReadOnly(fr, 'stage')} />
+              <DateTimePicker
+                id="deal-insp-closed-at"
+                ariaLabel="Actual closed date"
+                value={formValues.closed_at}
+                disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'stage')}
+                onChange={(val) => setDraft({ ...formValues, closed_at: val })}
+              />
+            </div>
+            <div className="space-y-1">
+              <FieldLabel htmlFor="deal-insp-close-reason" label="Close reason" readOnly={isFieldReadOnly(fr, 'stage')} />
+              <input
+                id="deal-insp-close-reason"
+                type="text"
+                maxLength={255}
+                value={formValues.close_reason}
+                placeholder="e.g. Price / Product Fit"
+                disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'stage')}
+                onChange={(e) => setDraft({ ...formValues, close_reason: e.target.value })}
+                className="crm-input w-full px-3 py-2"
+              />
+            </div>
           </div>
         ) : null}
 
@@ -1361,6 +1655,176 @@ export function DealsPane({
           onSessionExpired={onSessionExpired}
         />
       ) : null}
+
+      <Modal
+        open={Boolean(closePrompt)}
+        title={
+          closePrompt
+            ? `Close Deal as ${closePrompt.targetOutcome === 'won' ? 'Won' : 'Lost'}`
+            : 'Close Deal'
+        }
+        subtitle={
+          closePrompt
+            ? `Moving "${closePrompt.deal.title ?? closePrompt.deal.display_label}" to ${closePrompt.targetStageName}`
+            : ''
+        }
+        onClose={() => {
+          if (!movingDealId) setClosePrompt(null)
+        }}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={Boolean(movingDealId)}
+              onClick={() => setClosePrompt(null)}
+              className="px-3 py-1.5 text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={Boolean(movingDealId)}
+              onClick={() => {
+                if (!closePrompt) return
+                const current = closePrompt
+                setClosePrompt(null)
+                executeMoveDealStage(current.deal, current.targetStageName, {
+                  close_reason: current.closeReason.trim(),
+                  ...(current.closedAt ? { closed_at: current.closedAt } : {}),
+                })
+              }}
+              className="px-3 py-1.5 text-xs font-semibold"
+            >
+              {closePrompt?.targetOutcome === 'won' ? 'Mark Won' : 'Mark Lost'}
+            </Button>
+          </>
+        }
+      >
+        {closePrompt ? (
+          <div className="space-y-3 text-xs">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="close-deal-reason-input"
+                className="block font-medium text-main"
+              >
+                Close reason (optional)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {(closePrompt.targetOutcome === 'won'
+                  ? WON_REASON_PRESETS
+                  : LOST_REASON_PRESETS
+                ).map((preset) => {
+                  const selected = closePrompt.closeReason === preset
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        setClosePrompt((prev) =>
+                          prev ? { ...prev, closeReason: selected ? '' : preset } : null,
+                        )
+                      }
+                      className={`px-2.5 py-1 rounded-md border text-[11px] transition-colors ${
+                        selected
+                          ? 'brand-soft border-current font-semibold'
+                          : 'crm-subtle crm-border text-sub hover:text-main'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  )
+                })}
+              </div>
+              <input
+                id="close-deal-reason-input"
+                type="text"
+                maxLength={255}
+                value={closePrompt.closeReason}
+                onChange={(e) =>
+                  setClosePrompt((prev) =>
+                    prev ? { ...prev, closeReason: e.target.value } : null,
+                  )
+                }
+                placeholder="Or enter a custom reason..."
+                className="crm-input w-full px-3 py-2"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="close-deal-date-input"
+                className="block font-medium text-main"
+              >
+                Actual closed date &amp; time
+              </label>
+              <DateTimePicker
+                id="close-deal-date-input"
+                ariaLabel="Actual closed date and time"
+                value={closePrompt.closedAt}
+                onChange={(val) =>
+                  setClosePrompt((prev) => (prev ? { ...prev, closedAt: val } : null))
+                }
+              />
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(reopenPrompt)}
+        title="Re-open Closed Deal?"
+        subtitle={
+          reopenPrompt
+            ? `Move "${reopenPrompt.deal.title ?? reopenPrompt.deal.display_label}" back to ${reopenPrompt.targetStageName}`
+            : ''
+        }
+        onClose={() => {
+          if (!movingDealId) setReopenPrompt(null)
+        }}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={Boolean(movingDealId)}
+              onClick={() => setReopenPrompt(null)}
+              className="px-3 py-1.5 text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={Boolean(movingDealId)}
+              onClick={() => {
+                if (!reopenPrompt) return
+                const current = reopenPrompt
+                setReopenPrompt(null)
+                executeMoveDealStage(current.deal, current.targetStageName)
+              }}
+              className="px-3 py-1.5 text-xs font-semibold"
+            >
+              Re-open Deal
+            </Button>
+          </>
+        }
+      >
+        {reopenPrompt ? (
+          <p className="text-xs text-sub leading-relaxed">
+            This deal is currently marked as{' '}
+            <span className="font-semibold text-main">
+              {reopenPrompt.currentOutcome === 'won' ? 'Won' : 'Lost'}
+            </span>
+            . Moving it back to{' '}
+            <span className="font-semibold text-main">
+              {reopenPrompt.targetStageName}
+            </span>{' '}
+            will clear its actual closed date and close reason so it counts toward active open pipeline totals again.
+          </p>
+        ) : null}
+      </Modal>
     </>
   )
 }

@@ -90,6 +90,7 @@ function ConvertLeadModalContent({
   })
   const [dealTitleDirty, setDealTitleDirty] = useState(false)
   const [dealAmount, setDealAmount] = useState('0.00')
+  const [dealPipelineId, setDealPipelineId] = useState('')
   const [dealStage, setDealStage] = useState('Qualified')
   const [targetCloseDate, setTargetCloseDate] = useState('')
   const [winProbability, setWinProbability] = useState('')
@@ -221,7 +222,14 @@ function ConvertLeadModalContent({
         )
         setDealTitleDirty(false)
         setDealAmount(defaults.deal_amount || '0.00')
-        const firstServerStage = data?.deal_stages?.[0]
+        const serverPipelines = Array.isArray(data?.pipelines) ? data.pipelines : []
+        const defaultPipe =
+          serverPipelines.find((p) => p.id === defaults.deal_pipeline_id) ||
+          serverPipelines.find((p) => p.is_default) ||
+          serverPipelines[0] ||
+          null
+        setDealPipelineId(defaultPipe ? String(defaultPipe.id) : '')
+        const firstServerStage = defaultPipe?.stages?.[0] || data?.deal_stages?.[0]
         const firstStageName =
           typeof firstServerStage === 'string'
             ? firstServerStage
@@ -349,8 +357,26 @@ function ConvertLeadModalContent({
     }
   }
 
+  const serverPipelines = useMemo(
+    () => (Array.isArray(previewData?.pipelines) ? previewData.pipelines : []),
+    [previewData],
+  )
+
+  const pipelineOptions = useMemo(
+    () =>
+      serverPipelines.map((p) => ({
+        value: String(p.id),
+        label: p.is_default ? `${p.name} (Default)` : p.name,
+      })),
+    [serverPipelines],
+  )
+
   const stageOptions = useMemo(() => {
-    const rawStages = previewData?.deal_stages
+    const activePipe = serverPipelines.find((p) => String(p.id) === String(dealPipelineId))
+    const rawStages =
+      activePipe && Array.isArray(activePipe.stages) && activePipe.stages.length > 0
+        ? activePipe.stages
+        : previewData?.deal_stages
     if (Array.isArray(rawStages) && rawStages.length > 0) {
       return rawStages.map((stage) => {
         const name = typeof stage === 'string' ? stage : stage.name
@@ -358,7 +384,17 @@ function ConvertLeadModalContent({
       })
     }
     return FALLBACK_STAGE_OPTIONS
-  }, [previewData?.deal_stages])
+  }, [serverPipelines, dealPipelineId, previewData?.deal_stages])
+
+  function handleDealPipelineChange(nextPid) {
+    setDealPipelineId(nextPid)
+    const targetPipe = serverPipelines.find((p) => String(p.id) === String(nextPid))
+    const stages = targetPipe?.stages || []
+    if (stages.length > 0) {
+      const qualified = stages.find((s) => s.name?.toLowerCase() === 'qualified')
+      setDealStage((qualified || stages[0]).name)
+    }
+  }
 
   const canUpdateContact = previewData?.capabilities?.can_update_contact !== false
   const canLinkStandaloneContact =
@@ -470,6 +506,9 @@ function ConvertLeadModalContent({
       payload.deal_amount = dealAmount === '' ? '0.00' : dealAmount
     }
     if (!hideDealStage && !roDealStage) {
+      if (dealPipelineId) {
+        payload.deal_pipeline_id = Number(dealPipelineId)
+      }
       const nextStage = dealStage || stageOptions[0]?.value
       if (nextStage) payload.deal_stage = nextStage
     }
@@ -916,6 +955,24 @@ function ConvertLeadModalContent({
                     }}
                     placeholder="e.g. VALCO Smelter Control Panels"
                     className="crm-input w-full px-3 py-2"
+                  />
+                </div>
+              ) : null}
+
+              {!hideDealStage && pipelineOptions.length > 0 ? (
+                <div className="space-y-1">
+                  <FieldLabel
+                    htmlFor="convert-deal-pipeline"
+                    label="Sales Pipeline"
+                    readOnly={roDealStage}
+                  />
+                  <Select
+                    id="convert-deal-pipeline"
+                    ariaLabel="Destination sales pipeline"
+                    value={dealPipelineId}
+                    onChange={handleDealPipelineChange}
+                    options={pipelineOptions}
+                    disabled={submitting || roDealStage}
                   />
                 </div>
               ) : null}
