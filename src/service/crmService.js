@@ -280,33 +280,62 @@ export function fetchWorkspacePipeline(slug, { force = false } = {}) {
   )
 }
 
-export function updateWorkspacePipeline(slug, payload) {
-  return apiPatch(`/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/`, payload)
+export function listWorkspacePipelines(slug, { force = false } = {}) {
+  return fetchWorkspacePipeline(slug, { force })
 }
 
-export function createPipelineStage(slug, payload) {
-  return apiPost(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/stages/`,
-    payload,
+export function createWorkspacePipeline(slug, payload) {
+  return apiPost(`/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/`, payload)
+}
+
+export function fetchWorkspacePipelineDetail(slug, pipelineId) {
+  return apiGet(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/`,
   )
 }
 
-export function updatePipelineStage(slug, stageId, payload) {
+export function updateWorkspacePipeline(slug, pipelineId, payload) {
   return apiPatch(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/stages/${stageId}/`,
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/`,
     payload,
   )
 }
 
-export function reorderPipelineStages(slug, stageIds) {
+export function setDefaultPipeline(slug, pipelineId) {
   return apiPost(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/stages/reorder/`,
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/set-default/`,
+    {},
+  )
+}
+
+export function deleteWorkspacePipeline(slug, pipelineId, payload = null) {
+  const path = `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/`
+  return payload ? apiDelete(path, payload) : apiDelete(path)
+}
+
+export function createPipelineStage(slug, pipelineId, payload) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/stages/`,
+    payload,
+  )
+}
+
+export function updatePipelineStage(slug, pipelineId, stageId, payload) {
+  return apiPatch(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/stages/${stageId}/`,
+    payload,
+  )
+}
+
+export function reorderPipelineStages(slug, pipelineId, stageIds) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/stages/reorder/`,
     { stage_ids: stageIds },
   )
 }
 
-export function removePipelineStage(slug, stageId, moveToStageId = null) {
-  const path = `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/stages/${stageId}/`
+export function removePipelineStage(slug, pipelineId, stageId, moveToStageId = null) {
+  const path = `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/stages/${stageId}/`
   return moveToStageId
     ? apiDelete(path, { move_to_stage_id: Number(moveToStageId) })
     : apiDelete(path)
