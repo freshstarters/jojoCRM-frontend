@@ -1,9 +1,31 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { ColumnPickerModal } from './ColumnPickerModal.jsx'
+
+function normalizeFilterMap(filters = {}, search = '') {
+  const out = {}
+  for (const [k, v] of Object.entries(filters || {})) {
+    if (k === 'q') continue
+    if (v !== '' && v !== null && v !== undefined) {
+      out[k] = String(v)
+    }
+  }
+  const trimmed = String(search || '').trim()
+  if (trimmed) {
+    out.q = trimmed
+  }
+  return out
+}
+
+function areMapsEqual(a, b) {
+  const keysA = Object.keys(a).sort()
+  const keysB = Object.keys(b).sort()
+  if (keysA.length !== keysB.length) return false
+  return keysA.every((k, idx) => k === keysB[idx] && a[k] === b[k])
+}
 
 export function SavedViewBar({
   views = [],
@@ -28,13 +50,51 @@ export function SavedViewBar({
 }) {
   const [columnModalOpen, setColumnModalOpen] = useState(false)
   const [saveModalOpen, setSaveModalOpen] = useState(false)
+  const [saveModalTitle, setSaveModalTitle] = useState('Save List View')
   const [viewName, setViewName] = useState('')
   const [isShared, setIsShared] = useState(false)
   const [isDefault, setIsDefault] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [renaming, setRenaming] = useState(false)
+  const [renameDraft, setRenameDraft] = useState('')
 
   const personalViews = views.filter((v) => v.is_owner)
   const sharedViews = views.filter((v) => !v.is_owner && v.is_shared)
+
+  const isDirty = useMemo(() => {
+    if (!activeView) return false
+    const viewFilters = activeView.filters || {}
+    const viewQ = typeof viewFilters.q === 'string' ? viewFilters.q : ''
+    const savedNorm = normalizeFilterMap(viewFilters, viewQ)
+    const currentNorm = normalizeFilterMap(currentFilters, currentSearch)
+    if (!areMapsEqual(savedNorm, currentNorm)) return true
+    if ((activeView.sort_by || '') !== (currentSortBy || '')) return true
+    if ((activeView.sort_dir || 'desc') !== (currentSortDir || 'desc')) return true
+    const savedCols = Array.isArray(activeView.columns) && activeView.columns.length
+      ? activeView.columns
+      : defaultColumnKeys
+    if (savedCols.length !== visibleColumnKeys.length) return true
+    return savedCols.some((col, idx) => col !== visibleColumnKeys[idx])
+  }, [
+    activeView,
+    currentFilters,
+    currentSearch,
+    currentSortBy,
+    currentSortDir,
+    visibleColumnKeys,
+    defaultColumnKeys,
+  ])
+
+  async function handleInlineRenameSubmit(e) {
+    e.preventDefault()
+    const trimmed = renameDraft.trim()
+    if (!trimmed || !activeView) return
+    const res = await onUpdateCurrentView?.({ name: trimmed })
+    if (res?.ok) {
+      setRenaming(false)
+      setRenameDraft('')
+    }
+  }
 
   async function handleSaveSubmit(e) {
     e.preventDefault()
@@ -117,6 +177,12 @@ export function SavedViewBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {activeView && isDirty ? (
+            <span className="badge badge-warn text-[10px]" data-testid="saved-view-modified-badge">
+              Modified
+            </span>
+          ) : null}
+
           {availableColumns.length > 0 ? (
             <Button
               type="button"
@@ -130,6 +196,51 @@ export function SavedViewBar({
 
           {activeView && activeView.can_edit ? (
             <>
+              {renaming ? (
+                <form onSubmit={handleInlineRenameSubmit} className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={renameDraft}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    maxLength={120}
+                    aria-label="Rename saved view"
+                    className="crm-input px-2 py-1 text-xs w-36"
+                    autoFocus
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={savingView || !renameDraft.trim()}
+                    className="px-2 py-1 text-xs"
+                  >
+                    Save
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setRenaming(false)
+                      setRenameDraft('')
+                    }}
+                    className="px-2 py-1 text-xs"
+                  >
+                    Cancel
+                  </Button>
+                </form>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={savingView}
+                  onClick={() => {
+                    setRenameDraft(activeView.name || '')
+                    setRenaming(true)
+                  }}
+                  className="px-2.5 py-1 text-xs"
+                >
+                  Rename
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="secondary"
@@ -169,11 +280,30 @@ export function SavedViewBar({
             </>
           ) : null}
 
+          {activeView ? (
+            <Button
+              type="button"
+              variant={!activeView.can_edit && isDirty ? 'primary' : 'secondary'}
+              onClick={() => {
+                setSaveError('')
+                setSaveModalTitle('Save View as Copy')
+                setViewName(`${activeView.name} (Copy)`)
+                setIsShared(false)
+                setIsDefault(false)
+                setSaveModalOpen(true)
+              }}
+              className="px-2.5 py-1 text-xs"
+            >
+              Save as Copy
+            </Button>
+          ) : null}
+
           <Button
             type="button"
             variant="secondary"
             onClick={() => {
               setSaveError('')
+              setSaveModalTitle('Save List View')
               setViewName('')
               setIsShared(false)
               setIsDefault(false)
@@ -203,7 +333,7 @@ export function SavedViewBar({
       <Modal
         open={saveModalOpen}
         onClose={() => setSaveModalOpen(false)}
-        title="Save List View"
+        title={saveModalTitle}
         subtitle="Save the current columns, filters, and sort order so you can reopen it later."
         maxWidthClass="max-w-md"
         footer={

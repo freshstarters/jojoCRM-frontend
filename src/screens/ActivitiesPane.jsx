@@ -287,11 +287,11 @@ export function ActivitiesPane({
                           className="badge badge-info hover:opacity-80 transition cursor-pointer"
                           title={`Open ${targetTypeLabel}`}
                         >
-                          {targetTypeLabel}: {item.target_label || `#${item.target_object_id}`}
+                          {targetTypeLabel}: {item.target_record_label || item.target_label || `#${item.target_object_id}`}
                         </button>
                       ) : (
                         <span className="badge badge-neutral">
-                          {targetTypeLabel}: {item.target_label || `#${item.target_object_id}`}
+                          {targetTypeLabel}: {item.target_record_label || item.target_label || `#${item.target_object_id}`}
                         </span>
                       )}
                     </td>
