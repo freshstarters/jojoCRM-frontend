@@ -145,15 +145,28 @@ export function SettingsRolesSection({
       { key: 'invoice', label: 'Invoice', kind: 'Pack' },
       { key: 'payment', label: 'Payment', kind: 'Pack' },
       { key: 'contract', label: 'Contract', kind: 'Pack' },
+      { key: 'custom_table', label: 'Custom Tables (Schema)', kind: 'Platform' },
     ]
+    const customTables = Array.isArray(workspace?.custom_tables)
+      ? workspace.custom_tables
+      : []
+    for (const tbl of customTables) {
+      base.push({
+        key: tbl.object_key,
+        label: tbl.name || tbl.object_key,
+        kind: 'Custom',
+      })
+    }
     if (!enabledKeysSet) return base
     // Show active tables first while keeping all configurable objects accessible.
     return [...base].sort((a, b) => {
-      const aActive = enabledKeysSet.has(a.key) ? 0 : 1
-      const bActive = enabledKeysSet.has(b.key) ? 0 : 1
+      const aActive =
+        a.kind === 'Custom' || a.kind === 'Platform' || enabledKeysSet.has(a.key) ? 0 : 1
+      const bActive =
+        b.kind === 'Custom' || b.kind === 'Platform' || enabledKeysSet.has(b.key) ? 0 : 1
       return aActive - bActive
     })
-  }, [contactLabel, enabledKeysSet])
+  }, [contactLabel, enabledKeysSet, workspace?.custom_tables])
 
   const fieldSchemas = useMemo(
     () => rolesData?.field_schemas || {},
