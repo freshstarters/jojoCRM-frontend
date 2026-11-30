@@ -92,6 +92,7 @@ export function getSettingsTabs(workspace) {
   if (hasTicket) {
     tabs.push({ id: 'ticket-statuses', label: 'Ticket Statuses' })
   }
+  tabs.push({ id: 'layouts', label: 'Layouts' })
   tabs.push({ id: 'scripts', label: 'Scripts' })
   tabs.push({ id: 'security', label: 'Account & Security' })
   return tabs

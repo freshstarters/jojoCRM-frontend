@@ -149,11 +149,22 @@ export function canUserConvertLead(permissions, workspace) {
   return { conversionEnabled: true, canConvert }
 }
 
-export function fetchDashboardSummary(slug, { force = false } = {}) {
+export function fetchDashboardSummary(
+  slug,
+  { period = 'all_time', pipelineId = 'all', force = false } = {},
+) {
+  const params = new URLSearchParams()
+  if (period && period !== 'all_time') params.set('period', period)
+  if (pipelineId && pipelineId !== 'all') params.set('pipeline_id', String(pipelineId))
+  const qs = params.toString()
+  const cacheKey =
+    (!period || period === 'all_time') && (!pipelineId || pipelineId === 'all')
+      ? 'dashboard'
+      : `dashboard:${period || 'all_time'}:${pipelineId || 'all'}`
   return fetchWorkspaceLookupCached(
     slug,
-    'dashboard',
-    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/dashboard/`),
+    cacheKey,
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/dashboard/${qs ? `?${qs}` : ''}`),
     { force },
   )
 }

@@ -148,6 +148,15 @@ export function invalidateWorkspaceClientCache(
     const cacheKey = `${normalizedSlug}:${domain}`
     workspaceLookupCache.delete(cacheKey)
     inflightWorkspaceLookups.delete(cacheKey)
+    if (domain === 'dashboard') {
+      const prefix = `${cacheKey}:`
+      for (const k of [...workspaceLookupCache.keys()]) {
+        if (k.startsWith(prefix)) workspaceLookupCache.delete(k)
+      }
+      for (const k of [...inflightWorkspaceLookups.keys()]) {
+        if (k.startsWith(prefix)) inflightWorkspaceLookups.delete(k)
+      }
+    }
     bumpDomainGeneration(normalizedSlug, domain)
   }
 
