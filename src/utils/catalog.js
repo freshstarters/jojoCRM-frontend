@@ -142,6 +142,25 @@ export function buildSidebarGroups(workspace) {
   const contactPluralLabel = workspace?.contact_plural_label || 'Contacts'
   const invoicingSubtabs = getInvoicingSubtabs(enabledKeys)
 
+  const customTables = Array.isArray(workspace?.custom_tables)
+    ? workspace.custom_tables
+    : []
+  const customTableSubtabs = customTables.map((tbl) => ({
+    id: tbl.object_key,
+    label: tbl.plural_name || tbl.name,
+  }))
+  const pinnedCustomTableItems = customTables
+    .filter((tbl) => tbl.show_in_sidebar)
+    .map((tbl) => ({
+      id: `custom-${tbl.object_key}`,
+      targetPaneId: 'custom-tables',
+      targetSubtab: tbl.object_key,
+      label: tbl.plural_name || tbl.name,
+      objectKeys: [tbl.object_key],
+      enabled: true,
+      subtabs: [],
+    }))
+
   const groups = [
     {
       title: 'Core Workspace',
@@ -324,7 +343,14 @@ export function buildSidebarGroups(workspace) {
           subtabs: [],
         },
         { id: 'automations', label: 'Automations', objectKeys: [], enabled: true, subtabs: [] },
-        { id: 'custom-tables', label: 'Custom Tables', objectKeys: [], enabled: true, subtabs: [] },
+        {
+          id: 'custom-tables',
+          label: 'Custom Tables',
+          objectKeys: [],
+          enabled: true,
+          subtabs: customTableSubtabs,
+        },
+        ...pinnedCustomTableItems,
         {
           id: 'settings',
           label: 'Settings',
