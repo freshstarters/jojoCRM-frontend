@@ -29,7 +29,6 @@ export function RecordFilesSection({
   const [deletingId, setDeletingId] = useState(null)
   const [dragActive, setDragActive] = useState(false)
   const [errorState, setErrorState] = useState({ recordId: null, message: '' })
-  const [noticeState, setNoticeState] = useState({ recordId: null, message: '' })
   const fileInputRef = useRef(null)
   const { showToast } = useToast()
 
@@ -43,7 +42,6 @@ export function RecordFilesSection({
         : []
 
   const error = errorState.recordId === recordId ? errorState.message : ''
-  const notice = noticeState.recordId === recordId ? noticeState.message : ''
 
   function setItems(next) {
     setItemsOverride({ recordId, filesProp: files, items: next })
@@ -53,9 +51,6 @@ export function RecordFilesSection({
     setErrorState({ recordId, message })
   }
 
-  function setNotice(message) {
-    setNoticeState({ recordId, message })
-  }
 
   if (!filesReadable) {
     return null
@@ -65,7 +60,6 @@ export function RecordFilesSection({
     const file = fileList?.[0]
     if (!file || uploading) return
     setError('')
-    setNotice('')
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setError('File exceeds the maximum allowed size of 100 MB.')
@@ -94,7 +88,7 @@ export function RecordFilesSection({
     }
     const next = Array.isArray(data.files) ? data.files : items
     setItems(next)
-    setNotice(`Uploaded ${file.name}.`)
+    showToast(`Uploaded ${file.name}.`, { tone: 'success' })
     onFilesChanged?.(next)
   }
 
@@ -118,7 +112,6 @@ export function RecordFilesSection({
     if (deletingId) return
     setDeletingId(fileItem.id)
     setError('')
-    setNotice('')
     const { response, data } = await deleteRecordFile(
       workspaceSlug,
       objectKey,
@@ -138,7 +131,7 @@ export function RecordFilesSection({
       ? data.files
       : items.filter((f) => f.id !== fileItem.id)
     setItems(next)
-    setNotice(`Removed ${fileItem.name}.`)
+    showToast(`Removed ${fileItem.name}.`, { tone: 'success' })
     onFilesChanged?.(next)
   }
 
@@ -207,7 +200,6 @@ export function RecordFilesSection({
       ) : null}
 
       <FeedbackNotice tone="danger" message={error} />
-      <FeedbackNotice tone="success" message={notice} />
 
       {items.length === 0 ? (
         <p className="text-xs text-sub">No files attached yet.</p>

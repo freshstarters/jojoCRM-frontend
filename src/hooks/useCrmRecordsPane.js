@@ -102,10 +102,12 @@ export function useCrmRecordsPane({
     [onPageUrlChange],
   )
 
-  useEffect(() => {
+  const [prevInitialPage, setPrevInitialPage] = useState(initialPage)
+  if (prevInitialPage !== initialPage) {
+    setPrevInitialPage(initialPage)
     const safeInitial = Math.max(1, Number(initialPage) || 1)
     setPageState((prev) => (prev === safeInitial ? prev : safeInitial))
-  }, [initialPage])
+  }
 
   const effectiveSearch = search.trim() ? debouncedSearch : ''
   const serializedFilters = JSON.stringify(filters)
@@ -373,7 +375,7 @@ export function useCrmRecordsPane({
         }
         onAuditRecorded?.()
         reload()
-        showToast('Record created', 'success')
+        showToast('Record created.', { tone: 'success' })
         return { ok: true, record: data.record, message: data.message }
       } catch {
         return {
@@ -382,7 +384,7 @@ export function useCrmRecordsPane({
         }
       }
     },
-    [workspaceSlug, objectKey, onAuditRecorded, reload, onSessionExpired],
+    [workspaceSlug, objectKey, onAuditRecorded, reload, onSessionExpired, showToast],
   )
 
   const saveInspectorRecord = useCallback(
@@ -413,7 +415,7 @@ export function useCrmRecordsPane({
           setRecordAuditRevision((prev) => prev + 1)
         }
         reload()
-        showToast('Record saved', 'success')
+        showToast(data?.message || 'Changes saved.', { tone: 'success' })
         return true
       } catch {
         setInspectorError('Unable to reach the server. Please try again.')
@@ -422,7 +424,7 @@ export function useCrmRecordsPane({
         setSavingInspector(false)
       }
     },
-    [workspaceSlug, objectKey, displayedActiveRecord, onAuditRecorded, reload, onSessionExpired],
+    [workspaceSlug, objectKey, displayedActiveRecord, onAuditRecorded, reload, onSessionExpired, showToast],
   )
 
   const currentPageRecordCount = listData?.results?.length ?? 0
@@ -458,7 +460,7 @@ export function useCrmRecordsPane({
       } else {
         reload()
       }
-      showToast('Record deleted', 'success')
+      showToast(data?.message || 'Record deleted.', { tone: 'success' })
       return { ok: true, message: data?.message }
     } catch {
       const msg = 'Unable to reach the server while deleting record.'
@@ -475,8 +477,10 @@ export function useCrmRecordsPane({
     page,
     onCloseInspect,
     onAuditRecorded,
+    setPage,
     reload,
     onSessionExpired,
+    showToast,
   ])
 
   const toggleSelected = useCallback((recordId) => {
@@ -538,7 +542,7 @@ export function useCrmRecordsPane({
           onAuditRecorded?.()
           reload()
           setSelectedIds([])
-          showToast(msg, skippedCount > 0 ? 'warn' : 'success')
+          showToast(msg, { tone: skippedCount > 0 ? 'warn' : 'success' })
           setBulkNotice(msg)
         } else {
           setBulkError(msg)

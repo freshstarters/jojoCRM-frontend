@@ -8,6 +8,7 @@ import {
 } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { useToast } from '../../hooks/useToast.js'
 
 export function RecordTagChips({ tags = [], max = 3 }) {
   if (!Array.isArray(tags) || tags.length === 0) return null
@@ -36,6 +37,7 @@ export function RecordTagsControl({
   onTagsChanged,
   onSessionExpired,
 }) {
+  const { showToast } = useToast()
   const [tagsOverride, setTagsOverride] = useState(null)
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [workspaceTags, setWorkspaceTags] = useState([])
@@ -127,6 +129,7 @@ export function RecordTagsControl({
     setQuery('')
     setPopoverOpen(false)
     onTagsChanged?.(next)
+    showToast(`Tag "${tag.name}" added.`, { tone: 'success' })
   }
 
   async function handleCreateAndApply(event) {
@@ -152,6 +155,7 @@ export function RecordTagsControl({
     setQuery('')
     setPopoverOpen(false)
     onTagsChanged?.(next)
+    showToast(`Tag "${trimmedQuery}" created and added.`, { tone: 'success' })
   }
 
   async function handleRemove(tagId) {
@@ -173,6 +177,7 @@ export function RecordTagsControl({
       : localTags.filter((t) => t.id !== tagId)
     setLocalTags(next)
     onTagsChanged?.(next)
+    showToast('Tag removed.', { tone: 'success' })
   }
 
   return (

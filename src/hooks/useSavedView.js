@@ -30,7 +30,9 @@ export function useSavedView({
   const [customColumnKeys, setCustomColumnKeys] = useState(null)
   const initializedRef = useRef(false)
   const onApplyRef = useRef(onApplyViewState)
-  onApplyRef.current = onApplyViewState
+  useEffect(() => {
+    onApplyRef.current = onApplyViewState
+  })
 
   const allowedColumnKeys = useMemo(() => {
     const keys = []
@@ -141,23 +143,44 @@ export function useSavedView({
     onSessionExpired,
   ])
 
-  useEffect(() => {
-    initializedRef.current = false
+  const scopeKey = `${workspaceSlug || ''}:${objectKey || ''}:${canRead}`
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey)
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey)
     setActiveViewId(initialViewId ? Number(initialViewId) : null)
     setCustomColumnKeys(null)
-    fetchViews()
+  }
+
+  useEffect(() => {
+    initializedRef.current = false
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchViews()
+      }
+    })
+    return () => {
+      cancelled = true
+    }
   }, [workspaceSlug, objectKey, canRead]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const nextId = initialViewId ? Number(initialViewId) : null
-    if (nextId === activeViewId) return
-    if (!nextId) {
-      applyViewObject(null, { notifyUrl: false })
-      return
-    }
-    const found = views.find((v) => Number(v.id) === nextId)
-    if (found) {
-      applyViewObject(found, { notifyUrl: false })
+    if (nextId === activeViewId) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      if (!nextId) {
+        applyViewObject(null, { notifyUrl: false })
+        return
+      }
+      const found = views.find((v) => Number(v.id) === nextId)
+      if (found) {
+        applyViewObject(found, { notifyUrl: false })
+      }
+    })
+    return () => {
+      cancelled = true
     }
   }, [initialViewId, views]) // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useToast } from '../../hooks/useToast.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
@@ -18,6 +19,7 @@ export function CsvImportModal({
   onImportComplete,
   onSessionExpired,
 }) {
+  const { showToast } = useToast()
   const [step, setStep] = useState('select') // 'select' | 'map' | 'result'
   const [selectedFile, setSelectedFile] = useState(null)
   const [previewData, setPreviewData] = useState(null)
@@ -130,8 +132,18 @@ export function CsvImportModal({
       }
       setResultData(data)
       setStep('result')
-      if (Number(data.created_count || 0) > 0) {
+      const createdCount = Number(data.created_count || 0)
+      const errorCount = Array.isArray(data.errors) ? data.errors.length : Number(data.error_count || 0)
+      if (createdCount > 0) {
         onImportComplete?.(data)
+        showToast(
+          errorCount > 0
+            ? `Imported ${createdCount} record(s) with ${errorCount} error(s).`
+            : `Imported ${createdCount} record(s).`,
+          { tone: errorCount > 0 ? 'warn' : 'success' },
+        )
+      } else if (errorCount > 0) {
+        showToast(`Import finished with ${errorCount} error(s).`, { tone: 'warn' })
       }
     } catch {
       setError('Network error while importing CSV rows.')

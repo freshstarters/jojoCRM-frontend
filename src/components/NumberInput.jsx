@@ -10,6 +10,7 @@
  *   step        number   (default: 1)
  *   placeholder string
  *   disabled    bool
+ *   required    bool
  *   compact     bool     — uses .is-compact variant (narrower controls)
  *   className   string   — extra classes on the outer .crm-number-wrap div
  */
@@ -22,6 +23,7 @@ export function NumberInput({
   step = 1,
   placeholder,
   disabled = false,
+  required = false,
   compact = false,
   className = '',
 }) {
@@ -60,6 +62,7 @@ export function NumberInput({
         value={value}
         placeholder={placeholder}
         disabled={disabled}
+        required={required}
         onChange={(e) => onChange?.(e.target.value)}
         className="crm-input w-full px-3 py-2 num-tabular"
       />
