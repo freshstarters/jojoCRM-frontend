@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-11-30
+
+### Breaking Changes
+- **Multi-pipeline helper signatures**: Updated `updateWorkspacePipeline`, `createPipelineStage`, `updatePipelineStage`, `reorderPipelineStages`, and `removePipelineStage` in `src/service/crmService.js` to require `pipelineId` matching the new multi-pipeline backend routes (`2e1fc4d`; `src/service/crmService.js`).
+
+### Added
+- **Ticket Statuses settings and dynamic Tickets pane (S4.1)**: Added `ticketService`, `SettingsTicketStatusesSection`, dynamic **Ticket Statuses** Settings tab, and `ticketStatuses` client cache invalidation (`7b40ac9`, `03cdeb0`, `fddc523`; `src/service/ticketService.js`, `src/components/SettingsTicketStatusesSection.jsx`, `src/screens/TicketsPane.jsx`, `src/screens/SettingsPane.jsx`, `src/utils/catalog.js`, `src/utils/clientCache.js`).
+- **Campaigns screen and member picker (S4.2)**: Added `campaignService`, `CampaignsPane`, `CampaignFormModal`, `CampaignInspectorDrawer`, `CampaignMemberPicker`, and navigation/search wiring (`c49174c`, `5b05830`, `c60aab0`; `src/service/campaignService.js`, `src/screens/CampaignsPane.jsx`, `src/components/campaigns/`, `src/screens/WorkspaceShell.jsx`, `src/utils/catalog.js`).
+- **Files, Workspace Tags, Policy Schedule fields, and Contract/Policy PDFs (S4.3)**: Added `fileAndTagService`, `RecordFilesSection`, `RecordTagsControl`, `TagFilterDropdown` (wired across all 13 CRM list panes), `PolicyScheduleFieldsSection`, and PDF download/save-to-files actions in `ContractInspectorDrawer` and `PolicyInspectorDrawer` (`cace503`, `63a7bd3`, `f537782`, `1d555ef`, `23a47d1`, `a56a51c`; `src/service/fileAndTagService.js`, `src/components/crm/RecordFilesSection.jsx`, `src/components/crm/RecordTagsControl.jsx`, `src/components/crm/TagFilterDropdown.jsx`, `src/components/policies/PolicyScheduleFieldsSection.jsx`, `src/components/contracts/ContractInspectorDrawer.jsx`, `src/components/policies/PolicyInspectorDrawer.jsx`).
+- **CSV Import and Export UI (S4.4)**: Added `csvService`, `CsvImportModal` (header mapping and preview summary), and export/import toolbar actions across CRM list panes (`ed2527f`, `2c2d059`, `11bdaae`; `src/service/csvService.js`, `src/components/crm/CsvImportModal.jsx`, `src/components/crm/CrmListPage.jsx`).
+- **Saved Views, Column Picker, Bulk Actions, and URL state sync (S4.5)**: Added `savedViewService`, `useSavedView`, `usePaneViewProps`, `SavedViewBar`, `ColumnPickerModal`, `BulkActionBar`, and `?view=`/`?page=`/`?inspect=` URL persistence in `buildWorkspacePath` (`4dff962`, `f0540df`, `1df1202`; `src/service/savedViewService.js`, `src/hooks/useSavedView.js`, `src/hooks/usePaneViewProps.js`, `src/components/crm/SavedViewBar.jsx`, `src/components/crm/ColumnPickerModal.jsx`, `src/components/crm/BulkActionBar.jsx`, `src/utils/catalog.js`).
+- **Activities Pane, Agenda Views, Dashboard Quick To-Do, and Renewals (S4.6)**: Added `ActivitiesPane`, `ActivityFormModal`, `ActivityInspectorDrawer`, `ScheduleAgendaView` (`List | Day | Week` subtabs synced to URL state on `AppointmentsPane` and `VisitsPane`), `src/utils/agendaRange.js`, inline dashboard quick To-Do in `DashboardVelocityBento`, and one-click **Renew** workflows in `ContractInspectorDrawer` and `PolicyInspectorDrawer` (`95659dd`, `ff238f1`, `ed61c1f`, `d7c2f5c`, `fe3c904`, `6858733`; `src/screens/ActivitiesPane.jsx`, `src/components/activities/`, `src/components/crm/ScheduleAgendaView.jsx`, `src/utils/agendaRange.js`, `src/screens/AppointmentsPane.jsx`, `src/screens/VisitsPane.jsx`, `src/components/dashboard/DashboardVelocityBento.jsx`).
+- **Multi-Pipeline Builder, Closed Deal Outcomes, and Pipeline Analytics (S4.7)**: Added multi-pipeline builder in `SettingsPipelinesSection`, pipeline switcher and closed win/loss outcome modals in `DealsPane`, and `DashboardPipelineAnalytics` conversion funnel/win-rate/loss-reason cards (`2e1fc4d`, `6ff9d9f`, `e148044`, `f64a160`; `src/components/SettingsPipelinesSection.jsx`, `src/screens/DealsPane.jsx`, `src/components/dashboard/DashboardPipelineAnalytics.jsx`, `src/screens/DashboardPane.jsx`).
+- **Reusable NumberInput and Toast Notification System**: Added `NumberInput`, `Toast`, and `useToast` wired across numeric inputs and workspace feedback flows (`36fe0aa`, `a56a51c`; `src/components/NumberInput.jsx`, `src/components/Toast.jsx`, `src/hooks/useToast.js`, `src/main.jsx`, `src/index.css`).
+
+### Fixed
+- **Saved view API prefix and agenda subtab registration**: Prefixed `savedViewService.js` endpoints with `/api/v1` and registered `AGENDA_SUBTABS` in `src/utils/catalog.js` (`d8f545c`; `src/service/savedViewService.js`, `src/utils/catalog.js`).
+- **Quick-create hygiene, accessibility, and hook cleanup**: Standardized quick-create request handling across all 14 CRM panes, improved `BulkActionBar` menu accessibility, and hardened modal memoization and saved-view/number-input controls (`fe2adb0`, `23a0336`, `27ed2c2`, `9d8b6b8`; `src/screens/*.jsx`, `src/components/crm/BulkActionBar.jsx`, `src/hooks/useCrmRecordsPane.js`).
+
+### Removed
+- **Unused UI template**: Removed `UI-template/jojocrm_editorial_ui.html` (`c530493`).
+
+### Documentation & Maintenance
+- **Normalized docs, UI templates, and cache unit tests**: Renamed story docs, synced `PRD.md`, `SCOPE.md`, `BACKLOG.md`, added `UI-template/gojo_institute_school_ui.html`, and expanded `clientCache.test.mjs` (`c530493`, `61e6a8a`, `66042f0`, `ef70805`, `685ebaf`, `8cb0b56`).
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
