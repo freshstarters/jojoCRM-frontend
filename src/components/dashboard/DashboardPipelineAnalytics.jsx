@@ -4,16 +4,30 @@ import { formatGhs } from '../../utils/formatters.js'
 import { Card } from '../Card.jsx'
 import { Select } from '../Select.jsx'
 
-export function DashboardPipelineAnalytics({ dealSummary }) {
+export function DashboardPipelineAnalytics({
+  dealSummary,
+  selectedPipelineId: controlledPipelineId,
+  onPipelineChange,
+}) {
   const funnels = useMemo(
     () => (Array.isArray(dealSummary?.pipeline_funnels) ? dealSummary.pipeline_funnels : []),
     [dealSummary],
   )
-  const [selectedPipelineId, setSelectedPipelineId] = useState('')
+  const [internalPipelineId, setInternalPipelineId] = useState('all')
+  const selectedPipelineId =
+    controlledPipelineId !== undefined ? String(controlledPipelineId || 'all') : internalPipelineId
+
+  function handlePipelineSelect(val) {
+    if (onPipelineChange) {
+      onPipelineChange(val)
+    } else {
+      setInternalPipelineId(val)
+    }
+  }
 
   const activeFunnel = useMemo(() => {
     if (!funnels.length) return null
-    if (selectedPipelineId) {
+    if (selectedPipelineId && selectedPipelineId !== 'all') {
       const found = funnels.find((f) => String(f.pipeline_id) === String(selectedPipelineId))
       if (found) return found
     }
@@ -21,11 +35,13 @@ export function DashboardPipelineAnalytics({ dealSummary }) {
   }, [funnels, selectedPipelineId])
 
   const pipelineOptions = useMemo(
-    () =>
-      funnels.map((f) => ({
+    () => [
+      { value: 'all', label: 'All pipelines' },
+      ...funnels.map((f) => ({
         value: String(f.pipeline_id),
         label: f.is_default ? `${f.pipeline_name} (Default)` : f.pipeline_name,
       })),
+    ],
     [funnels],
   )
 
@@ -52,9 +68,9 @@ export function DashboardPipelineAnalytics({ dealSummary }) {
             <div className="w-48">
               <Select
                 id="dashboard-funnel-pipeline-select"
-                ariaLabel="Select pipeline for conversion funnel"
-                value={activeFunnel ? String(activeFunnel.pipeline_id) : ''}
-                onChange={setSelectedPipelineId}
+                ariaLabel="Select pipeline for conversion funnel and analytics"
+                value={selectedPipelineId}
+                onChange={handlePipelineSelect}
                 options={pipelineOptions}
               />
             </div>
@@ -154,7 +170,9 @@ export function DashboardPipelineAnalytics({ dealSummary }) {
             Cycle Velocity &amp; Win / Loss Outcomes
           </h2>
           <p className="text-xs text-sub mt-0.5">
-            Workspace-wide deal closing performance
+            {selectedPipelineId !== 'all' && activeFunnel
+              ? `Scoped to ${activeFunnel.pipeline_name}`
+              : 'All pipelines combined'}
           </p>
         </div>
 

@@ -3,11 +3,23 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { RefreshButton } from '../components/RefreshButton.jsx'
-import { DashboardBottomBento } from '../components/dashboard/DashboardBottomBento.jsx'
-import { DashboardKpiRow } from '../components/dashboard/DashboardKpiRow.jsx'
-import { DashboardPipelineAnalytics } from '../components/dashboard/DashboardPipelineAnalytics.jsx'
-import { DashboardVelocityBento } from '../components/dashboard/DashboardVelocityBento.jsx'
+import { Subtabs } from '../components/Subtabs.jsx'
+import { DashboardLayoutEditorModal } from '../components/dashboard/DashboardLayoutEditorModal.jsx'
+import { DashboardWidgetCard } from '../components/dashboard/DashboardWidgetCard.jsx'
 import { createCrmRecord, fetchDashboardSummary, getObjectRights, updateCrmRecord } from '../service/crmService.js'
+import {
+  fetchDashboardLayout,
+  resetUserDashboardLayout,
+  saveUserDashboardLayout,
+  saveWorkspaceDashboardLayout,
+} from '../service/layoutService.js'
+
+const PERIOD_TABS = [
+  { id: 'this_month', label: 'This Month' },
+  { id: 'quarter', label: 'Quarter' },
+  { id: 'ytd', label: 'YTD' },
+  { id: 'all_time', label: 'All Time' },
+]
 
 function getTimeOfDayGreeting(timeZone = 'Africa/Accra') {
   try {
@@ -52,9 +64,17 @@ export function DashboardPane({
     : (user?.email?.split('@')[0] || 'there')
 
   const [dashboardData, setDashboardData] = useState(null)
+  const [layoutData, setLayoutData] = useState(null)
+  const [period, setPeriod] = useState('all_time')
+  const [selectedPipelineId, setSelectedPipelineId] = useState('all')
   const [loading, setLoading] = useState(Boolean(workspaceSlug))
   const [error, setError] = useState('')
   const [taskError, setTaskError] = useState('')
+  const [layoutError, setLayoutError] = useState('')
+  const [savingLayout, setSavingLayout] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [dragIndex, setDragIndex] = useState(null)
+  const [dragOverIndex, setDragOverIndex] = useState(null)
   const [togglingTaskIds, setTogglingTaskIds] = useState({})
   const [creatingTask, setCreatingTask] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
@@ -70,7 +90,11 @@ export function DashboardPane({
     if (!workspaceSlug) return undefined
     let cancelled = false
 
-    fetchDashboardSummary(workspaceSlug, { force: refreshTick > 0 })
+    fetchDashboardSummary(workspaceSlug, {
+      period,
+      pipelineId: selectedPipelineId,
+      force: refreshTick > 0,
+    })
       .then(({ response, data }) => {
         if (cancelled) return
         if (!response.ok) {
@@ -98,7 +122,149 @@ export function DashboardPane({
     return () => {
       cancelled = true
     }
+  }, [workspaceSlug, period, selectedPipelineId, refreshTick, permissionsRevision, onSessionExpired])
+
+  useEffect(() => {
+    if (!workspaceSlug) return undefined
+    let cancelled = false
+
+    fetchDashboardLayout(workspaceSlug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+          }
+          return
+        }
+        setLayoutData(data)
+        setLayoutError('')
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
   }, [workspaceSlug, refreshTick, permissionsRevision, onSessionExpired])
+
+  async function persistWidgetOrder(nextWidgets) {
+    if (!workspaceSlug || !Array.isArray(nextWidgets) || !nextWidgets.length) return
+    const previous = layoutData
+    setLayoutData((prev) =>
+      prev ? { ...prev, widgets: nextWidgets, is_customized: true } : prev,
+    )
+    setSavingLayout(true)
+    setLayoutError('')
+    try {
+      const { response, data } = await saveUserDashboardLayout(workspaceSlug, nextWidgets)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        setLayoutData(previous)
+        setLayoutError(data?.error || 'Could not save your dashboard widget order.')
+        return
+      }
+      setLayoutData(data)
+    } catch {
+      setLayoutData(previous)
+      setLayoutError('Network error while saving dashboard widget order.')
+    } finally {
+      setSavingLayout(false)
+    }
+  }
+
+  function handleMoveWidget(fromIndex, toIndex) {
+    const current = layoutData?.widgets || []
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= current.length ||
+      toIndex >= current.length
+    ) {
+      return
+    }
+    const next = [...current]
+    const [moved] = next.splice(fromIndex, 1)
+    next.splice(toIndex, 0, moved)
+    persistWidgetOrder(next)
+  }
+
+  function handleDragStart(event, index) {
+    setDragIndex(index)
+    if (event?.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', String(index))
+    }
+  }
+
+  function handleDragOver(event, index) {
+    event.preventDefault()
+    if (dragOverIndex !== index) {
+      setDragOverIndex(index)
+    }
+  }
+
+  function handleDrop(event, dropIndex) {
+    event.preventDefault()
+    const sourceIndex = dragIndex
+    setDragIndex(null)
+    setDragOverIndex(null)
+    if (sourceIndex !== null && sourceIndex !== dropIndex) {
+      handleMoveWidget(sourceIndex, dropIndex)
+    }
+  }
+
+  function handleDragEnd() {
+    setDragIndex(null)
+    setDragOverIndex(null)
+  }
+
+  async function handleResetUserLayout() {
+    if (!workspaceSlug || savingLayout) return
+    setSavingLayout(true)
+    setLayoutError('')
+    try {
+      const { response, data } = await resetUserDashboardLayout(workspaceSlug)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        setLayoutError(data?.error || 'Could not reset dashboard layout.')
+        return
+      }
+      setLayoutData(data)
+    } catch {
+      setLayoutError('Network error while resetting dashboard layout.')
+    } finally {
+      setSavingLayout(false)
+    }
+  }
+
+  async function handleSaveWorkspaceDefault(widgets) {
+    if (!workspaceSlug) return { ok: false, error: 'Workspace unavailable.' }
+    setSavingLayout(true)
+    try {
+      const { response, data } = await saveWorkspaceDashboardLayout(workspaceSlug, widgets)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return { ok: false, error: '' }
+        }
+        return { ok: false, error: data?.error || 'Could not save workspace default layout.' }
+      }
+      setLayoutData(data)
+      onAuditRecorded?.()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'Network error while saving workspace default layout.' }
+    } finally {
+      setSavingLayout(false)
+    }
+  }
 
   async function handleToggleTask(item) {
     if (!workspaceSlug || !item?.id || togglingTaskIds[item.id]) return
@@ -209,6 +375,36 @@ export function DashboardPane({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Subtabs
+            tabs={PERIOD_TABS}
+            activeTab={period}
+            onChange={(nextPeriod) => {
+              setPeriod(nextPeriod)
+              setLoading(true)
+            }}
+            ariaLabel="Dashboard time period"
+          />
+          {layoutData?.is_customized ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={savingLayout}
+              onClick={handleResetUserLayout}
+              className="px-3 py-1.5 text-xs"
+            >
+              Reset Layout
+            </Button>
+          ) : null}
+          {layoutData?.can_edit_workspace_default ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setEditorOpen(true)}
+              className="px-3 py-1.5 text-xs"
+            >
+              Edit Default Layout
+            </Button>
+          ) : null}
           <RefreshButton
             onClick={loadSummary}
             loading={loading}
@@ -243,6 +439,9 @@ export function DashboardPane({
       {taskError ? (
         <FeedbackNotice tone="danger" message={taskError} onDismiss={() => setTaskError('')} />
       ) : null}
+      {layoutError ? (
+        <FeedbackNotice tone="danger" message={layoutError} onDismiss={() => setLayoutError('')} />
+      ) : null}
 
       {loading && !dashboardData ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -259,42 +458,36 @@ export function DashboardPane({
         </Card>
       ) : (
         <>
-          {/* Row 1: 4 Mini-Chart KPI Cards */}
-          <DashboardKpiRow
-            dashboardData={dashboardData}
-            contactPlural={contactPlural}
-            onSelectPane={onSelectPane}
-          />
-
-          {/* Pipeline Funnel, Cycle Velocity & Win/Loss Breakdown */}
-          {dashboardData?.deal_summary ? (
-            <DashboardPipelineAnalytics dealSummary={dashboardData.deal_summary} />
-          ) : null}
-
-          {/* Row 2: Hero Velocity Bento, Action Items Checklist & Activity Mix */}
-          <DashboardVelocityBento
-            dashboardData={dashboardData}
-            workspaceSlug={workspaceSlug}
-            contactLabel={contactLabel}
-            userTimezone={userTimezone}
-            togglingTaskIds={togglingTaskIds}
-            creatingTask={creatingTask}
-            onToggleTask={handleToggleTask}
-            onCreateTask={handleQuickCreateTask}
-            onSelectPane={onSelectPane}
-            onOpenRecord={onOpenRecord}
-            onSessionExpired={onSessionExpired}
-          />
-
-          {/* Row 3: Active Deals / Visits-Appointments + Ghana 16-Region Map + Tickets */}
-          <DashboardBottomBento
-            dashboardData={dashboardData}
-            contactLabel={contactLabel}
-            userTimezone={userTimezone}
-            onSelectPane={onSelectPane}
-            onOpenRecord={onOpenRecord}
-            onOpenAuditLog={onOpenAuditLog}
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {(layoutData?.widgets || []).map((widget, index, arr) => (
+              <DashboardWidgetCard
+                key={widget.id}
+                widget={widget}
+                index={index}
+                totalCount={arr.length}
+                dashboardData={dashboardData}
+                contactLabel={contactLabel}
+                contactPlural={contactPlural}
+                userTimezone={userTimezone}
+                selectedPipelineId={selectedPipelineId}
+                onPipelineChange={(nextPid) => {
+                  setSelectedPipelineId(nextPid)
+                  setLoading(true)
+                }}
+                togglingTaskIds={togglingTaskIds}
+                onToggleTask={handleToggleTask}
+                onSelectPane={onSelectPane}
+                onOpenRecord={onOpenRecord}
+                isDragging={dragIndex === index}
+                isDragOver={dragOverIndex === index && dragIndex !== index}
+                onDragStart={handleDragStart}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                onDragEnd={handleDragEnd}
+                onMoveWidget={handleMoveWidget}
+              />
+            ))}
+          </div>
 
           {/* Active Tables Directory */}
           {accessibleTables.length > 0 ? (
@@ -316,6 +509,17 @@ export function DashboardPane({
           ) : null}
         </>
       )}
+
+      {editorOpen && layoutData ? (
+        <DashboardLayoutEditorModal
+          open={editorOpen}
+          onClose={() => setEditorOpen(false)}
+          initialWidgets={layoutData.workspace_default_widgets || layoutData.widgets || []}
+          widgetCatalog={layoutData.widget_catalog || []}
+          saving={savingLayout}
+          onSaveWorkspaceDefault={handleSaveWorkspaceDefault}
+        />
+      ) : null}
     </section>
   )
 }
