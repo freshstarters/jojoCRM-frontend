@@ -9,6 +9,7 @@ import { SettingsPacksSection } from '../components/SettingsPacksSection.jsx'
 import { SettingsPeopleSection } from '../components/SettingsPeopleSection.jsx'
 import { SettingsPipelinesSection } from '../components/SettingsPipelinesSection.jsx'
 import { SettingsRolesSection } from '../components/SettingsRolesSection.jsx'
+import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx'
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
@@ -935,6 +936,15 @@ export function SettingsPane({
 
       {activeTab === 'ticket-statuses' && (
         <SettingsTicketStatusesSection
+          workspace={workspace}
+          permissions={permissions}
+          onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'scripts' && (
+        <SettingsScriptsSection
           workspace={workspace}
           permissions={permissions}
           onAuditRecorded={onAuditRecorded}
