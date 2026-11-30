@@ -101,6 +101,12 @@ export const DEALS_SUBTABS = [
   { id: 'list', label: 'Table' },
 ]
 
+export const AGENDA_SUBTABS = [
+  { id: 'list', label: 'List' },
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+]
+
 const INVOICING_OBJECT_KEYS = ['invoice', 'payment', 'inventory', 'customer_subscription']
 
 function getInvoicingLabel(enabledKeys) {
@@ -228,14 +234,14 @@ export function buildSidebarGroups(workspace) {
           label: 'Appointments',
           objectKeys: ['appointment'],
           enabled: enabledKeys.has('appointment'),
-          subtabs: [],
+          subtabs: AGENDA_SUBTABS,
         },
         {
           id: 'visits',
           label: 'Visits',
           objectKeys: ['visit'],
           enabled: enabledKeys.has('visit'),
-          subtabs: [],
+          subtabs: AGENDA_SUBTABS,
         },
         {
           id: 'bookings',
