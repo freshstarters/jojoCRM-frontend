@@ -9,6 +9,7 @@ import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { RecordSharingControl } from '../crm/RecordSharingControl.jsx'
 import { InvoiceLineItemsEditor } from './InvoiceLineItemsEditor.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10)
@@ -334,15 +335,13 @@ export function InvoiceFormModal({
               label="Total (GHS)"
               readOnly={isFieldReadOnly(fieldRights, 'total_amount')}
             />
-            <input
+            <NumberInput
               id="new-inv-total"
-              type="number"
               min="0"
               step="0.01"
               value={form.total_amount}
-              onChange={(e) => setForm((f) => ({ ...f, total_amount: e.target.value }))}
+              onChange={(v) => setForm((f) => ({ ...f, total_amount: v }))}
               disabled={submitting || isFieldReadOnly(fieldRights, 'total_amount')}
-              className="crm-input w-full px-3 py-2 num-tabular"
             />
           </div>
         ) : null}

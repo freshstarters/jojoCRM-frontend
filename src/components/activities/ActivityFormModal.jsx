@@ -53,22 +53,24 @@ export function ActivityFormModal({
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug
+  const enabledObjectKeys = workspace?.enabled_object_keys
+  const contactLabel = workspace?.contact_label || 'Contact'
+
   const enabledSet = useMemo(() => {
-    const keys = Array.isArray(workspace?.enabled_object_keys)
-      ? workspace.enabled_object_keys
+    const keys = Array.isArray(enabledObjectKeys)
+      ? enabledObjectKeys
       : ['account', 'contact']
     return new Set(keys)
-  }, [workspace?.enabled_object_keys])
+  }, [enabledObjectKeys])
 
   const targetTypeOptions = useMemo(() => {
-    const contactLabel = workspace?.contact_label || 'Contact'
     return TARGET_TYPE_KEYS.filter(
       (key) => enabledSet.has(key) && getObjectRights(permissions, key).canRead,
     ).map((key) => ({
       value: key,
       label: key === 'contact' ? contactLabel : OBJECT_LABELS[key]?.label || key,
     }))
-  }, [enabledSet, permissions, workspace?.contact_label])
+  }, [enabledSet, permissions, contactLabel])
 
   const assigneeOptions = useMemo(
     () => buildAssigneeSelectOptions(assignees, 'Unassigned'),

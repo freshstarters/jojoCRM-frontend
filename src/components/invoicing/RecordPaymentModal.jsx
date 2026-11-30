@@ -6,6 +6,7 @@ import { DatePicker } from '../DateTimePicker.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 const DEFAULT_METHODS = [
   { value: 'Bank Transfer', label: 'Bank Transfer' },
@@ -163,16 +164,14 @@ export function RecordPaymentModal({
           <label htmlFor="paymentAmountInput" className="block font-medium text-body mb-1">
             Payment Amount (GHS)
           </label>
-          <input
+          <NumberInput
             id="paymentAmountInput"
-            type="number"
             step="0.01"
             min="0.01"
             required
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(v) => setAmount(v)}
             disabled={submitting}
-            className="crm-input w-full px-3 py-2 text-xs num-tabular"
           />
         </div>
 

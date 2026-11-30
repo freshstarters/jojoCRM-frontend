@@ -12,6 +12,7 @@ import { RefreshButton } from '../RefreshButton.jsx'
 import { Select } from '../Select.jsx'
 import { StockAdjustModal } from './StockAdjustModal.jsx'
 import { WarehouseManageModal } from './WarehouseManageModal.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 function statusBadgeClass(statusLabel) {
   if (statusLabel === 'In Stock') return 'badge badge-success'
@@ -634,15 +635,13 @@ export function WarehousesInventorySection({
                           Available: {sourceAvailableQty.toFixed(2).replace(/\.00$/, '')}
                         </span>
                       </div>
-                      <input
+                      <NumberInput
                         id="transfer-qty-input"
-                        type="number"
                         min="0.01"
                         step="0.01"
                         value={transferQty}
-                        onChange={(e) => setTransferQty(e.target.value)}
+                        onChange={(v) => setTransferQty(v)}
                         disabled={transferBusy}
-                        className="crm-input w-full px-3 py-2 text-xs num-tabular"
                       />
                     </div>
 

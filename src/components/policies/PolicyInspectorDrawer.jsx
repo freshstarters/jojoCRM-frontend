@@ -18,6 +18,7 @@ import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { PolicyScheduleFieldsSection } from './PolicyScheduleFieldsSection.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 export function PolicyInspectorDrawer({
   open,
@@ -418,9 +419,8 @@ export function PolicyInspectorDrawer({
               label="Premium (GHS)"
               readOnly={isFieldReadOnly(fr, 'premium')}
             />
-            <input
+            <NumberInput
               id="pol-insp-premium"
-              type="number"
               step="0.01"
               min="0"
               value={formValues.premium}
@@ -429,8 +429,7 @@ export function PolicyInspectorDrawer({
                 pane.savingInspector ||
                 isFieldReadOnly(fr, 'premium')
               }
-              onChange={(e) => setDraft({ ...formValues, premium: e.target.value })}
-              className="crm-input w-full px-3 py-2 num-tabular"
+              onChange={(v) => setDraft({ ...formValues, premium: v })}
             />
           </div>
         ) : null}

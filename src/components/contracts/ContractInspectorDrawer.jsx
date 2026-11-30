@@ -20,6 +20,7 @@ import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { InvoiceLineItemsEditor } from '../invoicing/InvoiceLineItemsEditor.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 export function ContractInspectorDrawer({
   open,
@@ -376,9 +377,8 @@ export function ContractInspectorDrawer({
               label="Typed value (GHS)"
               readOnly={isFieldReadOnly(fr, 'value')}
             />
-            <input
+            <NumberInput
               id="ctr-insp-value"
-              type="number"
               min="0"
               step="0.01"
               value={formValues.value}
@@ -387,11 +387,10 @@ export function ContractInspectorDrawer({
                 pane.savingInspector ||
                 isFieldReadOnly(fr, 'value')
               }
-              onChange={(e) => {
+              onChange={(v) => {
                 setSyncHint('')
-                setDraft({ ...formValues, value: e.target.value })
+                setDraft({ ...formValues, value: v })
               }}
-              className="crm-input w-full px-3 py-2 num-tabular"
             />
           </div>
         ) : null}

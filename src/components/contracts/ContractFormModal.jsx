@@ -19,6 +19,7 @@ import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { RecordSharingControl } from '../crm/RecordSharingControl.jsx'
 import { InvoiceLineItemsEditor } from '../invoicing/InvoiceLineItemsEditor.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10)
@@ -448,15 +449,13 @@ export function ContractFormModal({
                 label="Typed value (GHS)"
                 readOnly={isFieldReadOnly(fieldRights, 'value')}
               />
-              <input
+              <NumberInput
                 id="new-ctr-value"
-                type="number"
                 min="0"
                 step="0.01"
                 value={form.value}
-                onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
+                onChange={(v) => setForm((f) => ({ ...f, value: v }))}
                 disabled={submitting || isFieldReadOnly(fieldRights, 'value')}
-                className="crm-input w-full px-3 py-2 num-tabular"
               />
             </div>
           ) : null}

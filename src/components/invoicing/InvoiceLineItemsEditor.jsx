@@ -9,6 +9,7 @@ import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Select } from '../Select.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 const PARENT_ID_KEYS = {
   deal: 'deal_id',
@@ -376,15 +377,13 @@ export function InvoiceLineItemsEditor({
                     ) : null}
                     <td className="py-2 px-2.5 text-right align-top num-tabular">
                       {isEditing ? (
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0.01"
                           step="0.01"
                           value={editDraft.quantity}
-                          onChange={(e) =>
-                            setEditDraft((d) => ({ ...d, quantity: e.target.value }))
+                          onChange={(v) =>
+                            setEditDraft((d) => ({ ...d, quantity: v }))
                           }
-                          className="crm-input w-16 px-2 py-1 text-right num-tabular"
                         />
                       ) : (
                         Number(item.quantity).toFixed(2).replace(/\.00$/, '')
@@ -392,15 +391,13 @@ export function InvoiceLineItemsEditor({
                     </td>
                     <td className="py-2 px-2.5 text-right align-top num-tabular">
                       {isEditing ? (
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0"
                           step="0.01"
                           value={editDraft.unit_price}
-                          onChange={(e) =>
-                            setEditDraft((d) => ({ ...d, unit_price: e.target.value }))
+                          onChange={(v) =>
+                            setEditDraft((d) => ({ ...d, unit_price: v }))
                           }
-                          className="crm-input w-24 px-2 py-1 text-right num-tabular"
                         />
                       ) : (
                         formatGhs(item.unit_price)
@@ -546,27 +543,23 @@ export function InvoiceLineItemsEditor({
 
             <div className="sm:col-span-2 space-y-1">
               <label className="block text-[11px] font-medium text-sub">Qty</label>
-              <input
-                type="number"
+              <NumberInput
                 min="0.01"
                 step="0.01"
                 value={addingQty}
-                onChange={(e) => setAddingQty(e.target.value)}
+                onChange={(v) => setAddingQty(v)}
                 disabled={savingLine}
-                className="crm-input w-full px-2.5 py-1.5 text-xs num-tabular"
               />
             </div>
 
             <div className="sm:col-span-3 space-y-1">
               <label className="block text-[11px] font-medium text-sub">Unit Price (GHS)</label>
-              <input
-                type="number"
+              <NumberInput
                 min="0"
                 step="0.01"
                 value={addingPrice}
-                onChange={(e) => setAddingPrice(e.target.value)}
+                onChange={(v) => setAddingPrice(v)}
                 disabled={savingLine}
-                className="crm-input w-full px-2.5 py-1.5 text-xs num-tabular"
               />
             </div>
 

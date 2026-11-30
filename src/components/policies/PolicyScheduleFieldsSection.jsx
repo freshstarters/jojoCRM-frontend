@@ -4,6 +4,7 @@ import { DatePicker } from '../DateTimePicker.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Select } from '../Select.jsx'
 import { FieldLabel } from '../crm/FieldLabel.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 export function PolicyScheduleFieldsSection({
   idPrefix,
@@ -120,16 +121,14 @@ export function PolicyScheduleFieldsSection({
               label="Coverage amount (GHS)"
               readOnly={isFieldReadOnly(fieldRights, 'coverage_amount')}
             />
-            <input
+            <NumberInput
               id={`${idPrefix}-coverage-amount`}
-              type="number"
               step="0.01"
               min="0"
               value={values.coverage_amount ?? ''}
               placeholder="0.00"
               disabled={disabled || isFieldReadOnly(fieldRights, 'coverage_amount')}
-              onChange={(e) => onChange({ coverage_amount: e.target.value })}
-              className="crm-input w-full px-3 py-1.5 num-tabular"
+              onChange={(v) => onChange({ coverage_amount: v })}
             />
           </div>
         ) : null}

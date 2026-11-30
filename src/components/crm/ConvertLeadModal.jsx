@@ -13,6 +13,7 @@ import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
 import { FieldLabel } from './FieldLabel.jsx'
 import { RecordRelationPicker } from './RecordRelationPicker.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 const FALLBACK_STAGE_OPTIONS = [
   { value: 'New', label: 'New' },
@@ -986,15 +987,13 @@ function ConvertLeadModalContent({
                         label="Estimated Deal Value (GHS)"
                         readOnly={roDealAmount}
                       />
-                      <input
+                      <NumberInput
                         id="convert-deal-amount"
-                        type="number"
                         min="0"
                         step="0.01"
                         value={dealAmount}
                         disabled={submitting || roDealAmount}
-                        onChange={(e) => setDealAmount(e.target.value)}
-                        className="crm-input w-full px-3 py-2 num-tabular"
+                        onChange={(v) => setDealAmount(v)}
                       />
                     </div>
                   ) : null}
@@ -1043,16 +1042,14 @@ function ConvertLeadModalContent({
                         label="Win Probability (%)"
                         readOnly={roDealProb}
                       />
-                      <input
+                      <NumberInput
                         id="convert-deal-prob"
-                        type="number"
                         min="0"
                         max="100"
                         value={winProbability}
                         disabled={submitting || roDealProb}
-                        onChange={(e) => setWinProbability(e.target.value)}
+                        onChange={(v) => setWinProbability(v)}
                         placeholder="0 - 100"
-                        className="crm-input w-full px-3 py-2 num-tabular"
                       />
                     </div>
                   ) : null}

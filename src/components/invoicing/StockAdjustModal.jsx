@@ -4,6 +4,7 @@ import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 export function StockAdjustModal({
   open,
@@ -161,32 +162,28 @@ export function StockAdjustModal({
             <label htmlFor="stk-qty" className="block text-[11px] font-medium text-sub">
               Quantity on hand *
             </label>
-            <input
+            <NumberInput
               id="stk-qty"
-              type="number"
               min="0"
               step="0.01"
               required
               value={qty}
-              onChange={(e) => setQty(e.target.value)}
+              onChange={(v) => setQty(v)}
               disabled={saving}
-              className="crm-input w-full px-3 py-2 num-tabular"
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="stk-reorder" className="block text-[11px] font-medium text-sub">
               Reorder level *
             </label>
-            <input
+            <NumberInput
               id="stk-reorder"
-              type="number"
               min="0"
               step="0.01"
               required
               value={reorder}
-              onChange={(e) => setReorder(e.target.value)}
+              onChange={(v) => setReorder(v)}
               disabled={saving}
-              className="crm-input w-full px-3 py-2 num-tabular"
             />
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Select } from '../Select.jsx'
 import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { RecordSharingControl } from '../crm/RecordSharingControl.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 export function CustomerSubscriptionFields({
   idPrefix,
@@ -122,15 +123,13 @@ export function CustomerSubscriptionFields({
           {!hideQuantity ? (
             <div className="space-y-1">
               <FieldLabel htmlFor={`${idPrefix}-quantity`} label="Quantity" readOnly={roQuantity} />
-              <input
+              <NumberInput
                 id={`${idPrefix}-quantity`}
-                type="number"
                 min="0.01"
                 step="0.01"
                 value={form.quantity}
                 disabled={disabled || roQuantity}
-                onChange={(e) => handleQuantityChange(e.target.value)}
-                className="crm-input w-full px-3 py-2 num-tabular"
+                onChange={(v) => handleQuantityChange(v)}
               />
             </div>
           ) : null}
@@ -141,15 +140,13 @@ export function CustomerSubscriptionFields({
                 label="Amount per interval (GHS)"
                 readOnly={roAmount}
               />
-              <input
+              <NumberInput
                 id={`${idPrefix}-amount`}
-                type="number"
                 min="0.01"
                 step="0.01"
                 value={form.amount}
                 disabled={disabled || roAmount}
-                onChange={(e) => onChange({ ...form, amount: e.target.value })}
-                className="crm-input w-full px-3 py-2 num-tabular"
+                onChange={(v) => onChange({ ...form, amount: v })}
               />
             </div>
           ) : null}

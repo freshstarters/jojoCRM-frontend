@@ -15,6 +15,7 @@ import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { RecordSharingControl } from '../crm/RecordSharingControl.jsx'
 import { PolicyScheduleFieldsSection } from './PolicyScheduleFieldsSection.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 
 function addDaysIso(isoDate, days) {
   const base = new Date(`${isoDate}T00:00:00Z`)
@@ -449,17 +450,15 @@ export function PolicyFormModal({
                 label="Premium (GHS)"
                 readOnly={isFieldReadOnly(fieldRights, 'premium')}
               />
-              <input
+              <NumberInput
                 id="new-policy-premium"
-                type="number"
                 step="0.01"
                 min="0"
                 required={!isFieldReadOnly(fieldRights, 'premium')}
                 value={form.premium}
-                onChange={(e) => setForm((f) => ({ ...f, premium: e.target.value }))}
+                onChange={(v) => setForm((f) => ({ ...f, premium: v }))}
                 placeholder="0.00"
                 disabled={submitting || isFieldReadOnly(fieldRights, 'premium')}
-                className="crm-input w-full px-3 py-2 num-tabular"
               />
             </div>
           ) : null}

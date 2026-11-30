@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useToast } from '../hooks/useToast.js'
 import { canUserManageSalesSettings } from '../service/crmService.js'
 import {
   createTicketStatus,
@@ -41,13 +42,13 @@ export function SettingsTicketStatusesSection({
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug
+  const { showToast } = useToast()
   const [statusData, setStatusData] = useState(null)
   const [loading, setLoading] = useState(Boolean(workspaceSlug))
   const [loadError, setLoadError] = useState('')
   const [refreshTick, setRefreshTick] = useState(0)
 
   const [actionError, setActionError] = useState('')
-  const [actionSuccess, setActionSuccess] = useState('')
 
   const [draftOrderIds, setDraftOrderIds] = useState(null)
   const [draggedStatusId, setDraggedStatusId] = useState(null)
@@ -149,7 +150,6 @@ export function SettingsTicketStatusesSection({
   function handleRefresh() {
     setLoadError('')
     setActionError('')
-    setActionSuccess('')
     setDraftOrderIds(null)
     setRefreshTick((prev) => prev + 1)
   }
@@ -163,7 +163,6 @@ export function SettingsTicketStatusesSection({
     ids.splice(targetIndex, 0, moved)
     setDraftOrderIds(ids)
     setActionError('')
-    setActionSuccess('')
   }
 
   function handleDrop(targetId) {
@@ -188,7 +187,6 @@ export function SettingsTicketStatusesSection({
     if (!workspaceSlug || !isOrderDirty) return
     setSavingOrder(true)
     setActionError('')
-    setActionSuccess('')
     try {
       const { response, data } = await reorderTicketStatuses(workspaceSlug, draftOrderIds)
       if (!response.ok) {
@@ -201,7 +199,7 @@ export function SettingsTicketStatusesSection({
       }
       setStatusData(data)
       setDraftOrderIds(null)
-      setActionSuccess(data?.message || 'Ticket status order updated.')
+      showToast(data?.message || 'Ticket status order updated.', { tone: 'success' })
       onAuditRecorded?.()
     } catch {
       setActionError('Network error while saving status order.')
@@ -215,7 +213,6 @@ export function SettingsTicketStatusesSection({
     if (!workspaceSlug || !newName.trim()) return
     setAdding(true)
     setActionError('')
-    setActionSuccess('')
     try {
       const { response, data } = await createTicketStatus(workspaceSlug, {
         name: newName.trim(),
@@ -235,7 +232,7 @@ export function SettingsTicketStatusesSection({
       setNewName('')
       setNewTone('info')
       setNewState('open')
-      setActionSuccess(data?.message || 'Ticket status added.')
+      showToast(data?.message || 'Ticket status added.', { tone: 'success' })
       onAuditRecorded?.()
     } catch {
       setActionError('Network error while adding ticket status.')
@@ -248,7 +245,6 @@ export function SettingsTicketStatusesSection({
     if (!workspaceSlug || !editName.trim()) return
     setSavingEdit(true)
     setActionError('')
-    setActionSuccess('')
     try {
       const { response, data } = await updateTicketStatus(workspaceSlug, statusId, {
         name: editName.trim(),
@@ -265,7 +261,7 @@ export function SettingsTicketStatusesSection({
       }
       setStatusData(data)
       setEditingId(null)
-      setActionSuccess(data?.message || 'Ticket status updated.')
+      showToast(data?.message || 'Ticket status updated.', { tone: 'success' })
       onAuditRecorded?.()
     } catch {
       setActionError('Network error while updating ticket status.')
@@ -279,14 +275,12 @@ export function SettingsTicketStatusesSection({
     setRemoveTarget(item)
     setReplacementId(others[0] ? String(others[0].id) : '')
     setActionError('')
-    setActionSuccess('')
   }
 
   async function handleConfirmRemove() {
     if (!workspaceSlug || !removeTarget) return
     setRemoving(true)
     setActionError('')
-    setActionSuccess('')
     try {
       const { response, data } = await removeTicketStatus(
         workspaceSlug,
@@ -305,7 +299,7 @@ export function SettingsTicketStatusesSection({
       setDraftOrderIds(null)
       setRemoveTarget(null)
       setReplacementId('')
-      setActionSuccess(data?.message || 'Ticket status removed.')
+      showToast(data?.message || 'Ticket status removed.', { tone: 'success' })
       onAuditRecorded?.()
     } catch {
       setActionError('Network error while removing ticket status.')
@@ -349,7 +343,6 @@ export function SettingsTicketStatusesSection({
         ) : null}
 
         <FeedbackNotice tone="danger" message={loadError || actionError} />
-        <FeedbackNotice tone="success" message={actionSuccess} />
 
         {loading && !statusData ? (
           <p className="text-xs text-sub py-4">Loading ticket statuses...</p>
