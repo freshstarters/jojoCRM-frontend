@@ -1,11 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  fetchRecordLayout,
+  resetRecordLayout,
+  saveRecordLayout,
+} from '../../service/layoutService.js'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { ActivityTimeline } from './ActivityTimeline.jsx'
+import { OrderedRecordSections } from './OrderedRecordSections.jsx'
 import { RecordAuditHistory } from './RecordAuditHistory.jsx'
 import { RecordFilesSection } from './RecordFilesSection.jsx'
+import { RecordLayoutEditorModal } from './RecordLayoutEditorModal.jsx'
 import { RecordLinksSection } from './RecordLinksSection.jsx'
 import { RecordSharingControl, SharingBadge } from './RecordSharingControl.jsx'
 import { RecordTagsControl } from './RecordTagsControl.jsx'
@@ -42,9 +49,73 @@ export function RecordInspectorDrawer({
   badgeClassName = 'badge badge-neutral',
   headerActions = null,
   subtitle = '',
+  renderField = null,
   children,
 }) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [layoutData, setLayoutData] = useState(null)
+  const [layoutModalOpen, setLayoutModalOpen] = useState(false)
+  const [savingLayout, setSavingLayout] = useState(false)
+
+  useEffect(() => {
+    if (!open || !workspaceSlug || !objectKey) return undefined
+    let cancelled = false
+    fetchRecordLayout(workspaceSlug, objectKey)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (response.ok && data) {
+          setLayoutData(data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [open, workspaceSlug, objectKey])
+
+  async function handleSaveLayout(sections) {
+    if (!workspaceSlug || !objectKey) return { ok: false, error: 'Workspace unavailable.' }
+    setSavingLayout(true)
+    try {
+      const { response, data } = await saveRecordLayout(workspaceSlug, objectKey, sections)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return { ok: false, error: '' }
+        }
+        return { ok: false, error: data?.error || 'Could not save record layout.' }
+      }
+      setLayoutData(data)
+      onActivityChanged?.()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'Network error while saving record layout.' }
+    } finally {
+      setSavingLayout(false)
+    }
+  }
+
+  async function handleResetLayout() {
+    if (!workspaceSlug || !objectKey) return { ok: false, error: 'Workspace unavailable.' }
+    setSavingLayout(true)
+    try {
+      const { response, data } = await resetRecordLayout(workspaceSlug, objectKey)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return { ok: false, error: '' }
+        }
+        return { ok: false, error: data?.error || 'Could not reset record layout.' }
+      }
+      setLayoutData(data)
+      onActivityChanged?.()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'Network error while resetting record layout.' }
+    } finally {
+      setSavingLayout(false)
+    }
+  }
 
   async function handleConfirmDelete() {
     const res = await onDelete?.()
@@ -114,8 +185,20 @@ export function RecordInspectorDrawer({
                   <SharingBadge record={record} />
                   {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
                 </div>
-                {headerActions ? (
-                  <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
+                {(headerActions || layoutData?.can_edit) ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {headerActions}
+                    {layoutData?.can_edit ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setLayoutModalOpen(true)}
+                        className="px-2.5 py-1 text-[11px]"
+                      >
+                        Edit Layout
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
 
@@ -145,7 +228,16 @@ export function RecordInspectorDrawer({
             <p className="text-xs text-sub py-4">Loading record details...</p>
           ) : record ? (
             <>
-              <div className="space-y-3 text-xs">{children}</div>
+              <div className="space-y-3 text-xs">
+                {renderField && layoutData?.sections?.length ? (
+                  <OrderedRecordSections
+                    sections={layoutData.sections}
+                    renderField={renderField}
+                  />
+                ) : (
+                  children
+                )}
+              </div>
 
               {onSharingChange ? (
                 <RecordSharingControl
@@ -247,6 +339,19 @@ export function RecordInspectorDrawer({
           Delete <span className="font-semibold text-main">{record?.display_label}</span>? Attached activities will be removed, and this action is recorded in the audit log.
         </p>
       </Modal>
+
+      {layoutModalOpen && layoutData ? (
+        <RecordLayoutEditorModal
+          open={layoutModalOpen}
+          onClose={() => setLayoutModalOpen(false)}
+          objectLabel={objectLabel}
+          initialSections={layoutData.sections || []}
+          isCustomized={Boolean(layoutData.is_customized)}
+          saving={savingLayout}
+          onSave={handleSaveLayout}
+          onReset={handleResetLayout}
+        />
+      ) : null}
     </>
   )
 }

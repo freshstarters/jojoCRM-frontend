@@ -576,6 +576,84 @@ export function AccountsPane({
         onOpenLinkedRecord={onOpenLinkedRecord}
         onSessionExpired={onSessionExpired}
         badgeText={!hideCity ? active?.city || '' : ''}
+        renderField={(fieldKey) => {
+          if (fieldKey === 'name' && !hideName) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="acc-insp-name" label="Company name" readOnly={isFieldReadOnly(fr, 'name')} />
+                <input
+                  id="acc-insp-name"
+                  type="text"
+                  value={formValues.name}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'name')}
+                  onChange={(e) => setDraft({ ...formValues, name: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'city' && !hideCity) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="acc-insp-city" label="City" readOnly={isFieldReadOnly(fr, 'city')} />
+                <input
+                  id="acc-insp-city"
+                  type="text"
+                  value={formValues.city}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'city')}
+                  onChange={(e) => setDraft({ ...formValues, city: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'phone' && !hidePhone) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="acc-insp-phone" label="Phone" readOnly={isFieldReadOnly(fr, 'phone')} />
+                <input
+                  id="acc-insp-phone"
+                  type="text"
+                  value={formValues.phone}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'phone')}
+                  onChange={(e) => setDraft({ ...formValues, phone: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'email' && !hideEmail) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="acc-insp-email" label="Email" readOnly={isFieldReadOnly(fr, 'email')} />
+                <input
+                  id="acc-insp-email"
+                  type="email"
+                  value={formValues.email}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'email')}
+                  onChange={(e) => setDraft({ ...formValues, email: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'notes' && !hideNotes) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="acc-insp-notes" label="Notes" readOnly={isFieldReadOnly(fr, 'notes')} />
+                <textarea
+                  id="acc-insp-notes"
+                  rows={3}
+                  value={formValues.notes}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'notes')}
+                  onChange={(e) => setDraft({ ...formValues, notes: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          return null
+        }}
         headerActions={
           (canCreatePolicy || canCreateTicket) && active ? (
             <div className="flex items-center gap-1.5">
