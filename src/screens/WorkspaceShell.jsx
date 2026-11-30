@@ -818,13 +818,22 @@ export function WorkspaceShell({
               }
               if (resolvedPane.paneId === 'jobs') return <JobsPane {...crmProps} />
               if (resolvedPane.paneId === 'appointments') {
-                return <AppointmentsPane {...crmProps} onRecordVisit={handleStartRecordVisit} />
+                return (
+                  <AppointmentsPane
+                    {...crmProps}
+                    activeSubtab={resolvedPane.subtab}
+                    onSubtabChange={(nextTab) => selectPane('appointments', nextTab)}
+                    onRecordVisit={handleStartRecordVisit}
+                  />
+                )
               }
               if (resolvedPane.paneId === 'visits') {
                 return (
                   <VisitsPane
                     key={visitPrefillNonce}
                     {...crmProps}
+                    activeSubtab={resolvedPane.subtab}
+                    onSubtabChange={(nextTab) => selectPane('visits', nextTab)}
                     prefillCreate={visitPrefill}
                     onClearPrefillCreate={handleClearVisitPrefill}
                   />

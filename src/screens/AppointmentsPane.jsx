@@ -85,6 +85,8 @@ export function AppointmentsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  activeSubtab = 'list',
+  onSubtabChange,
   initialViewId = null,
   initialPage = 1,
   onViewUrlChange,
@@ -103,6 +105,8 @@ export function AppointmentsPane({
   const contactPlural = workspace?.contact_plural_label || 'Contacts'
   const roleName = permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
   const userTimezone = user?.timezone || 'Africa/Accra'
+  const agendaMode =
+    activeSubtab === 'day' || activeSubtab === 'week' ? activeSubtab : 'list'
   const canRecordVisit = Boolean(
     onRecordVisit &&
       Array.isArray(workspace?.enabled_object_keys) &&
@@ -116,6 +120,13 @@ export function AppointmentsPane({
     permissions,
     permissionsRevision,
     initialPage,
+    initialFilters:
+      agendaMode === 'day' || agendaMode === 'week'
+        ? (() => {
+            const r = getAgendaRange(new Date(), agendaMode, userTimezone)
+            return { scheduled_from: r.from, scheduled_to: r.to }
+          })()
+        : {},
     onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
@@ -307,7 +318,6 @@ export function AppointmentsPane({
     }
   }
 
-  const [agendaMode, setAgendaMode] = useState('list')
   const [agendaDate, setAgendaDate] = useState(() => new Date())
 
   function applyAgendaRange(nextDate, nextMode) {
@@ -322,7 +332,7 @@ export function AppointmentsPane({
   }
 
   function handleAgendaModeChange(nextMode) {
-    setAgendaMode(nextMode)
+    onSubtabChange?.(nextMode)
     applyAgendaRange(agendaDate, nextMode)
   }
 

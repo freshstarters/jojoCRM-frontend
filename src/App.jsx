@@ -590,8 +590,12 @@ function App() {
       }
     })
 
+    let lastFocusSyncAt = 0
     function handleFocusOrVisible() {
       if (document.visibilityState === 'visible') {
+        const now = Date.now()
+        if (now - lastFocusSyncAt < 4000) return
+        lastFocusSyncAt = now
         syncLivePermissions({ viaSession: true })
       }
     }

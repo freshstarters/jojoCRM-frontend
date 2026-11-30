@@ -69,6 +69,8 @@ export function VisitsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  activeSubtab = 'list',
+  onSubtabChange,
   initialViewId = null,
   initialPage = 1,
   onViewUrlChange,
@@ -88,6 +90,8 @@ export function VisitsPane({
   const contactPlural = workspace?.contact_plural_label || 'Contacts'
   const roleName = permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
   const userTimezone = user?.timezone || 'Africa/Accra'
+  const agendaMode =
+    activeSubtab === 'day' || activeSubtab === 'week' ? activeSubtab : 'list'
 
   const pane = useCrmRecordsPane({
     workspaceSlug: workspace?.slug,
@@ -95,6 +99,13 @@ export function VisitsPane({
     permissions,
     permissionsRevision,
     initialPage,
+    initialFilters:
+      agendaMode === 'day' || agendaMode === 'week'
+        ? (() => {
+            const r = getAgendaRange(new Date(), agendaMode, userTimezone)
+            return { date_from: r.from, date_to: r.to }
+          })()
+        : {},
     onPageUrlChange,
     urlInspectRecordId,
     onInspectRecord,
@@ -303,7 +314,6 @@ export function VisitsPane({
     }
   }
 
-  const [agendaMode, setAgendaMode] = useState('list')
   const [agendaDate, setAgendaDate] = useState(() => new Date())
 
   function applyAgendaRange(nextDate, nextMode) {
@@ -318,7 +328,7 @@ export function VisitsPane({
   }
 
   function handleAgendaModeChange(nextMode) {
-    setAgendaMode(nextMode)
+    onSubtabChange?.(nextMode)
     applyAgendaRange(agendaDate, nextMode)
   }
 
