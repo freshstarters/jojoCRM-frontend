@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { isFieldHidden, isFieldReadOnly } from '../../service/crmService.js'
+import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { DateTimePicker } from '../DateTimePicker.jsx'
+import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { NumberInput } from '../NumberInput.jsx'
 import { Select } from '../Select.jsx'
 import { RecordInspectorDrawer } from '../crm/RecordInspectorDrawer.jsx'
@@ -25,10 +27,13 @@ export function CustomRecordInspectorDrawer({
   notice = '',
   canUpdate = false,
   canDelete = false,
+  canManageScripts = false,
+  rerunningScripts = false,
   auditRefreshKey = 0,
   onClose,
   onSave,
   onDelete,
+  onRerunScripts,
   onActivityChanged,
   onOpenLinkedRecord,
   onSessionExpired,
@@ -112,17 +117,64 @@ export function CustomRecordInspectorDrawer({
       badgeText={record?.code || ''}
     >
       <div className="space-y-3 text-xs">
+        {fields.some((f) => f.field_type === 'script') && canUpdate && canManageScripts && onRerunScripts ? (
+          <div className="flex items-center justify-between gap-2 pb-1">
+            <span className="text-[11px] text-sub">
+              Computed script fields update automatically on save.
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={rerunningScripts || saving}
+              onClick={onRerunScripts}
+            >
+              {rerunningScripts ? 'Running...' : 'Re-run Scripts'}
+            </Button>
+          </div>
+        ) : null}
         {fields.map((field) => {
           if (isFieldHidden(fieldRights, field.key)) return null
           const readOnly = !canUpdate || isFieldReadOnly(fieldRights, field.key)
 
           if (field.field_type === 'script') {
+            const scriptVal = record?.values?.[field.key] ?? record?.[field.key]
+            const meta = record?.script_meta?.[field.key] || null
+            const hasError = meta?.status === 'error'
+            const displayVal =
+              scriptVal === null || scriptVal === undefined || scriptVal === ''
+                ? '—'
+                : typeof scriptVal === 'boolean'
+                  ? scriptVal
+                    ? 'Yes'
+                    : 'No'
+                  : String(scriptVal)
             return (
-              <div key={field.id} className="p-2.5 rounded-xl crm-subtle border crm-border">
-                <div className="font-medium text-body">{field.label}</div>
-                <div className="text-[11px] text-sub mt-0.5">
-                  — · Computed script field (executes in S5.2)
+              <div key={field.id} className="p-2.5 rounded-xl crm-subtle border crm-border space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-body">{field.label}</span>
+                  <div className="flex items-center gap-1.5">
+                    {meta?.duration_ms !== undefined ? (
+                      <span className="text-[10px] text-sub num-tabular">
+                        {meta.duration_ms} ms
+                      </span>
+                    ) : null}
+                    <span className={`badge ${hasError ? 'badge-danger' : 'badge-info'} text-[10px]`}>
+                      {hasError ? 'Error' : 'Script'}
+                    </span>
+                  </div>
                 </div>
+                <div className="text-xs font-semibold text-main num-tabular break-all">
+                  {displayVal}
+                </div>
+                {hasError && meta?.error ? (
+                  <FeedbackNotice tone="danger" message={meta.error} />
+                ) : null}
+                {field.script_expression ? (
+                  <div className="text-[10px] font-mono text-sub truncate" title={field.script_expression}>
+                    {field.script_expression}
+                  </div>
+                ) : null}
               </div>
             )
           }

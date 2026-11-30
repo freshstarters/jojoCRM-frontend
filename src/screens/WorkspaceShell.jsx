@@ -302,6 +302,7 @@ export function WorkspaceShell({
   onSessionExpired,
 }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [customTablesDropdownOpen, setCustomTablesDropdownOpen] = useState(false)
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false)
   const [auditRefreshKey, setAuditRefreshKey] = useState(0)
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
@@ -514,20 +515,71 @@ export function WorkspaceShell({
                         resolvedPane.subtab === item.targetSubtab
                       : resolvedPane.paneId === item.id)
                   const defaultSubtab = item.targetSubtab || item.subtabs?.[0]?.id || ''
+                  const hasCustomTableDropdown =
+                    item.id === 'custom-tables' && Array.isArray(item.subtabs) && item.subtabs.length > 0
+                  const isDropdownOpen =
+                    hasCustomTableDropdown &&
+                    (customTablesDropdownOpen || resolvedPane.paneId === 'custom-tables')
+
                   return (
-                    <Button
-                      key={item.id}
-                      variant="nav"
-                      data-tooltip={item.label}
-                      data-nav-pane={item.id}
-                      onClick={() => selectPane(item.targetPaneId || item.id, defaultSubtab)}
-                      className={isActive ? 'active' : ''}
-                    >
-                      <div className="flex items-center space-x-3 min-w-0">
-                        <SidebarIcon id={item.id} isActive={isActive} />
-                        <span className="sb-label">{item.label}</span>
-                      </div>
-                    </Button>
+                    <div key={item.id} className="space-y-0.5">
+                      <Button
+                        variant="nav"
+                        data-tooltip={item.label}
+                        data-nav-pane={item.id}
+                        onClick={() => {
+                          if (hasCustomTableDropdown) {
+                            setCustomTablesDropdownOpen((prev) =>
+                              resolvedPane.paneId === 'custom-tables' ? !prev : true,
+                            )
+                          }
+                          selectPane(item.targetPaneId || item.id, defaultSubtab)
+                        }}
+                        className={isActive ? 'active' : ''}
+                      >
+                        <div className="flex items-center space-x-3 min-w-0">
+                          <SidebarIcon id={item.id} isActive={isActive} />
+                          <span className="sb-label">{item.label}</span>
+                        </div>
+                        {hasCustomTableDropdown ? (
+                          <svg
+                            className={`sb-label w-3.5 h-3.5 shrink-0 text-sub transition-transform ${
+                              isDropdownOpen ? 'rotate-180' : ''
+                            }`}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            aria-hidden="true"
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        ) : null}
+                      </Button>
+                      {hasCustomTableDropdown && isDropdownOpen ? (
+                        <div className="sb-collapse-hide pl-8 pr-2 py-0.5 space-y-0.5">
+                          {item.subtabs.map((sub) => {
+                            const subActive =
+                              resolvedPane.paneId === 'custom-tables' &&
+                              resolvedPane.subtab === sub.id
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => selectPane('custom-tables', sub.id)}
+                                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors ${
+                                  subActive
+                                    ? 'brand-soft text-brand font-medium'
+                                    : 'text-sub hover:text-main hover:bg-[var(--bg-subtle)]'
+                                }`}
+                              >
+                                {sub.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
                   )
                 })}
               </nav>

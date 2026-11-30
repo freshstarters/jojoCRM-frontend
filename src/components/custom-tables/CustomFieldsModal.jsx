@@ -36,6 +36,7 @@ export function CustomFieldsModal({
   open,
   table = null,
   relationTargets = [],
+  sampleRecords = [],
   canEditSchema = false,
   canManageScripts = false,
   onClose,
@@ -43,6 +44,7 @@ export function CustomFieldsModal({
   onUpdateField,
   onDeleteField,
   onReorderFields,
+  onTestScript,
 }) {
   const [editingFieldId, setEditingFieldId] = useState(null)
   const [label, setLabel] = useState('')
@@ -52,6 +54,10 @@ export function CustomFieldsModal({
   const [relationTarget, setRelationTarget] = useState('')
   const [relationOnDelete, setRelationOnDelete] = useState('restrict')
   const [scriptExpression, setScriptExpression] = useState('')
+  const [showScriptHelp, setShowScriptHelp] = useState(false)
+  const [testRecordId, setTestRecordId] = useState('')
+  const [testingScript, setTestingScript] = useState(false)
+  const [testResult, setTestResult] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [confirmDeleteField, setConfirmDeleteField] = useState(null)
@@ -83,8 +89,25 @@ export function CustomFieldsModal({
     setRelationTarget(targetOptions[0]?.value || '')
     setRelationOnDelete('restrict')
     setScriptExpression('')
+    setTestResult(null)
+    setTestRecordId(sampleRecords[0]?.id ? String(sampleRecords[0].id) : '')
     setError('')
     setConfirmDeleteField(null)
+  }
+
+  async function handleRunTestScript() {
+    if (!onTestScript || !testRecordId || !scriptExpression.trim() || testingScript) return
+    setTestingScript(true)
+    setTestResult(null)
+    try {
+      const res = await onTestScript({
+        record_id: Number(testRecordId),
+        script_expression: scriptExpression,
+      })
+      setTestResult(res)
+    } finally {
+      setTestingScript(false)
+    }
   }
 
   useEffect(() => {
@@ -409,22 +432,95 @@ export function CustomFieldsModal({
               ) : null}
 
               {fieldType === 'script' ? (
-                <div>
-                  <label className="block font-medium text-body mb-1" htmlFor="cfScriptExpr">
-                    Script expression (evaluated in S5.2)
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block font-medium text-body" htmlFor="cfScriptExpr">
+                      Script expression (1s sandbox)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowScriptHelp((prev) => !prev)}
+                      className="text-[11px] font-medium text-brand hover:underline"
+                    >
+                      {showScriptHelp ? 'Hide reference' : 'Function reference'}
+                    </button>
+                  </div>
                   <textarea
                     id="cfScriptExpr"
                     rows={3}
                     disabled={!canEditSchema || !canManageScripts}
                     value={scriptExpression}
-                    onChange={(e) => setScriptExpression(e.target.value)}
+                    onChange={(e) => {
+                      setScriptExpression(e.target.value)
+                      setTestResult(null)
+                    }}
                     placeholder="e.g. IF(score >= 80, 'Pass', 'Review')"
                     className="crm-input w-full px-3 py-2 font-mono text-[11px]"
                   />
-                  <p className="text-[11px] text-sub mt-1">
-                    Stored as schema metadata now; sandbox execution activates in S5.2.
-                  </p>
+                  {showScriptHelp ? (
+                    <div className="p-2.5 rounded-lg border crm-border bg-[var(--bg-inset)] text-[11px] text-sub space-y-1">
+                      <div>
+                        <span className="font-semibold text-main">Logic &amp; Math:</span>{' '}
+                        IF(cond, a, b), IS_EMPTY(x), COALESCE(...), ROUND, ABS, FLOOR, CEIL, POW
+                      </div>
+                      <div>
+                        <span className="font-semibold text-main">Text &amp; Dates:</span>{' '}
+                        CONCAT, UPPER, LOWER, TRIM, LEN, CONTAINS, TODAY(), DATE_ADD(d, days), DATE_DIFF(d1, d2)
+                      </div>
+                      <div>
+                        <span className="font-semibold text-main">Relations &amp; Rollups:</span>{' '}
+                        LOOKUP(rel_key, field), SUM/COUNT/MIN/MAX(child_table, field)
+                      </div>
+                      <div>
+                        <span className="font-semibold text-main">Workspace &amp; HTTP:</span>{' '}
+                        SET(field, val), GET_RECORD(obj, id, field), WRITE_RECORD(obj, id, field, val), HTTP_GET(url), JSON_GET(res, path)
+                      </div>
+                    </div>
+                  ) : null}
+                  {canManageScripts && sampleRecords.length > 0 && onTestScript ? (
+                    <div className="p-2.5 rounded-lg border crm-border space-y-2">
+                      <div className="text-[11px] font-medium text-body">Test against a row</div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <Select
+                            value={testRecordId}
+                            onChange={setTestRecordId}
+                            options={sampleRecords.map((r) => ({
+                              value: String(r.id),
+                              label: `${r.primary_label || r.code || `#${r.id}`}`,
+                            }))}
+                            disabled={testingScript}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={testingScript || !scriptExpression.trim() || !testRecordId}
+                          onClick={handleRunTestScript}
+                        >
+                          {testingScript ? 'Running...' : 'Test Script'}
+                        </Button>
+                      </div>
+                      {testResult ? (
+                        testResult.ok ? (
+                          <div className="text-[11px] text-main flex items-center justify-between gap-2 pt-1">
+                            <span>
+                              Result:{' '}
+                              <span className="font-mono font-semibold">
+                                {testResult.value === null || testResult.value === undefined
+                                  ? 'null'
+                                  : String(testResult.value)}
+                              </span>
+                            </span>
+                            <span className="text-sub num-tabular">{testResult.duration_ms} ms</span>
+                          </div>
+                        ) : (
+                          <FeedbackNotice tone="danger" message={testResult.error || 'Script failed.'} />
+                        )
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 

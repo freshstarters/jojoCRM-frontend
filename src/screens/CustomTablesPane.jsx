@@ -20,6 +20,7 @@ import {
   updateCrmRecord,
 } from '../service/crmService.js'
 import { runBulkRecordAction } from '../service/savedViewService.js'
+import { runCustomTableScript } from '../service/scriptService.js'
 import {
   createCustomField,
   createCustomTable,
@@ -100,6 +101,7 @@ export function CustomTablesPane({
   const [inspectorLoading, setInspectorLoading] = useState(false)
   const [inspectorSaving, setInspectorSaving] = useState(false)
   const [inspectorDeleting, setInspectorDeleting] = useState(false)
+  const [rerunningScripts, setRerunningScripts] = useState(false)
   const [inspectorError, setInspectorError] = useState('')
   const [inspectorNotice, setInspectorNotice] = useState('')
   const [activeRecord, setActiveRecord] = useState(null)
@@ -515,6 +517,56 @@ export function CustomTablesPane({
     }
   }
 
+  async function handleTestScript(payload) {
+    try {
+      const { response, data } = await runCustomTableScript(
+        workspaceSlug,
+        activeObjectKey,
+        payload,
+      )
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+        }
+        return { ok: false, error: data?.error || 'Could not test script.' }
+      }
+      return data
+    } catch {
+      return { ok: false, error: 'Unable to reach the server.' }
+    }
+  }
+
+  async function handleRerunScripts() {
+    if (!activeRecord || rerunningScripts) return
+    setRerunningScripts(true)
+    setInspectorError('')
+    setInspectorNotice('')
+    try {
+      const { response, data } = await runCustomTableScript(
+        workspaceSlug,
+        activeObjectKey,
+        { record_id: activeRecord.id, persist: true },
+      )
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        setInspectorError(data?.error || 'Could not re-run scripts.')
+        return
+      }
+      if (data?.record) {
+        setActiveRecord(data.record)
+      }
+      setInspectorNotice(data?.message || 'Re-ran script fields.')
+      setRecordAuditRevision((n) => n + 1)
+      await loadRecords()
+      onAuditRecorded?.()
+    } finally {
+      setRerunningScripts(false)
+    }
+  }
+
   if (tablesLoading && !tablesData) {
     return (
       <section className="max-w-4xl mx-auto my-6">
@@ -765,7 +817,26 @@ export function CustomTablesPane({
                 const val = rec.values?.[field.key] ?? rec[field.key]
                 let cellContent = val ?? '—'
                 if (field.field_type === 'script') {
-                  cellContent = <span className="text-sub">—</span>
+                  const meta = rec.script_meta?.[field.key]
+                  if (meta?.status === 'error') {
+                    cellContent = (
+                      <span className="badge badge-danger" title={meta.error || 'Script error'}>
+                        Script error
+                      </span>
+                    )
+                  } else if (val === null || val === undefined || val === '') {
+                    cellContent = <span className="text-sub">—</span>
+                  } else if (typeof val === 'boolean') {
+                    cellContent = val ? (
+                      <span className="badge badge-success">Yes</span>
+                    ) : (
+                      <span className="badge badge-neutral">No</span>
+                    )
+                  } else if (typeof val === 'number') {
+                    cellContent = <span className="num-tabular font-medium text-main">{val}</span>
+                  } else {
+                    cellContent = <span className="text-main">{String(val)}</span>
+                  }
                 } else if (field.field_type === 'checkbox') {
                   cellContent = val ? (
                     <span className="badge badge-success">Yes</span>
@@ -873,6 +944,7 @@ export function CustomTablesPane({
         open={fieldsModalOpen}
         table={activeTable}
         relationTargets={tablesData?.relation_targets || []}
+        sampleRecords={records}
         canEditSchema={canEditTable}
         canManageScripts={Boolean(tablesData?.can_manage_scripts || permissions?.switches?.scripts)}
         onClose={() => setFieldsModalOpen(false)}
@@ -880,6 +952,7 @@ export function CustomTablesPane({
         onUpdateField={handleUpdateField}
         onDeleteField={handleDeleteField}
         onReorderFields={handleReorderFields}
+        onTestScript={handleTestScript}
       />
 
       <CustomRecordModal
@@ -915,6 +988,8 @@ export function CustomTablesPane({
         notice={inspectorNotice}
         canUpdate={canUpdateRows}
         canDelete={canDeleteRows}
+        canManageScripts={Boolean(tablesData?.can_manage_scripts || permissions?.switches?.scripts)}
+        rerunningScripts={rerunningScripts}
         auditRefreshKey={recordAuditRevision}
         onClose={() => {
           setInspectorOpen(false)
@@ -923,6 +998,7 @@ export function CustomTablesPane({
         }}
         onSave={handleSaveInspector}
         onDelete={handleDeleteInspector}
+        onRerunScripts={handleRerunScripts}
         onActivityChanged={() => openInspectorForId(activeRecord?.id)}
         onOpenLinkedRecord={onOpenLinkedRecord}
         onSessionExpired={onSessionExpired}
