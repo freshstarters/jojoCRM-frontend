@@ -17,7 +17,7 @@ const STATUS_OBJECTS = new Set([
   'customer_subscription',
 ])
 
-const ASSIGNEE_OBJECTS = new Set(['job', 'appointment', 'visit', 'ticket'])
+const ASSIGNEE_OBJECTS = new Set(['job', 'appointment', 'visit', 'ticket', 'activity'])
 
 export function BulkActionBar({
   workspaceSlug,
@@ -30,7 +30,6 @@ export function BulkActionBar({
   statusOptions = [],
   busy = false,
   error = '',
-  notice = '',
   onClearSelection,
   onRunBulkAction,
 }) {
@@ -61,7 +60,13 @@ export function BulkActionBar({
   const canTag = canUpdate && objectKey !== 'activity'
 
   useEffect(() => {
-    if (!workspaceSlug || !canTag || activeAction !== 'add_tags') return undefined
+    if (
+      !workspaceSlug ||
+      !canTag ||
+      (activeAction !== 'add_tags' && activeAction !== 'remove_tags')
+    ) {
+      return undefined
+    }
     let cancelled = false
     fetchWorkspaceTags(workspaceSlug)
       .then(({ response, data }) => {
@@ -106,7 +111,7 @@ export function BulkActionBar({
       payload = { owner_id: Number(targetValue) }
     } else if (activeAction === 'set_assignee') {
       payload = { assignee_id: Number(targetValue) }
-    } else if (activeAction === 'add_tags') {
+    } else if (activeAction === 'add_tags' || activeAction === 'remove_tags') {
       payload = { tag_ids: [Number(targetValue)] }
     }
     const res = await onRunBulkAction?.(activeAction, payload)
@@ -196,18 +201,32 @@ export function BulkActionBar({
           ) : null}
 
           {canTag ? (
-            <Button
-              type="button"
-              variant={activeAction === 'add_tags' ? 'primary' : 'secondary'}
-              disabled={busy}
-              onClick={() => {
-                setActiveAction(activeAction === 'add_tags' ? '' : 'add_tags')
-                setTargetValue('')
-              }}
-              className="px-2.5 py-1 text-xs"
-            >
-              Add Tag
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant={activeAction === 'add_tags' ? 'primary' : 'secondary'}
+                disabled={busy}
+                onClick={() => {
+                  setActiveAction(activeAction === 'add_tags' ? '' : 'add_tags')
+                  setTargetValue('')
+                }}
+                className="px-2.5 py-1 text-xs"
+              >
+                Add Tag
+              </Button>
+              <Button
+                type="button"
+                variant={activeAction === 'remove_tags' ? 'primary' : 'secondary'}
+                disabled={busy}
+                onClick={() => {
+                  setActiveAction(activeAction === 'remove_tags' ? '' : 'remove_tags')
+                  setTargetValue('')
+                }}
+                className="px-2.5 py-1 text-xs"
+              >
+                Remove Tag
+              </Button>
+            </>
           ) : null}
 
           {canDelete ? (
@@ -236,7 +255,7 @@ export function BulkActionBar({
                   ? 'Select stage...'
                   : activeAction === 'set_status'
                     ? 'Select status...'
-                    : activeAction === 'add_tags'
+                    : activeAction === 'add_tags' || activeAction === 'remove_tags'
                       ? 'Select tag...'
                       : 'Select team member...'
               }
@@ -245,7 +264,7 @@ export function BulkActionBar({
                   ? stageOptions
                   : activeAction === 'set_status'
                     ? statusOptions
-                    : activeAction === 'add_tags'
+                    : activeAction === 'add_tags' || activeAction === 'remove_tags'
                       ? tagOptions
                       : assigneeOptions
               }
@@ -276,7 +295,6 @@ export function BulkActionBar({
       ) : null}
 
       <FeedbackNotice tone="danger" message={error} />
-      <FeedbackNotice tone="success" message={notice} />
 
       <Modal
         open={deleteConfirmOpen}

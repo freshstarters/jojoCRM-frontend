@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useToast } from '../hooks/useToast.js'
 import {
   canUserManageSalesSettings,
   createPipelineStage,
@@ -59,6 +60,7 @@ export function SettingsPipelinesSection({
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug
+  const { showToast } = useToast()
   const [pipelinesPayload, setPipelinesPayload] = useState(null)
   const [selectedPipelineId, setSelectedPipelineId] = useState(null)
   const [loading, setLoading] = useState(Boolean(workspaceSlug))
@@ -66,7 +68,6 @@ export function SettingsPipelinesSection({
   const [refreshTick, setRefreshTick] = useState(0)
 
   const [actionError, setActionError] = useState('')
-  const [actionSuccess, setActionSuccess] = useState('')
 
   const [newPipelineName, setNewPipelineName] = useState('')
   const [creatingPipeline, setCreatingPipeline] = useState(false)
@@ -233,13 +234,11 @@ export function SettingsPipelinesSection({
     setDraftOrderIds(null)
     setEditingStageId(null)
     setActionError('')
-    setActionSuccess('')
   }
 
   function handleRefresh() {
     setLoadError('')
     setActionError('')
-    setActionSuccess('')
     setDraftOrderIds(null)
     setDraftPipelineName(null)
     setEditingStageId(null)
@@ -251,7 +250,7 @@ export function SettingsPipelinesSection({
     setDraftOrderIds(null)
     setDraftPipelineName(null)
     setActionError('')
-    if (successMessage) setActionSuccess(successMessage)
+    if (successMessage) showToast(successMessage, { tone: 'success' })
     setRefreshTick((prev) => prev + 1)
     onAuditRecorded?.()
   }
@@ -265,7 +264,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setCreatingPipeline(true)
     try {
       const { response, data } = await createWorkspacePipeline(workspaceSlug, {
@@ -294,7 +292,6 @@ export function SettingsPipelinesSection({
   async function handleSetDefaultPipeline() {
     if (!canManageSales || !workspaceSlug || !activePipeline || activePipeline.is_default) return
     setActionError('')
-    setActionSuccess('')
     setSettingDefault(true)
     try {
       const { response, data } = await setDefaultPipeline(workspaceSlug, activePipeline.id)
@@ -322,7 +319,6 @@ export function SettingsPipelinesSection({
     setMovePipelineDestId(firstOther ? String(firstOther.id) : '')
     setMovePipelineStageId(firstOther?.stages?.[0] ? String(firstOther.stages[0].id) : '')
     setActionError('')
-    setActionSuccess('')
   }
 
   function handleDestPipelineChange(nextPid) {
@@ -339,7 +335,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setDeletingPipeline(true)
     try {
       const payload = hasDeals
@@ -367,7 +362,7 @@ export function SettingsPipelinesSection({
       setSelectedPipelineId(data?.default_pipeline_id || data?.pipelines?.[0]?.id || null)
       setDraftOrderIds(null)
       setDraftPipelineName(null)
-      setActionSuccess(data?.message || 'Deleted pipeline.')
+      showToast(data?.message || 'Deleted pipeline.', { tone: 'success' })
       onAuditRecorded?.()
     } catch {
       setActionError('Unable to reach the server. Please try again.')
@@ -385,7 +380,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setSavingPipelineName(true)
     try {
       const { response, data } = await updateWorkspacePipeline(
@@ -405,7 +399,7 @@ export function SettingsPipelinesSection({
       if (data?.changed) {
         refreshFromServer(data?.message || 'Pipeline name updated.')
       } else {
-        setActionSuccess(data?.message || 'Pipeline name unchanged.')
+        showToast(data?.message || 'Pipeline name unchanged.', { tone: 'info' })
       }
     } catch {
       setActionError('Unable to reach the server. Please try again.')
@@ -423,7 +417,6 @@ export function SettingsPipelinesSection({
     nextIds.splice(targetIndex, 0, moved)
     setDraftOrderIds(nextIds)
     setActionError('')
-    setActionSuccess('')
   }
 
   function handleStageDragOver(event, targetId) {
@@ -443,7 +436,6 @@ export function SettingsPipelinesSection({
   async function handleSaveOrder() {
     if (!canManageSales || !workspaceSlug || !activePipeline || !isOrderDirty) return
     setActionError('')
-    setActionSuccess('')
     setSavingOrder(true)
     try {
       const { response, data } = await reorderPipelineStages(
@@ -476,7 +468,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setAddingStage(true)
     try {
       const { response, data } = await createPipelineStage(
@@ -513,7 +504,6 @@ export function SettingsPipelinesSection({
     setEditTone(stage.tone || 'info')
     setEditOutcome(stage.outcome || 'open')
     setActionError('')
-    setActionSuccess('')
   }
 
   async function handleSaveStageEdit(event) {
@@ -525,7 +515,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setSavingStageEdit(true)
     try {
       const { response, data } = await updatePipelineStage(
@@ -560,7 +549,6 @@ export function SettingsPipelinesSection({
     setRemoveTarget(stage)
     setMoveToStageId(alternatives[0] ? String(alternatives[0].id) : '')
     setActionError('')
-    setActionSuccess('')
   }
 
   async function handleConfirmRemoveStage() {
@@ -570,7 +558,6 @@ export function SettingsPipelinesSection({
       return
     }
     setActionError('')
-    setActionSuccess('')
     setRemovingStage(true)
     try {
       const { response, data } = await removePipelineStage(
@@ -671,7 +658,6 @@ export function SettingsPipelinesSection({
 
       <FeedbackNotice tone="danger" message={loadError} />
       <FeedbackNotice tone="danger" message={actionError} />
-      <FeedbackNotice tone="success" message={actionSuccess} />
 
       {loading && !pipelinesPayload ? (
         <Card className="p-6">

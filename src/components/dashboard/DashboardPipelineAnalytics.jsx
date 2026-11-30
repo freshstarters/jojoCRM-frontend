@@ -176,10 +176,10 @@ export function DashboardPipelineAnalytics({ dealSummary }) {
             <div className="text-[11px] text-sub">Won vs Lost Revenue</div>
             {hasAmounts ? (
               <>
-                <div className="text-sm font-bold text-emerald-600 num-tabular mt-1">
+                <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 num-tabular mt-1">
                   Won: {formatGhs(dealSummary.won_revenue ?? 0)}
                 </div>
-                <div className="text-xs font-medium text-rose-600 num-tabular mt-0.5">
+                <div className="text-xs font-medium text-rose-600 dark:text-rose-400 num-tabular mt-0.5">
                   Lost: {formatGhs(dealSummary.lost_revenue ?? 0)}
                 </div>
               </>

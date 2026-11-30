@@ -19,6 +19,7 @@ export function useCrmRecordsPane({
   permissionsRevision = 0,
   enabled = true,
   initialPage = 1,
+  initialFilters = {},
   onPageUrlChange,
   urlInspectRecordId = null,
   onInspectRecord,
@@ -34,7 +35,7 @@ export function useCrmRecordsPane({
   const [page, setPageState] = useState(() => Math.max(1, Number(initialPage) || 1))
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters] = useState(() => initialFilters || {})
   const [sortBy, setSortBy] = useState('')
   const [sortDir, setSortDir] = useState('desc')
   const [selectedIds, setSelectedIds] = useState([])
@@ -543,7 +544,6 @@ export function useCrmRecordsPane({
           reload()
           setSelectedIds([])
           showToast(msg, { tone: skippedCount > 0 ? 'warn' : 'success' })
-          setBulkNotice(msg)
         } else {
           setBulkError(msg)
         }
