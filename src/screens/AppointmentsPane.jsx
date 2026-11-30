@@ -16,10 +16,8 @@ import {
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
-import {
-  ScheduleAgendaView,
-  getAgendaRange,
-} from '../components/crm/ScheduleAgendaView.jsx'
+import { ScheduleAgendaView } from '../components/crm/ScheduleAgendaView.jsx'
+import { getAgendaRange } from '../utils/agendaRange.js'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
@@ -190,20 +188,27 @@ export function AppointmentsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'appointment' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({
+      ...EMPTY_FORM,
+      title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+    })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'appointment' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm({
-        ...EMPTY_FORM,
-        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
-      })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)

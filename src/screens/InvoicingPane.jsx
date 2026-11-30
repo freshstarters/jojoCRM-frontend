@@ -218,15 +218,22 @@ export function InvoicingPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'invoice' &&
+    invoicePane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'invoice' &&
-      invoicePane.rights.canCreate
-    ) {
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, invoicePane.rights.canCreate, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   const paymentColumns = useMemo(() => {
     const cols = []

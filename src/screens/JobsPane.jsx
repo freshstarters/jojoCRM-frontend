@@ -215,20 +215,27 @@ export function JobsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'job' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({
+      ...EMPTY_FORM,
+      title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+    })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'job' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm({
-        ...EMPTY_FORM,
-        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
-      })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)

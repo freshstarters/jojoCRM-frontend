@@ -127,16 +127,23 @@ export function PoliciesPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'policy' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setModalPrefill(null)
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'policy' &&
-      pane.rights.canCreate
-    ) {
-      setModalPrefill(null)
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   const renewingYear = pane.summary?.renewing_year || new Date().getFullYear()
 

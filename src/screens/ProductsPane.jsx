@@ -23,6 +23,7 @@ import {
 } from '../service/crmService.js'
 import { VISIBILITY_FILTER_OPTIONS } from '../utils/crmFormOptions.js'
 import { formatGhs } from '../utils/formatters.js'
+import { NumberInput } from '../components/NumberInput.jsx'
 
 const EMPTY_FORM = {
   name: '',
@@ -123,18 +124,25 @@ export function ProductsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'product' &&
+    pane.rights.canCreate &&
+    !hideName
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'product' &&
-      pane.rights.canCreate &&
-      !hideName
-    ) {
-      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, hideName, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)
@@ -421,15 +429,13 @@ export function ProductsPane({
             {!hidePrice ? (
               <div className="space-y-1">
                 <FieldLabel htmlFor="new-prod-price" label="Unit price (GHS)" readOnly={isFieldReadOnly(fr, 'unit_price')} />
-                <input
+                <NumberInput
                   id="new-prod-price"
-                  type="number"
                   min="0"
                   step="0.01"
                   value={createForm.unit_price}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, unit_price: e.target.value }))}
+                  onChange={(v) => setCreateForm((f) => ({ ...f, unit_price: v }))}
                   disabled={creating || isFieldReadOnly(fr, 'unit_price')}
-                  className="crm-input w-full px-3 py-2 num-tabular"
                 />
               </div>
             ) : null}
@@ -536,15 +542,13 @@ export function ProductsPane({
           {!hidePrice ? (
             <div className="space-y-1">
               <FieldLabel htmlFor="prod-insp-price" label="Unit price (GHS)" readOnly={isFieldReadOnly(fr, 'unit_price')} />
-              <input
+              <NumberInput
                 id="prod-insp-price"
-                type="number"
                 min="0"
                 step="0.01"
                 value={formValues.unit_price}
                 disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'unit_price')}
-                onChange={(e) => setDraft({ ...formValues, unit_price: e.target.value })}
-                className="crm-input w-full px-3 py-2 num-tabular"
+                onChange={(v) => setDraft({ ...formValues, unit_price: v })}
               />
             </div>
           ) : null}

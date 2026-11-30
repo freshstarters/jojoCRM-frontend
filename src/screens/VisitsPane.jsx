@@ -16,10 +16,8 @@ import {
 } from '../components/crm/RecordSharingControl.jsx'
 import { RecordTagChips } from '../components/crm/RecordTagsControl.jsx'
 import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
-import {
-  ScheduleAgendaView,
-  getAgendaRange,
-} from '../components/crm/ScheduleAgendaView.jsx'
+import { ScheduleAgendaView } from '../components/crm/ScheduleAgendaView.jsx'
+import { getAgendaRange } from '../utils/agendaRange.js'
 import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
@@ -174,22 +172,29 @@ export function VisitsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'visit' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm(
+      buildInitialCreateForm(userTimezone, {
+        reason: quickCreateRequest.prefill?.reason || quickCreateRequest.prefill?.name || '',
+      }),
+    )
+    setCreateSelectedContact(null)
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'visit' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm(
-        buildInitialCreateForm(userTimezone, {
-          reason: quickCreateRequest.prefill?.reason || quickCreateRequest.prefill?.name || '',
-        }),
-      )
-      setCreateSelectedContact(null)
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, userTimezone, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(buildInitialCreateForm(userTimezone))

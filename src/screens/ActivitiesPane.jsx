@@ -121,13 +121,13 @@ export function ActivitiesPane({
           onSessionExpired?.(data?.error || data?.detail)
           return
         }
-        showToast(data?.error || 'Could not update task status.', 'error')
+        showToast(data?.error || 'Could not update task status.', { tone: 'danger' })
         return
       }
       pane.reload()
       onAuditRecorded?.()
     } catch {
-      showToast('Unable to reach server while updating task.', 'error')
+      showToast('Unable to reach server while updating task.', { tone: 'danger' })
     } finally {
       setTogglingId(null)
     }

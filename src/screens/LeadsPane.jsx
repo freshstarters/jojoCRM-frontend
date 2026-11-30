@@ -147,17 +147,24 @@ export function LeadsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'lead' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'lead' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm({ ...EMPTY_FORM, ...(quickCreateRequest.prefill || {}) })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(EMPTY_FORM)

@@ -302,20 +302,27 @@ export function TicketsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'ticket' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({
+      ...buildInitialCreateForm(null, defaultStatusName),
+      title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
+    })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'ticket' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm({
-        ...buildInitialCreateForm(null, defaultStatusName),
-        title: quickCreateRequest.prefill?.title || quickCreateRequest.prefill?.name || '',
-      })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, defaultStatusName, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     setCreateForm(buildInitialCreateForm(null, defaultStatusName))

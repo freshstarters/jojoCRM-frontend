@@ -522,17 +522,24 @@ export function DealsPane({
     onSessionExpired,
   })
 
+  const [handledQuickCreate, setHandledQuickCreate] = useState(null)
+  if (
+    quickCreateRequest &&
+    quickCreateRequest !== handledQuickCreate &&
+    quickCreateRequest.objectKey === 'deal' &&
+    pane.rights.canCreate
+  ) {
+    setHandledQuickCreate(quickCreateRequest)
+    setCreateForm({ ...EMPTY_FORM, stage: defaultStageName, ...(quickCreateRequest.prefill || {}) })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
   useEffect(() => {
-    if (
-      quickCreateRequest?.objectKey === 'deal' &&
-      pane.rights.canCreate
-    ) {
-      setCreateForm({ ...EMPTY_FORM, stage: defaultStageName, ...(quickCreateRequest.prefill || {}) })
-      setCreateError('')
-      setCreateOpen(true)
+    if (handledQuickCreate && quickCreateRequest === handledQuickCreate) {
       onClearQuickCreate?.()
     }
-  }, [quickCreateRequest, pane.rights.canCreate, defaultStageName, onClearQuickCreate])
+  }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
   function openCreateModal() {
     const initialPipeId = effectiveKanbanPipelineId || defaultPipelineId
