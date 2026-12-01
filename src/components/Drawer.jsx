@@ -7,6 +7,7 @@ export function Drawer({
   title,
   subtitle = '',
   variant = 'default',
+  headerLeading = null,
   headerActions = null,
   footer = null,
   ariaLabel,
@@ -44,11 +45,14 @@ export function Drawer({
       />
       <aside className={panelClass}>
         <div className="flex items-start justify-between gap-3 border-b crm-border px-5 py-4 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-main truncate">{title}</h2>
-            {subtitle ? (
-              <p className="text-xs text-sub mt-0.5 leading-relaxed">{subtitle}</p>
-            ) : null}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {headerLeading}
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-main truncate">{title}</h2>
+              {subtitle ? (
+                <p className="text-xs text-sub mt-0.5 leading-relaxed">{subtitle}</p>
+              ) : null}
+            </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {headerActions}

@@ -8,6 +8,7 @@ import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
+import { WorkspaceLogoMark } from '../WorkspaceLogoMark.jsx'
 import { ActivityTimeline } from './ActivityTimeline.jsx'
 import { OrderedRecordSections } from './OrderedRecordSections.jsx'
 import { RecordAuditHistory } from './RecordAuditHistory.jsx'
@@ -132,6 +133,9 @@ export function RecordInspectorDrawer({
         open={open}
         onClose={onClose}
         variant="default"
+        headerLeading={
+          <WorkspaceLogoMark workspaceName={workspaceSlug || 'W'} size="sm" />
+        }
         title={record?.display_label || `${objectLabel} Inspector`}
         subtitle={subtitle || (record?.record_code ? `${record.record_code} · ${objectLabel}` : '')}
         footer={

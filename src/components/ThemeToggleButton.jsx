@@ -1,19 +1,38 @@
 import { useEffect, useState } from 'react'
-import { Button } from './Button.jsx'
+import { updatePersonalAppearance } from '../service/themeService.js'
 import {
+  applyEffectiveTheme,
   applyThemeToDocument,
   readCurrentTheme,
   subscribeThemeChange,
 } from '../utils/theme.js'
+import { Button } from './Button.jsx'
 
-export function ThemeToggleButton({ className = '' }) {
+export function ThemeToggleButton({
+  className = '',
+  workspaceSlug = '',
+  onThemeUpdated,
+}) {
   const [theme, setTheme] = useState(readCurrentTheme)
 
   useEffect(() => subscribeThemeChange(setTheme), [])
 
-  function handleToggle() {
+  async function handleToggle() {
     const nextTheme = readCurrentTheme() === 'dark' ? 'light' : 'dark'
     applyThemeToDocument(nextTheme)
+    if (workspaceSlug) {
+      try {
+        const { response, data } = await updatePersonalAppearance(workspaceSlug, {
+          mode: nextTheme,
+        })
+        if (response.ok && data?.effective) {
+          applyEffectiveTheme(data.effective)
+          onThemeUpdated?.(data)
+        }
+      } catch {
+        // Keep local toggle applied even if network call fails
+      }
+    }
   }
 
   const label =
