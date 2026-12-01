@@ -13,6 +13,7 @@ import { canUserManageSalesSettings } from '../service/crmService.js'
 import { formatGhs } from '../utils/formatters.js'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
+import { ArrowDownIcon, ArrowUpIcon } from './Icons.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
 import { Modal } from './Modal.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
@@ -505,20 +506,20 @@ export function SettingsInvoiceStatusesSection({
                               variant="secondary"
                               disabled={isBusy || idx === 0}
                               onClick={() => moveInOrder(item.id, -1)}
-                              className="px-2 py-1 text-xs"
+                              className="px-2 py-1 text-xs inline-flex items-center justify-center"
                               aria-label={`Move ${item.name} up`}
                             >
-                              Up
+                              <ArrowUpIcon />
                             </Button>
                             <Button
                               type="button"
                               variant="secondary"
                               disabled={isBusy || idx === orderedStatuses.length - 1}
                               onClick={() => moveInOrder(item.id, 1)}
-                              className="px-2 py-1 text-xs"
+                              className="px-2 py-1 text-xs inline-flex items-center justify-center"
                               aria-label={`Move ${item.name} down`}
                             >
-                              Down
+                              <ArrowDownIcon />
                             </Button>
                             <Button
                               type="button"

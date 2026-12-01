@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   deleteWorkspaceLogo,
   fetchWorkspaceTheme,
@@ -68,7 +68,8 @@ export function SettingsAppearanceSection({
 }) {
   const slug = workspace?.slug || ''
   const [themeData, setThemeData] = useState(initialThemeData || null)
-  const [loading, setLoading] = useState(!initialThemeData)
+  const [loadedSlug, setLoadedSlug] = useState(initialThemeData ? slug : '')
+  const loading = Boolean(slug && !initialThemeData && loadedSlug !== slug)
   const [loadError, setLoadError] = useState('')
 
   // Personal appearance state
@@ -112,29 +113,31 @@ export function SettingsAppearanceSection({
   const [wsError, setWsError] = useState('')
   const [uploadingLogo, setUploadingLogo] = useState(false)
 
-  function syncFromBundle(bundle) {
-    if (!bundle) return
-    setThemeData(bundle)
-    setPersonalMode(bundle.personal_preferences?.mode || '')
-    setPersonalAccent(bundle.personal_preferences?.accent_preset || '')
-    setPersonalFont(bundle.personal_preferences?.font_key || '')
-    setPresetKey(bundle.workspace_theme?.preset_key || 'default_blue')
-    setWsMode(bundle.workspace_theme?.mode || 'light')
-    setWsAccentPreset(bundle.workspace_theme?.accent_preset || 'blue')
-    setPrimaryColor(bundle.workspace_theme?.primary_color || '')
-    setAccentColor(bundle.workspace_theme?.accent_color || '')
-    setSurfaceColor(bundle.workspace_theme?.surface_color || '')
-    setWsFont(bundle.workspace_theme?.font_key || 'inter')
-    if (bundle.effective) {
-      applyEffectiveTheme(bundle.effective)
-    }
-    onThemeUpdated?.(bundle)
-  }
+  const syncFromBundle = useCallback(
+    (bundle) => {
+      if (!bundle) return
+      setThemeData(bundle)
+      setPersonalMode(bundle.personal_preferences?.mode || '')
+      setPersonalAccent(bundle.personal_preferences?.accent_preset || '')
+      setPersonalFont(bundle.personal_preferences?.font_key || '')
+      setPresetKey(bundle.workspace_theme?.preset_key || 'default_blue')
+      setWsMode(bundle.workspace_theme?.mode || 'light')
+      setWsAccentPreset(bundle.workspace_theme?.accent_preset || 'blue')
+      setPrimaryColor(bundle.workspace_theme?.primary_color || '')
+      setAccentColor(bundle.workspace_theme?.accent_color || '')
+      setSurfaceColor(bundle.workspace_theme?.surface_color || '')
+      setWsFont(bundle.workspace_theme?.font_key || 'inter')
+      if (bundle.effective) {
+        applyEffectiveTheme(bundle.effective)
+      }
+      onThemeUpdated?.(bundle)
+    },
+    [onThemeUpdated],
+  )
 
   useEffect(() => {
     if (!slug) return undefined
     let cancelled = false
-    setLoading(true)
     fetchWorkspaceTheme(slug)
       .then(({ response, data }) => {
         if (cancelled) return
@@ -152,12 +155,12 @@ export function SettingsAppearanceSection({
         if (!cancelled) setLoadError('Network error while loading appearance settings.')
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setLoadedSlug(slug)
       })
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [slug, onSessionExpired, syncFromBundle])
 
   const canManageTheme = Boolean(themeData?.can_manage_theme)
   const presets = Array.isArray(themeData?.presets) ? themeData.presets : []

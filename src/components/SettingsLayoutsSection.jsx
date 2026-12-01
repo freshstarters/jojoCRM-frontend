@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   fetchDashboardLayout,
   fetchRecordLayout,
@@ -50,39 +50,41 @@ export function SettingsLayoutsSection({
   const [dashModalOpen, setDashModalOpen] = useState(false)
   const [recModalOpen, setRecModalOpen] = useState(false)
 
-  const loadLayouts = useCallback(async () => {
-    if (!workspaceSlug) return
-    setLoading(true)
-    setError('')
-    try {
-      const [dashRes, recRes] = await Promise.all([
-        fetchDashboardLayout(workspaceSlug),
-        fetchRecordLayout(workspaceSlug, selectedObjectKey),
-      ])
-      if (dashRes.response.status === 401 || recRes.response.status === 401) {
-        onSessionExpired?.()
-        return
-      }
-      if (!dashRes.response.ok) {
-        setError(dashRes.data?.error || 'Could not load dashboard layout.')
-      } else {
-        setDashLayout(dashRes.data)
-      }
-      if (!recRes.response.ok) {
-        setError(recRes.data?.error || 'Could not load record layout.')
-      } else {
-        setRecLayout(recRes.data)
-      }
-    } catch {
-      setError('Network error while loading workspace layouts.')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    if (!workspaceSlug) return undefined
+    let cancelled = false
+    Promise.all([
+      fetchDashboardLayout(workspaceSlug),
+      fetchRecordLayout(workspaceSlug, selectedObjectKey),
+    ])
+      .then(([dashRes, recRes]) => {
+        if (cancelled) return
+        if (dashRes.response.status === 401 || recRes.response.status === 401) {
+          onSessionExpired?.()
+          return
+        }
+        if (!dashRes.response.ok) {
+          setError(dashRes.data?.error || 'Could not load dashboard layout.')
+        } else {
+          setError('')
+          setDashLayout(dashRes.data)
+        }
+        if (!recRes.response.ok) {
+          setError(recRes.data?.error || 'Could not load record layout.')
+        } else {
+          setRecLayout(recRes.data)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError('Network error while loading workspace layouts.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
   }, [workspaceSlug, selectedObjectKey, onSessionExpired])
-
-  useEffect(() => {
-    loadLayouts()
-  }, [loadLayouts])
 
   async function handleSaveDashboardDefault(widgets) {
     setSaving(true)

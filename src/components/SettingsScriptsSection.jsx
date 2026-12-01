@@ -31,35 +31,42 @@ export function SettingsScriptsSection({
   const [actionNotice, setActionNotice] = useState('')
   const [actionWarning, setActionWarning] = useState('')
 
-  const fetchAllowlist = useCallback(async () => {
-    if (!slug || !canViewScripts) {
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    try {
-      const { response, data } = await listScriptAllowlist(slug)
-      if (!response.ok) {
-        if (response.status === 401) {
-          onSessionExpired?.(data?.error || data?.detail)
-          return
-        }
-        setLoadError(data?.error || 'Could not load script allowlist.')
-        return
-      }
-      setLoadError('')
-      setEntries(data?.allowed_urls || [])
-      setCanEdit(Boolean(data?.can_edit))
-    } catch {
-      setLoadError('Unable to reach the server.')
-    } finally {
-      setLoading(false)
-    }
-  }, [slug, canViewScripts, onSessionExpired])
+  const [refreshTick, setRefreshTick] = useState(0)
+
+  const fetchAllowlist = useCallback(() => {
+    setRefreshTick((prev) => prev + 1)
+  }, [])
 
   useEffect(() => {
-    fetchAllowlist()
-  }, [fetchAllowlist])
+    if (!slug || !canViewScripts) {
+      return undefined
+    }
+    let cancelled = false
+    listScriptAllowlist(slug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setLoadError(data?.error || 'Could not load script allowlist.')
+          return
+        }
+        setLoadError('')
+        setEntries(data?.allowed_urls || [])
+        setCanEdit(Boolean(data?.can_edit))
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError('Unable to reach the server.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [slug, canViewScripts, refreshTick, onSessionExpired])
 
   async function handleAdd(event) {
     event.preventDefault()

@@ -15,10 +15,12 @@ import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
+import { UserAvatar } from '../components/UserAvatar.jsx'
 import {
   renamePasskeyCredential,
   setAccountInitialPassword,
 } from '../service/crmService.js'
+import { deleteUserAvatar, uploadUserAvatar } from '../service/themeService.js'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
 import { getSettingsTabs } from '../utils/catalog.js'
 import { getTimezoneOptions } from '../utils/timezones.js'
@@ -85,6 +87,9 @@ export function SettingsPane({
   const [savingTimezone, setSavingTimezone] = useState(false)
   const [timezoneError, setTimezoneError] = useState('')
   const [timezoneStatus, setTimezoneStatus] = useState('')
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
+  const [avatarStatus, setAvatarStatus] = useState('')
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -190,6 +195,59 @@ export function SettingsPane({
       setTimezoneError('Unable to reach the server. Please try again.')
     } finally {
       setSavingTimezone(false)
+    }
+  }
+
+  async function handleUploadAvatar(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setAvatarError('')
+    setAvatarStatus('')
+    setAvatarBusy(true)
+    try {
+      const { response, data } = await uploadUserAvatar(file)
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        setAvatarError(data?.error || 'Could not upload profile photo.')
+        return
+      }
+      if (data?.user) {
+        onUserUpdated?.(data.user)
+      }
+      setAvatarStatus(data?.message || 'Profile photo updated.')
+    } catch {
+      setAvatarError('Unable to reach the server. Please try again.')
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setAvatarError('')
+    setAvatarStatus('')
+    setAvatarBusy(true)
+    try {
+      const { response, data } = await deleteUserAvatar()
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        setAvatarError(data?.error || 'Could not remove profile photo.')
+        return
+      }
+      if (data?.user) {
+        onUserUpdated?.(data.user)
+      }
+      setAvatarStatus(data?.message || 'Profile photo removed.')
+    } catch {
+      setAvatarError('Unable to reach the server. Please try again.')
+    } finally {
+      setAvatarBusy(false)
     }
   }
 
@@ -485,8 +543,49 @@ export function SettingsPane({
                   </span>
                 </div>
 
+                <FeedbackNotice message={avatarError} tone="danger" />
+                <FeedbackNotice message={avatarStatus} tone="success" />
                 <FeedbackNotice message={timezoneError} tone="danger" />
                 <FeedbackNotice message={timezoneStatus} tone="success" />
+
+                <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b crm-border">
+                  <div className="flex items-center gap-3">
+                    <UserAvatar
+                      email={email}
+                      avatarUrl={user?.avatar_url}
+                      size="lg"
+                    />
+                    <div>
+                      <div className="text-xs font-medium text-main">Profile photo</div>
+                      <p className="text-[11px] text-sub">
+                        PNG, JPEG, or WebP up to 1 MB. Shown in the sidebar and workspace directory.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer">
+                      <span>{avatarBusy ? 'Updating...' : 'Upload photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={avatarBusy}
+                        onChange={handleUploadAvatar}
+                      />
+                    </label>
+                    {user?.avatar_url ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={avatarBusy}
+                        onClick={handleRemoveAvatar}
+                        className="px-3 py-1.5 text-xs font-medium"
+                      >
+                        Remove
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
 
                 <form
                   onSubmit={handleSaveTimezone}

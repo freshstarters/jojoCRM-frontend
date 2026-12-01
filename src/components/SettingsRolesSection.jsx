@@ -129,6 +129,7 @@ export function SettingsRolesSection({
     [enabledObjectKeys],
   )
 
+  const customTablesProp = workspace?.custom_tables
   const objectRows = useMemo(() => {
     const base = [
       { key: 'account', label: 'Account', kind: 'Core' },
@@ -147,8 +148,8 @@ export function SettingsRolesSection({
       { key: 'contract', label: 'Contract', kind: 'Pack' },
       { key: 'custom_table', label: 'Custom Tables (Schema)', kind: 'Platform' },
     ]
-    const customTables = Array.isArray(workspace?.custom_tables)
-      ? workspace.custom_tables
+    const customTables = Array.isArray(customTablesProp)
+      ? customTablesProp
       : []
     for (const tbl of customTables) {
       base.push({
@@ -166,7 +167,7 @@ export function SettingsRolesSection({
         b.kind === 'Custom' || b.kind === 'Platform' || enabledKeysSet.has(b.key) ? 0 : 1
       return aActive - bActive
     })
-  }, [contactLabel, enabledKeysSet, workspace?.custom_tables])
+  }, [contactLabel, enabledKeysSet, customTablesProp])
 
   const fieldSchemas = useMemo(
     () => rolesData?.field_schemas || {},

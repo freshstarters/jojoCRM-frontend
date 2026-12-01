@@ -7,6 +7,7 @@ import { FeedbackNotice } from './FeedbackNotice.jsx'
 import { Modal } from './Modal.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
 import { Select } from './Select.jsx'
+import { UserAvatar } from './UserAvatar.jsx'
 
 const INVITE_STATUS_CLASSES = {
   pending: 'badge badge-info',
@@ -613,10 +614,17 @@ export function SettingsPeopleSection({
                   return (
                     <tr key={member.id}>
                       <td className="py-3 px-5 font-medium text-main break-all">
-                        <span>{member.email}</span>
-                        {isCurrentUser ? (
-                          <span className="ml-2 badge badge-neutral">You</span>
-                        ) : null}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UserAvatar
+                            email={member.email}
+                            avatarUrl={member.avatar_url}
+                            size="sm"
+                          />
+                          <span className="truncate">{member.email}</span>
+                          {isCurrentUser ? (
+                            <span className="badge badge-neutral shrink-0">You</span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         {member.is_owner ? (
