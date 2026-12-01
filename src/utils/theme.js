@@ -1,4 +1,77 @@
 const THEME_CHANGE_EVENT = 'jojocrm:theme-change'
+const STORAGE_MODE_KEY = 'jojocrm_theme'
+const STORAGE_BUNDLE_KEY = 'jojocrm_theme_effective'
+
+export const ALLOWED_MODES = ['light', 'dark']
+export const ALLOWED_ACCENT_PRESETS = ['blue', 'slate', 'emerald', 'indigo']
+export const ALLOWED_FONTS = ['inter', 'jakarta', 'system']
+
+export const ACCENT_PRESET_OPTIONS = [
+  { id: 'blue', label: 'Blue', swatch: '#2563EB' },
+  { id: 'slate', label: 'Slate', swatch: '#334155' },
+  { id: 'emerald', label: 'Green', swatch: '#059669' },
+  { id: 'indigo', label: 'Indigo', swatch: '#4F46E5' },
+]
+
+export const FONT_OPTIONS = [
+  { id: 'inter', label: 'Inter (Standard B2B Sans)' },
+  { id: 'jakarta', label: 'Plus Jakarta Sans (Modern Geometric)' },
+  { id: 'system', label: 'System UI (Native OS)' },
+]
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+
+export function isValidHexColor(value) {
+  return typeof value === 'string' && HEX_COLOR_RE.test(value.trim())
+}
+
+function hexToRgb(hex) {
+  const clean = hex.trim().replace('#', '')
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  }
+}
+
+function mixRgb(a, b, weightB) {
+  const wA = 1 - weightB
+  return {
+    r: Math.round(a.r * wA + b.r * weightB),
+    g: Math.round(a.g * wA + b.g * weightB),
+    b: Math.round(a.b * wA + b.b * weightB),
+  }
+}
+
+function rgbToHex({ r, g, b }) {
+  const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase()
+}
+
+function rgba({ r, g, b }, alpha) {
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+const CUSTOM_CSS_VARS = [
+  '--brand-primary',
+  '--brand-hover',
+  '--brand-soft',
+  '--brand-text',
+  '--grad-glow-1',
+  '--grad-glow-2',
+  '--grad-glow-3',
+  '--bg-canvas',
+  '--bg-gradient-base',
+  '--bg-surface',
+  '--bg-sidebar',
+  '--bg-subtle',
+]
+
+function clearCustomCssVars(style) {
+  for (const prop of CUSTOM_CSS_VARS) {
+    style.removeProperty(prop)
+  }
+}
 
 export function readCurrentTheme() {
   if (typeof document === 'undefined') {
@@ -9,11 +82,46 @@ export function readCurrentTheme() {
     : 'light'
 }
 
+export function readCurrentAccent() {
+  if (typeof document === 'undefined') {
+    return 'blue'
+  }
+  const attr = document.documentElement.getAttribute('data-accent') || 'blue'
+  return ALLOWED_ACCENT_PRESETS.includes(attr) ? attr : 'blue'
+}
+
+export function readCurrentFont() {
+  if (typeof document === 'undefined') {
+    return 'inter'
+  }
+  const attr = document.documentElement.getAttribute('data-font') || 'inter'
+  return ALLOWED_FONTS.includes(attr) ? attr : 'inter'
+}
+
+export function readCurrentLogoUrl() {
+  if (typeof document === 'undefined') {
+    return ''
+  }
+  return document.documentElement.getAttribute('data-logo-url') || ''
+}
+
 export function applyThemeToDocument(nextTheme) {
   if (typeof document === 'undefined') {
     return
   }
   const normalizedTheme = nextTheme === 'dark' ? 'dark' : 'light'
+  try {
+    const rawBundle = window.localStorage.getItem(STORAGE_BUNDLE_KEY)
+    if (rawBundle) {
+      const parsed = JSON.parse(rawBundle)
+      if (parsed && typeof parsed === 'object') {
+        applyEffectiveTheme({ ...parsed, mode: normalizedTheme })
+        return
+      }
+    }
+  } catch {
+    // Fallback to attribute toggle below
+  }
   const html = document.documentElement
   html.setAttribute('data-theme', normalizedTheme)
   if (normalizedTheme === 'dark') {
@@ -22,7 +130,7 @@ export function applyThemeToDocument(nextTheme) {
     html.classList.remove('dark')
   }
   try {
-    window.localStorage.setItem('jojocrm_theme', normalizedTheme)
+    window.localStorage.setItem(STORAGE_MODE_KEY, normalizedTheme)
   } catch {
     // Ignore storage errors in restricted environments
   }
@@ -30,6 +138,116 @@ export function applyThemeToDocument(nextTheme) {
     window.dispatchEvent(
       new CustomEvent(THEME_CHANGE_EVENT, { detail: normalizedTheme }),
     )
+  }
+}
+
+export function applyEffectiveTheme(effective) {
+  if (typeof document === 'undefined' || !effective) {
+    return
+  }
+  const html = document.documentElement
+  const mode = effective.mode === 'dark' ? 'dark' : 'light'
+  const accentPreset = ALLOWED_ACCENT_PRESETS.includes(effective.accent_preset)
+    ? effective.accent_preset
+    : 'blue'
+  const fontKey = ALLOWED_FONTS.includes(effective.font_key)
+    ? effective.font_key
+    : 'inter'
+
+  html.setAttribute('data-theme', mode)
+  if (mode === 'dark') {
+    html.classList.add('dark')
+  } else {
+    html.classList.remove('dark')
+  }
+  html.setAttribute('data-accent', accentPreset)
+  html.setAttribute('data-font', fontKey)
+  if (typeof effective.logo_url === 'string' && effective.logo_url.trim()) {
+    html.setAttribute('data-logo-url', effective.logo_url.trim())
+  } else if ('logo_url' in effective) {
+    html.removeAttribute('data-logo-url')
+  }
+
+  const style = html.style
+  clearCustomCssVars(style)
+
+  if (isValidHexColor(effective.primary_color)) {
+    const primaryRgb = hexToRgb(effective.primary_color)
+    const hoverHex = rgbToHex(mixRgb(primaryRgb, { r: 0, g: 0, b: 0 }, 0.16))
+    const textHex =
+      mode === 'dark'
+        ? rgbToHex(mixRgb(primaryRgb, { r: 255, g: 255, b: 255 }, 0.38))
+        : effective.primary_color.trim().toUpperCase()
+    style.setProperty('--brand-primary', effective.primary_color.trim().toUpperCase())
+    style.setProperty('--brand-hover', hoverHex)
+    style.setProperty('--brand-soft', rgba(primaryRgb, mode === 'dark' ? 0.22 : 0.12))
+    style.setProperty('--brand-text', textHex)
+    style.setProperty('--grad-glow-1', rgba(primaryRgb, mode === 'dark' ? 0.3 : 0.22))
+  }
+
+  if (isValidHexColor(effective.accent_color)) {
+    const accentRgb = hexToRgb(effective.accent_color)
+    style.setProperty('--grad-glow-2', rgba(accentRgb, mode === 'dark' ? 0.22 : 0.18))
+    style.setProperty('--grad-glow-3', rgba(accentRgb, mode === 'dark' ? 0.16 : 0.12))
+  }
+
+  if (isValidHexColor(effective.surface_color)) {
+    const surfaceRgb = hexToRgb(effective.surface_color)
+    if (mode === 'dark') {
+      const darkBase = { r: 9, g: 9, b: 11 }
+      const darkMid = { r: 15, g: 18, b: 26 }
+      const darkCard = { r: 24, g: 24, b: 29 }
+      const darkSidebar = { r: 18, g: 18, b: 23 }
+      const canvasHex = rgbToHex(mixRgb(darkBase, surfaceRgb, 0.14))
+      const midHex = rgbToHex(mixRgb(darkMid, surfaceRgb, 0.18))
+      const cardRgb = mixRgb(darkCard, surfaceRgb, 0.18)
+      const sidebarRgb = mixRgb(darkSidebar, surfaceRgb, 0.18)
+      style.setProperty('--bg-canvas', canvasHex)
+      style.setProperty(
+        '--bg-gradient-base',
+        `linear-gradient(135deg, ${canvasHex} 0%, ${midHex} 55%, ${canvasHex} 100%)`,
+      )
+      style.setProperty('--bg-surface', rgba(cardRgb, 0.44))
+      style.setProperty('--bg-sidebar', rgba(sidebarRgb, 0.48))
+      style.setProperty('--bg-subtle', rgba(cardRgb, 0.34))
+    } else {
+      const white = { r: 255, g: 255, b: 255 }
+      const canvasRgb = mixRgb(surfaceRgb, white, 0.28)
+      const midRgb = mixRgb(surfaceRgb, white, 0.12)
+      const endRgb = mixRgb(surfaceRgb, { r: 203, g: 213, b: 225 }, 0.25)
+      const cardRgb = mixRgb(surfaceRgb, white, 0.65)
+      const sidebarRgb = mixRgb(surfaceRgb, white, 0.58)
+      style.setProperty('--bg-canvas', rgbToHex(canvasRgb))
+      style.setProperty(
+        '--bg-gradient-base',
+        `linear-gradient(135deg, ${rgbToHex(canvasRgb)} 0%, ${rgbToHex(midRgb)} 50%, ${rgbToHex(endRgb)} 100%)`,
+      )
+      style.setProperty('--bg-surface', rgba(cardRgb, 0.42))
+      style.setProperty('--bg-sidebar', rgba(sidebarRgb, 0.48))
+      style.setProperty('--bg-subtle', rgba(cardRgb, 0.32))
+    }
+  }
+
+  try {
+    window.localStorage.setItem(STORAGE_MODE_KEY, mode)
+    window.localStorage.setItem(
+      STORAGE_BUNDLE_KEY,
+      JSON.stringify({
+        mode,
+        accent_preset: accentPreset,
+        font_key: fontKey,
+        primary_color: effective.primary_color || '',
+        accent_color: effective.accent_color || '',
+        surface_color: effective.surface_color || '',
+        logo_url: effective.logo_url || '',
+      }),
+    )
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: mode }))
   }
 }
 
@@ -41,7 +259,7 @@ export function subscribeThemeChange(listener) {
     listener(event?.detail === 'dark' ? 'dark' : readCurrentTheme())
   }
   function handleStorageEvent(event) {
-    if (event.key === 'jojocrm_theme') {
+    if (event.key === STORAGE_MODE_KEY || event.key === STORAGE_BUNDLE_KEY) {
       listener(readCurrentTheme())
     }
   }
@@ -58,7 +276,15 @@ export function initSavedTheme() {
     return
   }
   try {
-    const saved = window.localStorage.getItem('jojocrm_theme')
+    const rawBundle = window.localStorage.getItem(STORAGE_BUNDLE_KEY)
+    if (rawBundle) {
+      const parsed = JSON.parse(rawBundle)
+      if (parsed && typeof parsed === 'object') {
+        applyEffectiveTheme(parsed)
+        return
+      }
+    }
+    const saved = window.localStorage.getItem(STORAGE_MODE_KEY)
     if (saved === 'dark' || saved === 'light') {
       applyThemeToDocument(saved)
     }
