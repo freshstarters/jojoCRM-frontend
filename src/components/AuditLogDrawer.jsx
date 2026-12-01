@@ -3,6 +3,7 @@ import { fetchWorkspaceAudit } from '../service/crmService.js'
 import { Button } from './Button.jsx'
 import { Drawer } from './Drawer.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
+import { ClearFilterIcon } from './Icons.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
 import { Select } from './Select.jsx'
 
@@ -347,6 +348,26 @@ export function AuditLogDrawer({
               options={ACTION_OPTIONS}
             />
           </div>
+          {hasActiveFilters ? (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setPage(1)
+                  setSearch('')
+                  setDebouncedSearch('')
+                  setActorKind('')
+                  setObjectType('')
+                  setAction('')
+                }}
+                className="px-2.5 py-1 text-xs inline-flex items-center gap-1.5"
+              >
+                <ClearFilterIcon />
+                <span>Clear filters</span>
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <FeedbackNotice tone="danger" message={error} />

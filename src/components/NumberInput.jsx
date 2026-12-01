@@ -1,3 +1,5 @@
+import { ChevronDownIcon, ChevronUpIcon } from './Icons.jsx'
+
 /**
  * NumberInput — custom stepper matching the .crm-number-wrap template pattern.
  *
@@ -76,7 +78,7 @@ export function NumberInput({
               disabled={disabled}
               onClick={() => bump(1)}
             >
-              &#9652;
+              <ChevronUpIcon className="w-2.5 h-2.5" />
             </button>
             <button
               type="button"
@@ -85,7 +87,7 @@ export function NumberInput({
               disabled={disabled}
               onClick={() => bump(-1)}
             >
-              &#9662;
+              <ChevronDownIcon className="w-2.5 h-2.5" />
             </button>
           </>
         ) : (

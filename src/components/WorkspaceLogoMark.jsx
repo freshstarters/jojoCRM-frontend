@@ -33,14 +33,14 @@ export function WorkspaceLogoMark({
         src={resolvedUrl}
         alt={`${workspaceName || 'Workspace'} logo`}
         onError={() => setImgError(true)}
-        className={`${sizeClass} rounded-md object-cover border crm-border shrink-0 shadow-sm bg-[var(--bg-modal)] ${className}`.trim()}
+        className={`${sizeClass} rounded-full object-cover border crm-border shrink-0 shadow-sm bg-[var(--bg-modal)] ${className}`.trim()}
       />
     )
   }
 
   return (
     <div
-      className={`${sizeClass} rounded-md btn-primary flex items-center justify-center font-bold shrink-0 shadow-sm ${className}`.trim()}
+      className={`${sizeClass} rounded-full btn-primary flex items-center justify-center font-bold shrink-0 shadow-sm ${className}`.trim()}
       aria-hidden="true"
     >
       {initial}
