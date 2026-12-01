@@ -4,6 +4,7 @@ import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
+import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection.jsx'
 import { SettingsInvoiceStatusesSection } from '../components/SettingsInvoiceStatusesSection.jsx'
 import { SettingsLayoutsSection } from '../components/SettingsLayoutsSection.jsx'
 import { SettingsPacksSection } from '../components/SettingsPacksSection.jsx'
@@ -53,6 +54,8 @@ export function SettingsPane({
   activeTab: controlledTab,
   onTabChange,
   onWorkspaceUpdated,
+  themeData = null,
+  onThemeUpdated,
   onUserUpdated,
   onAuditRecorded,
   onSessionExpired,
@@ -948,6 +951,16 @@ export function SettingsPane({
         <SettingsLayoutsSection
           workspace={workspace}
           permissions={permissions}
+          onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'appearance' && (
+        <SettingsAppearanceSection
+          workspace={workspace}
+          themeData={themeData}
+          onThemeUpdated={onThemeUpdated}
           onAuditRecorded={onAuditRecorded}
           onSessionExpired={onSessionExpired}
         />

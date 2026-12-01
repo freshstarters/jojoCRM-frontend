@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
+import { AppearancePopover } from '../components/AppearancePopover.jsx'
 import { AuditLogDrawer } from '../components/AuditLogDrawer.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -7,6 +8,7 @@ import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
+import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import {
   buildSidebarGroups,
   getActiveTableSummary,
@@ -296,6 +298,8 @@ export function WorkspaceShell({
   onViewUrlChange,
   onPageUrlChange,
   onWorkspaceUpdated,
+  themeData = null,
+  onThemeUpdated,
   errorMessage,
   onLogout,
   onUserUpdated,
@@ -480,9 +484,11 @@ export function WorkspaceShell({
           {/* Workspace Header Card */}
           <Card className="sb-brand-card p-2 rounded-lg flex items-center justify-between">
             <div className="flex items-center space-x-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-md btn-primary flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
-                {workspaceInitial}
-              </div>
+              <WorkspaceLogoMark
+                workspaceName={workspaceName}
+                logoUrl={themeData?.effective?.logo_url}
+                size="md"
+              />
               <div className="sb-label min-w-0">
                 <div className="flex items-center space-x-1.5">
                   <span className="font-semibold text-sm text-main truncate">
@@ -681,7 +687,17 @@ export function WorkspaceShell({
                 <polyline points="12 6 12 12 16 14" />
               </svg>
             </Button>
-            <ThemeToggleButton />
+            <ThemeToggleButton
+              workspaceSlug={workspace?.slug || ''}
+              onThemeUpdated={onThemeUpdated}
+            />
+            <AppearancePopover
+              workspaceSlug={workspace?.slug || ''}
+              themeData={themeData}
+              onThemeUpdated={onThemeUpdated}
+              onOpenSettingsAppearance={() => selectPane('settings', 'appearance')}
+              onSessionExpired={onSessionExpired}
+            />
             {onLogout && (
               <Button
                 type="button"
@@ -746,6 +762,8 @@ export function WorkspaceShell({
               activeTab={resolvedPane.subtab}
               onTabChange={(nextTab) => selectPane('settings', nextTab)}
               onWorkspaceUpdated={onWorkspaceUpdated}
+              themeData={themeData}
+              onThemeUpdated={onThemeUpdated}
               onUserUpdated={onUserUpdated}
               onAuditRecorded={handleAuditRecorded}
               onSessionExpired={onSessionExpired}

@@ -20,6 +20,7 @@ import {
   INSPECTABLE_OBJECT_PANES,
   buildWorkspacePath,
 } from './utils/catalog.js'
+import { applyEffectiveTheme } from './utils/theme.js'
 
 const AcceptInviteScreen = lazy(() =>
   import('./screens/AcceptInviteScreen.jsx').then((m) => ({
@@ -503,6 +504,22 @@ function App() {
     )
   }
 
+  const handleThemeUpdated = useCallback((nextThemeBundle) => {
+    if (!nextThemeBundle) return
+    if (nextThemeBundle.effective) {
+      applyEffectiveTheme(nextThemeBundle.effective)
+    }
+    setWorkspaceData((prev) =>
+      prev ? { ...prev, theme: nextThemeBundle } : prev
+    )
+  }, [])
+
+  useEffect(() => {
+    if (workspaceData?.theme?.effective) {
+      applyEffectiveTheme(workspaceData.theme.effective)
+    }
+  }, [workspaceData?.theme])
+
   const handleSessionExpired = useCallback((message = '') => {
     clearWorkspaceClientCaches({ broadcast: false })
     setWorkspaceData(null)
@@ -819,6 +836,8 @@ function App() {
         onViewUrlChange={handleViewUrlChange}
         onPageUrlChange={handlePageUrlChange}
         onWorkspaceUpdated={handleWorkspaceUpdated}
+        themeData={workspaceData?.theme || null}
+        onThemeUpdated={handleThemeUpdated}
         errorMessage={effectiveError}
         onLogout={handleLogout}
         onUserUpdated={handleUserUpdated}
