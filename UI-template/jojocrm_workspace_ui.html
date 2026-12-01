@@ -1548,7 +1548,7 @@
         <!-- Workspace Switcher Header -->
         <div class="sb-brand-card p-2 rounded-lg crm-card flex items-center justify-between">
           <div class="flex items-center space-x-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-md btn-primary flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+            <div class="w-8 h-8 rounded-full btn-primary flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
               K
             </div>
             <div class="sb-label min-w-0">
@@ -1863,10 +1863,12 @@
                 <label class="block text-[11px] font-medium text-sub mb-1.5">Surface Mode</label>
                 <div class="grid grid-cols-2 gap-2">
                   <button onclick="setThemeMode('light')" id="modeBtnLight" class="btn-secondary py-1.5 text-xs font-medium flex items-center justify-center space-x-1.5 border-blue-500">
-                    <span>☀️ Light</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <span>Light</span>
                   </button>
                   <button onclick="setThemeMode('dark')" id="modeBtnDark" class="btn-secondary py-1.5 text-xs font-medium flex items-center justify-center space-x-1.5">
-                    <span>🌙 Dark</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <span>Dark</span>
                   </button>
                 </div>
               </div>
@@ -2468,6 +2470,10 @@
                 <option value="closing_soon">View: Closing This Month</option>
                 <option value="owner_only">View: Owner-Only Deals</option>
               </select>
+              <button type="button" onclick="document.getElementById('dealSearch').value=''; document.getElementById('savedViewSelect').value='all'; applyDealSavedView('all');" class="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center space-x-1.5">
+                <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="20" y1="9" x2="16" y2="13"/><line x1="16" y1="9" x2="20" y2="13"/></svg>
+                <span>Clear filters</span>
+              </button>
 
               <!-- Convert Lead Button -->
               <button onclick="openConvertLeadModal()" class="btn-secondary px-3 py-1.5 text-xs flex items-center space-x-1.5">
@@ -2654,6 +2660,10 @@
                   <option value="Paid">Paid</option>
                   <option value="Void">Void</option>
                 </select>
+                <button type="button" onclick="document.getElementById('invoiceSearch').value=''; document.getElementById('invoiceStatusFilter').value='ALL'; refreshInvoiceStats(); renderInvoicesTable();" class="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center space-x-1.5">
+                  <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="20" y1="9" x2="16" y2="13"/><line x1="16" y1="9" x2="20" y2="13"/></svg>
+                  <span>Clear filters</span>
+                </button>
               </div>
             </div>
 
@@ -6760,14 +6770,22 @@
       decBtn.type = 'button';
       decBtn.className = 'crm-number-btn';
       decBtn.setAttribute('aria-label', 'Decrease value');
-      decBtn.textContent = isCompact ? '▾' : '−';
+      if (isCompact) {
+        decBtn.innerHTML = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+      } else {
+        decBtn.textContent = '−';
+      }
       decBtn.onclick = () => bump(-1);
 
       const incBtn = document.createElement('button');
       incBtn.type = 'button';
       incBtn.className = 'crm-number-btn';
       incBtn.setAttribute('aria-label', 'Increase value');
-      incBtn.textContent = isCompact ? '▴' : '+';
+      if (isCompact) {
+        incBtn.innerHTML = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+      } else {
+        incBtn.textContent = '+';
+      }
       incBtn.onclick = () => bump(1);
 
       if (isCompact) {
