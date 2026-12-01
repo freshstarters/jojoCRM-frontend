@@ -353,6 +353,7 @@ export function buildSidebarGroups(workspace) {
           enabled: true,
           subtabs: customTableSubtabs,
         },
+        ...pinnedCustomTableItems,
         {
           id: 'settings',
           label: 'Settings',

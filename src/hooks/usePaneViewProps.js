@@ -35,6 +35,8 @@ export function usePaneViewProps({
       selectable: Boolean(pane?.rights?.canUpdate || pane?.rights?.canDelete),
       selectedIds: pane?.selectedIds || [],
       onSelectAllOnPage: pane?.selectAllOnPage,
+      hasActiveFilters: Boolean(pane?.hasActiveFilters),
+      onClearFilters: pane?.clearFilters,
     }),
     [
       columns,
@@ -47,6 +49,8 @@ export function usePaneViewProps({
       pane?.rights?.canDelete,
       pane?.selectedIds,
       pane?.selectAllOnPage,
+      pane?.hasActiveFilters,
+      pane?.clearFilters,
     ],
   )
 

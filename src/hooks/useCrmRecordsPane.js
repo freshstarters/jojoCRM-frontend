@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createCrmRecord,
   deleteCrmRecord,
@@ -147,6 +147,21 @@ export function useCrmRecordsPane({
     },
     [setPage],
   )
+
+  const hasActiveFilters = useMemo(() => {
+    if ((search || '').trim()) return true
+    return Object.values(filters || {}).some((val) =>
+      Array.isArray(val) ? val.length > 0 : Boolean(String(val ?? '').trim()),
+    )
+  }, [search, filters])
+
+  const clearFilters = useCallback(() => {
+    setSelectedIds([])
+    setPage(1)
+    setFilters({})
+    setSearch('')
+    setDebouncedSearch('')
+  }, [setPage])
 
   const setSort = useCallback(
     (field, dir = 'desc') => {
@@ -577,6 +592,8 @@ export function useCrmRecordsPane({
     setSearch: updateSearch,
     filters,
     updateFilter,
+    hasActiveFilters,
+    clearFilters,
     sortBy,
     sortDir,
     setSort,
