@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -31,9 +31,11 @@ export function CustomTableModal({
   const [showInSidebar, setShowInSidebar] = useState(false)
   const [defaultStaffAccess, setDefaultStaffAccess] = useState('crud')
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const openSyncKey = open ? `${mode}:${table?.object_key || 'new'}` : ''
+  const [prevOpenSyncKey, setPrevOpenSyncKey] = useState('')
 
-  useEffect(() => {
-    if (!open) return
+  if (openSyncKey && prevOpenSyncKey !== openSyncKey) {
+    setPrevOpenSyncKey(openSyncKey)
     setConfirmDeleteOpen(false)
     if (isEdit) {
       setName(table.name || '')
@@ -49,7 +51,9 @@ export function CustomTableModal({
       setShowInSidebar(false)
       setDefaultStaffAccess('crud')
     }
-  }, [open, isEdit, table])
+  } else if (!openSyncKey && prevOpenSyncKey) {
+    setPrevOpenSyncKey('')
+  }
 
   function handleSubmit(e) {
     e.preventDefault()

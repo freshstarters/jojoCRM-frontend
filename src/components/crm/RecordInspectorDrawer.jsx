@@ -26,6 +26,7 @@ export function RecordInspectorDrawer({
   contactLabel = 'Contact',
   contactPluralLabel = '',
   workspaceSlug,
+  workspaceName = '',
   userTimezone = 'Africa/Accra',
   assignees = [],
   roles = [],
@@ -134,7 +135,7 @@ export function RecordInspectorDrawer({
         onClose={onClose}
         variant="default"
         headerLeading={
-          <WorkspaceLogoMark workspaceName={workspaceSlug || 'W'} size="sm" />
+          <WorkspaceLogoMark workspaceName={workspaceName || workspaceSlug || 'W'} size="sm" />
         }
         title={record?.display_label || `${objectLabel} Inspector`}
         subtitle={subtitle || (record?.record_code ? `${record.record_code} · ${objectLabel}` : '')}

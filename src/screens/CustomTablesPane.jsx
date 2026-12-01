@@ -120,31 +120,40 @@ export function CustomTablesPane({
 
   const activeObjectKey = activeTable?.object_key || ''
 
-  const loadTables = useCallback(async () => {
-    if (!workspaceSlug) return
-    setTablesLoading(true)
-    setTablesError('')
-    try {
-      const { response, data } = await listCustomTables(workspaceSlug)
-      if (!response.ok) {
-        if (response.status === 401) {
-          onSessionExpired?.(data?.error || data?.detail)
-          return
-        }
-        setTablesError(data?.error || 'Could not load custom tables.')
-        return
-      }
-      setTablesData(data)
-    } catch {
-      setTablesError('Network error while loading custom tables.')
-    } finally {
-      setTablesLoading(false)
-    }
-  }, [workspaceSlug, onSessionExpired])
+  const [tablesRefreshTick, setTablesRefreshTick] = useState(0)
+  const [recordsRefreshTick, setRecordsRefreshTick] = useState(0)
+
+  const loadTables = useCallback(() => {
+    setTablesRefreshTick((prev) => prev + 1)
+  }, [])
 
   useEffect(() => {
-    loadTables()
-  }, [loadTables, permissionsRevision])
+    if (!workspaceSlug) return undefined
+    let cancelled = false
+    listCustomTables(workspaceSlug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setTablesError(data?.error || 'Could not load custom tables.')
+          return
+        }
+        setTablesError('')
+        setTablesData(data)
+      })
+      .catch(() => {
+        if (!cancelled) setTablesError('Network error while loading custom tables.')
+      })
+      .finally(() => {
+        if (!cancelled) setTablesLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceSlug, tablesRefreshTick, permissionsRevision, onSessionExpired])
 
   useEffect(() => {
     if (!workspaceSlug) return
@@ -238,7 +247,9 @@ export function CustomTablesPane({
   }, [records])
 
   // Reset per-table state when switching subtabs
-  useEffect(() => {
+  const [prevObjectKey, setPrevObjectKey] = useState(activeObjectKey)
+  if (prevObjectKey !== activeObjectKey) {
+    setPrevObjectKey(activeObjectKey)
     setSortBy('')
     setSortDir('desc')
     setSelectedTagIds([])
@@ -247,42 +258,49 @@ export function CustomTablesPane({
     setSelectedIds([])
     setBulkError('')
     setPage(1)
-  }, [activeObjectKey])
+  }
 
-  const loadRecords = useCallback(async () => {
+  const loadRecords = useCallback(() => {
+    setRecordsRefreshTick((prev) => prev + 1)
+  }, [])
+
+  useEffect(() => {
     if (!workspaceSlug || !activeObjectKey) {
-      setRecordsData(null)
-      return
+      return undefined
     }
     const objRights = permissions?.object_rights?.[activeObjectKey] || {}
     if (!isOwner && objRights.read === false) {
-      setRecordsData(null)
-      setRecordsError('Your role does not have read permission for this table.')
-      return
+      return undefined
     }
-    setRecordsLoading(true)
-    setRecordsError('')
-    try {
-      const { response, data } = await listCrmRecords(workspaceSlug, activeObjectKey, {
-        page,
-        page_size: 25,
-        ...(debouncedSearch ? { q: debouncedSearch } : {}),
-        ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
-        ...(selectedTagIds.length ? { tag_ids: selectedTagIds.join(',') } : {}),
-      })
-      if (!response.ok) {
-        if (response.status === 401) {
-          onSessionExpired?.(data?.error || data?.detail)
+    let cancelled = false
+    listCrmRecords(workspaceSlug, activeObjectKey, {
+      page,
+      page_size: 25,
+      ...(debouncedSearch ? { q: debouncedSearch } : {}),
+      ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+      ...(selectedTagIds.length ? { tag_ids: selectedTagIds.join(',') } : {}),
+    })
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setRecordsError(data?.error || 'Could not load rows.')
           return
         }
-        setRecordsError(data?.error || 'Could not load rows.')
-        return
-      }
-      setRecordsData(data)
-    } catch {
-      setRecordsError('Network error while loading rows.')
-    } finally {
-      setRecordsLoading(false)
+        setRecordsError('')
+        setRecordsData(data)
+      })
+      .catch(() => {
+        if (!cancelled) setRecordsError('Network error while loading rows.')
+      })
+      .finally(() => {
+        if (!cancelled) setRecordsLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
   }, [
     workspaceSlug,
@@ -294,12 +312,9 @@ export function CustomTablesPane({
     selectedTagIds,
     permissions,
     isOwner,
+    recordsRefreshTick,
     onSessionExpired,
   ])
-
-  useEffect(() => {
-    loadRecords()
-  }, [loadRecords])
 
   const openInspectorForId = useCallback(
     async (recordId) => {
@@ -335,8 +350,17 @@ export function CustomTablesPane({
 
   useEffect(() => {
     if (urlInspectRecordId && activeObjectKey) {
-      openInspectorForId(urlInspectRecordId)
+      let cancelled = false
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          openInspectorForId(urlInspectRecordId)
+        }
+      })
+      return () => {
+        cancelled = true
+      }
     }
+    return undefined
   }, [urlInspectRecordId, activeObjectKey, openInspectorForId])
 
   const effectiveVisibleCols = savedViews.visibleColumnKeys || defaultColumnKeys
@@ -775,6 +799,13 @@ export function CustomTablesPane({
         selectedTagIds={selectedTagIds}
         onTagFilterChange={(nextTags) => {
           setSelectedTagIds(nextTags)
+          setPage(1)
+        }}
+        hasActiveFilters={Boolean(searchInput.trim() || selectedTagIds.length > 0)}
+        onClearFilters={() => {
+          setSearchInput('')
+          setDebouncedSearch('')
+          setSelectedTagIds([])
           setPage(1)
         }}
         loading={recordsLoading}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { isFieldHidden, isFieldReadOnly } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
@@ -26,14 +26,16 @@ export function CustomRecordModal({
   onSessionExpired,
 }) {
   const isEdit = mode === 'edit' && Boolean(record)
-  const fields = table?.fields || []
+  const fields = useMemo(() => table?.fields || [], [table?.fields])
 
   const [values, setValues] = useState({})
   const [visibility, setVisibility] = useState('workspace')
   const [sharedRoleId, setSharedRoleId] = useState('')
+  const openSyncKey = open ? `${mode}:${table?.object_key || ''}:${record?.id || ''}` : ''
+  const [prevOpenSyncKey, setPrevOpenSyncKey] = useState('')
 
-  useEffect(() => {
-    if (!open) return
+  if (openSyncKey && prevOpenSyncKey !== openSyncKey) {
+    setPrevOpenSyncKey(openSyncKey)
     const nextValues = {}
     for (const field of fields) {
       if (field.field_type === 'script') continue
@@ -50,7 +52,9 @@ export function CustomRecordModal({
     setSharedRoleId(
       isEdit && record.shared_role_id ? String(record.shared_role_id) : '',
     )
-  }, [open, isEdit, record, fields])
+  } else if (!openSyncKey && prevOpenSyncKey) {
+    setPrevOpenSyncKey('')
+  }
 
   const targetLabelMap = {}
   for (const t of relationTargets || []) {

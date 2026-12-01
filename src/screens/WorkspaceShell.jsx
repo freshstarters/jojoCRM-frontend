@@ -8,6 +8,7 @@ import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
+import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import {
   buildSidebarGroups,
@@ -412,8 +413,6 @@ export function WorkspaceShell({
   )
 
   const workspaceName = workspace?.name || 'Workspace'
-  const workspaceInitial = workspaceName.trim().charAt(0).toUpperCase() || 'W'
-  const userInitial = user?.email?.trim().charAt(0).toUpperCase() || ''
   const roleLabel =
     permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
   const canManageUsers = Boolean(
@@ -431,6 +430,10 @@ export function WorkspaceShell({
   function handleOpenLinkedRecord(paneId, recordId, subtabId = '') {
     if (!paneId || !recordId) return
     setMobileSidebarOpen(false)
+    if (String(paneId).startsWith('custom_')) {
+      onInspectRecord?.(recordId, { paneId: 'custom-tables', subtabId: paneId })
+      return
+    }
     const targetSubtab =
       subtabId ||
       (paneId === 'deals'
@@ -596,22 +599,33 @@ export function WorkspaceShell({
         {user?.email && (
           <div className="p-2.5 border-t crm-border">
             <div
-              className="sb-compact-only mx-auto w-8 h-8 rounded-full crm-subtle items-center justify-center text-xs font-semibold text-main select-none"
+              className="sb-compact-only mx-auto items-center justify-center select-none"
               data-tooltip={user.email}
               tabIndex={0}
               aria-label={user.email}
             >
-              {userInitial}
+              <UserAvatar
+                email={user.email}
+                avatarUrl={user.avatar_url}
+                size="md"
+              />
             </div>
-            <div className="sb-collapse-hide px-2 py-1 space-y-1">
-              <div className="text-xs text-sub truncate">{user.email}</div>
-              <span
-                className={`badge ${
-                  permissions?.is_owner ? 'badge-info' : 'badge-neutral'
-                }`}
-              >
-                {roleLabel}
-              </span>
+            <div className="sb-collapse-hide px-2 py-1 flex items-center gap-2.5">
+              <UserAvatar
+                email={user.email}
+                avatarUrl={user.avatar_url}
+                size="md"
+              />
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-xs text-sub truncate">{user.email}</div>
+                <span
+                  className={`badge ${
+                    permissions?.is_owner ? 'badge-info' : 'badge-neutral'
+                  }`}
+                >
+                  {roleLabel}
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -964,7 +978,7 @@ export function WorkspaceShell({
                     </h1>
                     <p className="text-xs text-sub mt-0.5">
                       {resolvedPane.status === 'disabled'
-                        ? `${resolvedPane.item?.label} is not active in this workspace. Enable a pack or turn on the table in Settings -> Packs.`
+                        ? `${resolvedPane.item?.label} is not active in this workspace. Enable a pack or turn on the table in Settings / Packs.`
                         : 'This workspace route does not match an active pane.'}
                     </p>
                   </div>

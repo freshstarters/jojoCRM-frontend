@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ArrowDownIcon, ArrowUpIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
 
@@ -20,6 +21,7 @@ export function DashboardLayoutEditorModal({
 }) {
   const [widgets, setWidgets] = useState(() => initialWidgets.map((w) => ({ ...w })))
   const [error, setError] = useState('')
+  const nextWidgetSeqRef = useRef(1)
 
   function handleMove(fromIdx, toIdx) {
     if (toIdx < 0 || toIdx >= widgets.length) return
@@ -40,7 +42,9 @@ export function DashboardLayoutEditorModal({
 
   function handleAddPreset(entry) {
     setError('')
-    const uniqueId = `w_${entry.preset}_${Date.now()}`
+    const seq = nextWidgetSeqRef.current
+    nextWidgetSeqRef.current += 1
+    const uniqueId = `w_${entry.preset}_${seq}`
     setWidgets((prev) => [
       ...prev,
       {
@@ -121,17 +125,21 @@ export function DashboardLayoutEditorModal({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleMove(idx, idx - 1)}
-                    className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40"
+                    aria-label={`Move ${w.title} up`}
+                    data-tooltip="Move up"
+                    className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
                   >
-                    Up
+                    <ArrowUpIcon className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     disabled={idx >= widgets.length - 1}
                     onClick={() => handleMove(idx, idx + 1)}
-                    className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40"
+                    aria-label={`Move ${w.title} down`}
+                    data-tooltip="Move down"
+                    className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
                   >
-                    Down
+                    <ArrowDownIcon className="w-3.5 h-3.5" />
                   </button>
                 </div>
 

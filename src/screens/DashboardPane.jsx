@@ -466,6 +466,7 @@ export function DashboardPane({
                 index={index}
                 totalCount={arr.length}
                 dashboardData={dashboardData}
+                workspaceSlug={workspaceSlug}
                 contactLabel={contactLabel}
                 contactPlural={contactPlural}
                 userTimezone={userTimezone}
@@ -476,8 +477,11 @@ export function DashboardPane({
                 }}
                 togglingTaskIds={togglingTaskIds}
                 onToggleTask={handleToggleTask}
+                onQuickCreateTask={handleQuickCreateTask}
+                creatingTask={creatingTask}
                 onSelectPane={onSelectPane}
                 onOpenRecord={onOpenRecord}
+                onSessionExpired={onSessionExpired}
                 isDragging={dragIndex === index}
                 isDragOver={dragOverIndex === index && dragIndex !== index}
                 onDragStart={handleDragStart}

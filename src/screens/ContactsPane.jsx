@@ -673,6 +673,122 @@ export function ContactsPane({
         onOpenLinkedRecord={onOpenLinkedRecord}
         onSessionExpired={onSessionExpired}
         badgeText={!hideAccount ? active?.account?.name || 'Standalone' : ''}
+        renderField={(fieldKey) => {
+          if ((fieldKey === 'full_name' || fieldKey === 'name') && !hideName) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-name" label="Name" readOnly={isFieldReadOnly(fr, 'name')} />
+                <input
+                  id="con-insp-name"
+                  type="text"
+                  value={formValues.name}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'name')}
+                  onChange={(e) => setDraft({ ...formValues, name: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'title' && !hideTitle) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-title" label="Title" readOnly={isFieldReadOnly(fr, 'title')} />
+                <input
+                  id="con-insp-title"
+                  type="text"
+                  value={formValues.title}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'title')}
+                  onChange={(e) => setDraft({ ...formValues, title: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'account' && !hideAccount) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-account" label="Account" readOnly={isFieldReadOnly(fr, 'account')} />
+                <RecordRelationPicker
+                  id="con-insp-account"
+                  ariaLabel="Account"
+                  workspaceSlug={workspace?.slug}
+                  objectKey="account"
+                  objectPluralLabel="Accounts"
+                  value={formValues.account_id}
+                  selectedRecord={active?.account || null}
+                  fallbackOptions={pane.optionsData.accounts || []}
+                  emptyLabel="Standalone (no Account)"
+                  searchPlaceholder="Search Accounts..."
+                  getOptionMeta={(acc) => acc.city || acc.email || ''}
+                  onChange={(val) => setDraft({ ...formValues, account_id: val })}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'account')}
+                  onSessionExpired={onSessionExpired}
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'phone' && !hidePhone) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-phone" label="Phone" readOnly={isFieldReadOnly(fr, 'phone')} />
+                <input
+                  id="con-insp-phone"
+                  type="text"
+                  value={formValues.phone}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'phone')}
+                  onChange={(e) => setDraft({ ...formValues, phone: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'email' && !hideEmail) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-email" label="Email" readOnly={isFieldReadOnly(fr, 'email')} />
+                <input
+                  id="con-insp-email"
+                  type="email"
+                  value={formValues.email}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'email')}
+                  onChange={(e) => setDraft({ ...formValues, email: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'sms_consent' && !hideConsent) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-consent" label="SMS consent" readOnly={isFieldReadOnly(fr, 'sms_consent')} />
+                <Select
+                  id="con-insp-consent"
+                  ariaLabel="SMS consent"
+                  value={formValues.sms_consent}
+                  onChange={(val) => setDraft({ ...formValues, sms_consent: val })}
+                  options={CONSENT_FIELD_OPTIONS}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'sms_consent')}
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'notes' && !hideNotes) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="con-insp-notes" label="Notes" readOnly={isFieldReadOnly(fr, 'notes')} />
+                <textarea
+                  id="con-insp-notes"
+                  rows={3}
+                  value={formValues.notes}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'notes')}
+                  onChange={(e) => setDraft({ ...formValues, notes: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          return null
+        }}
         headerActions={
           (canRecordVisit || canCreatePolicy || canCreateTicket) && active ? (
             <div className="flex flex-wrap items-center gap-1.5">

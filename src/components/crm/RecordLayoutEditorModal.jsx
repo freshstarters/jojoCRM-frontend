@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ArrowDownIcon, ArrowUpIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
 
@@ -212,17 +213,19 @@ export function RecordLayoutEditorModal({
                   type="button"
                   disabled={secIdx === 0}
                   onClick={() => handleMoveSection(secIdx, secIdx - 1)}
-                  className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40"
+                  aria-label="Move section up"
+                  className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40 inline-flex items-center justify-center"
                 >
-                  Up
+                  <ArrowUpIcon />
                 </button>
                 <button
                   type="button"
                   disabled={secIdx >= sections.length - 1}
                   onClick={() => handleMoveSection(secIdx, secIdx + 1)}
-                  className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40"
+                  aria-label="Move section down"
+                  className="btn-secondary px-2 py-1 text-[11px] disabled:opacity-40 inline-flex items-center justify-center"
                 >
-                  Down
+                  <ArrowDownIcon />
                 </button>
                 <button
                   type="button"
@@ -263,17 +266,19 @@ export function RecordLayoutEditorModal({
                           type="button"
                           disabled={fIdx === 0}
                           onClick={() => handleMoveField(secIdx, fIdx, -1)}
-                          className="btn-secondary px-2 py-0.5 text-[11px] disabled:opacity-40"
+                          aria-label={`Move ${field.label} up`}
+                          className="btn-secondary px-2 py-0.5 text-[11px] disabled:opacity-40 inline-flex items-center justify-center"
                         >
-                          Up
+                          <ArrowUpIcon />
                         </button>
                         <button
                           type="button"
                           disabled={fIdx >= sec.fields.length - 1}
                           onClick={() => handleMoveField(secIdx, fIdx, 1)}
-                          className="btn-secondary px-2 py-0.5 text-[11px] disabled:opacity-40"
+                          aria-label={`Move ${field.label} down`}
+                          className="btn-secondary px-2 py-0.5 text-[11px] disabled:opacity-40 inline-flex items-center justify-center"
                         >
-                          Down
+                          <ArrowDownIcon />
                         </button>
                       </div>
                     </div>

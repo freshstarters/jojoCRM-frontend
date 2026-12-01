@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { isFieldHidden } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
+import { ArrowDownIcon, ArrowUpIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 
 export function ColumnPickerModal({
@@ -137,9 +138,9 @@ export function ColumnPickerModal({
                     disabled={idx === 0}
                     onClick={() => handleMove(col.key, 'up')}
                     aria-label={`Move ${col.label} up`}
-                    className="px-1.5 py-0.5 text-[11px]"
+                    className="px-1.5 py-0.5 text-[11px] inline-flex items-center justify-center"
                   >
-                    Up
+                    <ArrowUpIcon />
                   </Button>
                   <Button
                     type="button"
@@ -147,9 +148,9 @@ export function ColumnPickerModal({
                     disabled={idx === draftKeys.length - 1}
                     onClick={() => handleMove(col.key, 'down')}
                     aria-label={`Move ${col.label} down`}
-                    className="px-1.5 py-0.5 text-[11px]"
+                    className="px-1.5 py-0.5 text-[11px] inline-flex items-center justify-center"
                   >
-                    Down
+                    <ArrowDownIcon />
                   </Button>
                 </div>
               ) : null}

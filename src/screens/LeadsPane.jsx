@@ -721,6 +721,117 @@ export function LeadsPane({
         badgeClassName={`badge ${
           active?.status === 'converted' ? 'badge-success' : 'badge-info'
         }`}
+        headerActions={
+          conversionEnabled && active && !active.converted ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canConvert}
+              data-tooltip={
+                canConvert
+                  ? undefined
+                  : `Your ${roleName} role lacks permission to convert leads`
+              }
+              onClick={() => openConvertModal(active)}
+              className="px-2.5 py-1 text-[11px] font-medium"
+            >
+              Convert this lead
+            </Button>
+          ) : null
+        }
+        renderField={(fieldKey) => {
+          if ((fieldKey === 'full_name' || fieldKey === 'name') && !hideName) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-name" label="Name" readOnly={isFieldReadOnly(fr, 'name')} />
+                <input
+                  id="lead-insp-name"
+                  type="text"
+                  value={formValues.name}
+                  disabled={identityLocked || isFieldReadOnly(fr, 'name')}
+                  onChange={(e) => setDraft({ ...formValues, name: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'company' && !hideCompany) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-company" label="Company" readOnly={isFieldReadOnly(fr, 'company')} />
+                <input
+                  id="lead-insp-company"
+                  type="text"
+                  value={formValues.company}
+                  disabled={identityLocked || isFieldReadOnly(fr, 'company')}
+                  onChange={(e) => setDraft({ ...formValues, company: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'phone' && !hidePhone) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-phone" label="Phone" readOnly={isFieldReadOnly(fr, 'phone')} />
+                <input
+                  id="lead-insp-phone"
+                  type="text"
+                  value={formValues.phone}
+                  disabled={identityLocked || isFieldReadOnly(fr, 'phone')}
+                  onChange={(e) => setDraft({ ...formValues, phone: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'email' && !hideEmail) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-email" label="Email" readOnly={isFieldReadOnly(fr, 'email')} />
+                <input
+                  id="lead-insp-email"
+                  type="email"
+                  value={formValues.email}
+                  disabled={identityLocked || isFieldReadOnly(fr, 'email')}
+                  onChange={(e) => setDraft({ ...formValues, email: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'sms_consent' && !hideConsent) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-consent" label="SMS consent" readOnly={isFieldReadOnly(fr, 'sms_consent')} />
+                <Select
+                  id="lead-insp-consent"
+                  ariaLabel="SMS consent"
+                  value={formValues.sms_consent}
+                  onChange={(val) => setDraft({ ...formValues, sms_consent: val })}
+                  options={CONSENT_FIELD_OPTIONS}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'sms_consent')}
+                />
+              </div>
+            )
+          }
+          if (fieldKey === 'notes' && !hideNotes) {
+            return (
+              <div className="space-y-1">
+                <FieldLabel htmlFor="lead-insp-notes" label="Notes" readOnly={isFieldReadOnly(fr, 'notes')} />
+                <textarea
+                  id="lead-insp-notes"
+                  rows={3}
+                  value={formValues.notes}
+                  disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'notes')}
+                  onChange={(e) => setDraft({ ...formValues, notes: e.target.value })}
+                  className="crm-input w-full px-3 py-2"
+                />
+              </div>
+            )
+          }
+          return null
+        }}
       >
         {isActiveConverted ? (
           <p className="text-[11px] text-sub">

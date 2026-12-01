@@ -1,9 +1,13 @@
-import { useId } from 'react'
-import { getStageBadgeClass, getStageColor } from '../../service/crmService.js'
+import { useId, useMemo, useState } from 'react'
+import { getStageBadgeClass } from '../../service/crmService.js'
 import { OBJECT_LABELS } from '../../utils/catalog.js'
 import { formatDateOnly, formatDateTime, formatGhs } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
+import { Checkbox } from '../Checkbox.jsx'
+import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
+import { Select } from '../Select.jsx'
+import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { DashboardPipelineAnalytics } from './DashboardPipelineAnalytics.jsx'
 
 const SPAN_CLASS_MAP = {
@@ -33,15 +37,18 @@ export function DashboardWidgetCard({
   index,
   totalCount,
   dashboardData,
-  contactLabel = 'Contact',
+  workspaceSlug = '',
   contactPlural = 'Contacts',
   userTimezone = 'Africa/Accra',
   selectedPipelineId = 'all',
   onPipelineChange,
   togglingTaskIds = {},
   onToggleTask,
+  onQuickCreateTask,
+  creatingTask = false,
   onSelectPane,
   onOpenRecord,
+  onSessionExpired,
   isDragging = false,
   isDragOver = false,
   onDragStart,
@@ -65,8 +72,46 @@ export function DashboardWidgetCard({
   const ghanaHubs = dashboardData?.ghana_hubs || null
   const recentRecords = dashboardData?.recent_records || []
   const velocitySeries = dashboardData?.velocity_series || {}
-  const readableKeys = dashboardData?.readable_object_keys || []
+  const readableKeys = useMemo(
+    () => dashboardData?.readable_object_keys || [],
+    [dashboardData?.readable_object_keys],
+  )
   const totalRecords = dashboardData?.total_records ?? 0
+
+  const [quickSummary, setQuickSummary] = useState('')
+  const [quickTargetType, setQuickTargetType] = useState('')
+  const [quickTargetId, setQuickTargetId] = useState('')
+
+  const targetTypeOptions = useMemo(
+    () =>
+      (readableKeys || [])
+        .filter((k) => k !== 'activity')
+        .map((k) => ({
+          value: k,
+          label: k === 'contact' ? contactPlural : OBJECT_LABELS[k]?.label || k,
+        })),
+    [readableKeys, contactPlural],
+  )
+
+  const effectiveTargetType =
+    quickTargetType && targetTypeOptions.some((o) => o.value === quickTargetType)
+      ? quickTargetType
+      : targetTypeOptions[0]?.value || ''
+
+  async function handleQuickTaskSubmit(e) {
+    e.preventDefault()
+    const summaryText = quickSummary.trim()
+    if (!summaryText || !effectiveTargetType || !quickTargetId || !onQuickCreateTask) return
+    const res = await onQuickCreateTask({
+      summary: summaryText,
+      target_type: effectiveTargetType,
+      target_id: Number(quickTargetId),
+    })
+    if (res?.ok) {
+      setQuickSummary('')
+      setQuickTargetId('')
+    }
+  }
 
   function renderWidgetBody() {
     const preset = widget.preset
@@ -332,13 +377,11 @@ export function DashboardWidgetCard({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {taskSummary?.can_toggle ? (
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={Boolean(item.is_completed)}
                         disabled={Boolean(togglingTaskIds[item.id])}
                         onChange={() => onToggleTask?.(item)}
-                        aria-label={`Toggle ${item.summary}`}
-                        className="rounded border-slate-300"
+                        ariaLabel={`Toggle ${item.summary}`}
                       />
                     ) : null}
                     <div className="min-w-0">
@@ -367,6 +410,56 @@ export function DashboardWidgetCard({
               ))}
             </div>
           )}
+          {taskSummary?.can_create && targetTypeOptions.length > 0 && workspaceSlug ? (
+            <form
+              onSubmit={handleQuickTaskSubmit}
+              className="pt-2.5 border-t crm-border space-y-2"
+            >
+              <div className="grid grid-cols-2 gap-1.5">
+                <Select
+                  ariaLabel="Quick task parent type"
+                  value={effectiveTargetType}
+                  options={targetTypeOptions}
+                  onChange={(val) => {
+                    setQuickTargetType(val)
+                    setQuickTargetId('')
+                  }}
+                  disabled={creatingTask}
+                />
+                <RecordRelationPicker
+                  ariaLabel="Quick task parent record"
+                  workspaceSlug={workspaceSlug}
+                  objectKey={effectiveTargetType}
+                  objectPluralLabel={
+                    OBJECT_LABELS[effectiveTargetType]?.label || effectiveTargetType
+                  }
+                  value={quickTargetId}
+                  allowEmpty={false}
+                  placeholder="Link record..."
+                  onChange={setQuickTargetId}
+                  disabled={creatingTask || !effectiveTargetType}
+                  onSessionExpired={onSessionExpired}
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  className="crm-input flex-1 px-2.5 py-1.5 text-xs"
+                  placeholder="New task..."
+                  value={quickSummary}
+                  onChange={(e) => setQuickSummary(e.target.value)}
+                  disabled={creatingTask}
+                />
+                <Button
+                  type="submit"
+                  className="px-2.5 py-1.5 text-xs shrink-0"
+                  disabled={creatingTask || !quickSummary.trim() || !quickTargetId}
+                >
+                  {creatingTask ? 'Adding...' : 'Add'}
+                </Button>
+              </div>
+            </form>
+          ) : null}
         </div>
       )
     }
@@ -735,18 +828,20 @@ export function DashboardWidgetCard({
             disabled={index === 0}
             onClick={() => onMoveWidget?.(index, index - 1)}
             aria-label={`Move ${widget.title} earlier`}
-            className="btn-secondary px-1.5 py-0.5 text-[10px] disabled:opacity-40"
+            data-tooltip="Move earlier"
+            className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
           >
-            Prev
+            <ArrowLeftIcon className="w-3 h-3" />
           </button>
           <button
             type="button"
             disabled={index >= totalCount - 1}
             onClick={() => onMoveWidget?.(index, index + 1)}
             aria-label={`Move ${widget.title} later`}
-            className="btn-secondary px-1.5 py-0.5 text-[10px] disabled:opacity-40"
+            data-tooltip="Move later"
+            className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
           >
-            Next
+            <ArrowRightIcon className="w-3 h-3" />
           </button>
         </div>
       </div>

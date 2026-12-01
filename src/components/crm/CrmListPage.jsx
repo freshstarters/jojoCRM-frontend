@@ -4,6 +4,7 @@ import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ClearFilterIcon } from '../Icons.jsx'
 import {
   canUserExport,
   canUserImport,
@@ -50,6 +51,8 @@ export function CrmListPage({
   onSearchChange,
   searchPlaceholder = 'Search records...',
   filters = null,
+  hasActiveFilters = false,
+  onClearFilters = null,
   tagFilterWorkspaceSlug = '',
   selectedTagIds = [],
   onTagFilterChange = null,
@@ -164,6 +167,18 @@ export function CrmListPage({
             onChange={onTagFilterChange}
           />
         ) : null}
+        {(hasActiveFilters || Boolean(searchValue) || selectedTagIds.length > 0) &&
+        onClearFilters ? (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClearFilters}
+            className="px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 shrink-0"
+          >
+            <ClearFilterIcon />
+            <span>Clear filters</span>
+          </Button>
+        ) : null}
         <span className="text-xs font-semibold text-main num-tabular shrink-0">
           {totalCount} {totalCount === 1 ? itemLabel : pluralLabel}
         </span>
@@ -261,7 +276,7 @@ export function CrmListPage({
             Read access is disabled for {roleName}
           </h2>
           <p className="text-xs text-sub">
-            Your current role ({roleName}) does not have read permission for {title}. Contact a workspace administrator or update role permissions under Settings -&gt; Roles.
+            Your current role ({roleName}) does not have read permission for {title}. Contact a workspace administrator or update role permissions under Settings / Roles.
           </p>
         </Card>
       ) : (

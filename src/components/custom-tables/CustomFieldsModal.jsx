@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
 
@@ -110,11 +111,25 @@ export function CustomFieldsModal({
     }
   }
 
-  useEffect(() => {
-    if (!open) return
-    resetForm()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, table?.object_key])
+  const openSyncKey = open ? `${table?.object_key || ''}` : ''
+  const [prevOpenSyncKey, setPrevOpenSyncKey] = useState('')
+  if (openSyncKey && prevOpenSyncKey !== openSyncKey) {
+    setPrevOpenSyncKey(openSyncKey)
+    setEditingFieldId(null)
+    setLabel('')
+    setFieldType('text')
+    setIsRequired(false)
+    setOptionsText('')
+    setRelationTarget('')
+    setRelationOnDelete('restrict')
+    setScriptExpression('')
+    setError('')
+    setTestRecordId('')
+    setTestResult(null)
+    setConfirmDeleteField(null)
+  } else if (!openSyncKey && prevOpenSyncKey) {
+    setPrevOpenSyncKey('')
+  }
 
   function startEdit(field) {
     setEditingFieldId(field.id)
@@ -259,8 +274,11 @@ export function CustomFieldsModal({
                     <div className="text-[11px] text-sub mt-0.5 flex items-center gap-1.5 flex-wrap">
                       <span>{FIELD_TYPE_BADGE[field.field_type] || field.field_type}</span>
                       {field.field_type === 'relation' && field.relation_target_object_key ? (
-                        <span>
-                          → {targetLabelByKey[field.relation_target_object_key] || field.relation_target_object_key}
+                        <span className="inline-flex items-center gap-1">
+                          <ArrowRightIcon className="w-3 h-3" />
+                          <span>
+                            {targetLabelByKey[field.relation_target_object_key] || field.relation_target_object_key}
+                          </span>
                         </span>
                       ) : null}
                     </div>
@@ -271,19 +289,21 @@ export function CustomFieldsModal({
                         type="button"
                         onClick={() => handleMove(index, -1)}
                         disabled={index === 0}
-                        className="btn-secondary px-1.5 py-1 text-[11px] disabled:opacity-40"
+                        className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
                         aria-label={`Move ${field.label} up`}
+                        data-tooltip="Move up"
                       >
-                        ↑
+                        <ArrowUpIcon className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMove(index, 1)}
                         disabled={index === fields.length - 1}
-                        className="btn-secondary px-1.5 py-1 text-[11px] disabled:opacity-40"
+                        className="btn-secondary p-1 disabled:opacity-40 inline-flex items-center justify-center"
                         aria-label={`Move ${field.label} down`}
+                        data-tooltip="Move down"
                       >
-                        ↓
+                        <ArrowDownIcon className="w-3.5 h-3.5" />
                       </button>
                       <Button
                         type="button"
