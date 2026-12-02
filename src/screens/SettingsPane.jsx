@@ -14,6 +14,7 @@ import { SettingsRolesSection } from '../components/SettingsRolesSection.jsx'
 import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx'
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
+import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import {
@@ -843,27 +844,16 @@ export function SettingsPane({
                 </div>
               </Card>
 
-          <Card className="p-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-main">
-                  Mailbox connection
-                </h2>
-                <p className="text-xs text-sub mt-0.5">
-                  Signing in with Google or Microsoft only verifies your identity and leaves your mailbox disconnected.
-                </p>
-              </div>
-              <span
-                className={`badge ${
-                  mailbox.connected ? 'badge-success' : 'badge-neutral'
-                }`}
-              >
-                {mailbox.connected
-                  ? `Connected (${mailbox.provider})`
-                  : 'Not connected'}
-              </span>
-            </div>
-          </Card>
+          <SettingsMailboxSection
+            initialMailbox={mailbox}
+            userTimezone={userTimezone}
+            onMailboxChanged={async () => {
+              await fetchMethods()
+              await onUserUpdated?.()
+            }}
+            onAuditRecorded={onAuditRecorded}
+            onSessionExpired={onSessionExpired}
+          />
 
           <Card className="p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b crm-border pb-3">
