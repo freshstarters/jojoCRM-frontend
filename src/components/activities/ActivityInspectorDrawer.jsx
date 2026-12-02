@@ -26,6 +26,7 @@ const ACTIVITY_BADGE_MAP = {
   task: { label: 'Task', className: 'badge badge-warn' },
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
+  email: { label: 'Email', className: 'badge badge-indigo' },
 }
 
 export function ActivityInspectorDrawer({
@@ -122,7 +123,7 @@ export function ActivityInspectorDrawer({
       deleting={deleting}
       error={error}
       notice={notice}
-      canUpdate={canUpdate}
+      canUpdate={canUpdate && active?.activity_type !== 'email'}
       canDelete={canDelete}
       onSave={handleSave}
       onDelete={onDelete}
@@ -164,79 +165,133 @@ export function ActivityInspectorDrawer({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {!hideType ? (
-              <div>
-                <FieldLabel label="Type" />
-                <Select
-                  ariaLabel="Activity type"
-                  value={values.activity_type}
-                  options={ACTIVITY_TYPE_OPTIONS}
-                  onChange={(val) =>
-                    setDraft((prev) => ({ ...(prev ?? values), activity_type: val }))
-                  }
-                  disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'activity_type')}
-                />
+          {active.activity_type === 'email' ? (
+            <div className="space-y-3">
+              <div className="crm-subtle p-3 space-y-1.5 text-xs">
+                <div>
+                  <span className="text-sub">Subject: </span>
+                  <span className="font-medium text-main">{active.email_subject || active.summary}</span>
+                </div>
+                {active.email_from ? (
+                  <div>
+                    <span className="text-sub">From: </span>
+                    <span className="text-main">
+                      {active.email_from}
+                      {active.email_provider ? ` (${active.email_provider})` : ''}
+                    </span>
+                  </div>
+                ) : null}
+                {Array.isArray(active.email_to) && active.email_to.length > 0 ? (
+                  <div>
+                    <span className="text-sub">To: </span>
+                    <span className="text-main">{active.email_to.join(', ')}</span>
+                  </div>
+                ) : null}
+                {Array.isArray(active.email_cc) && active.email_cc.length > 0 ? (
+                  <div>
+                    <span className="text-sub">CC: </span>
+                    <span className="text-main">{active.email_cc.join(', ')}</span>
+                  </div>
+                ) : null}
+                {Array.isArray(active.email_bcc) && active.email_bcc.length > 0 ? (
+                  <div>
+                    <span className="text-sub">BCC: </span>
+                    <span className="text-main">{active.email_bcc.join(', ')}</span>
+                  </div>
+                ) : null}
+                {active.sent_at ? (
+                  <div>
+                    <span className="text-sub">Sent: </span>
+                    <span className="text-main num-tabular">{formatDateTime(active.sent_at, userTimezone)}</span>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+              {active.email_body ? (
+                <div>
+                  <FieldLabel label="Message" />
+                  <div className="crm-subtle p-3 text-xs text-main whitespace-pre-wrap leading-relaxed">
+                    {active.email_body}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {!hideType ? (
+                  <div>
+                    <FieldLabel label="Type" />
+                    <Select
+                      ariaLabel="Activity type"
+                      value={values.activity_type}
+                      options={ACTIVITY_TYPE_OPTIONS}
+                      onChange={(val) =>
+                        setDraft((prev) => ({ ...(prev ?? values), activity_type: val }))
+                      }
+                      disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'activity_type')}
+                    />
+                  </div>
+                ) : null}
 
-            {!hideAssignee ? (
-              <div>
-                <FieldLabel label="Assignee" />
-                <Select
-                  ariaLabel="Assignee"
-                  value={values.assignee_id}
-                  options={assigneeOptions}
-                  onChange={(val) =>
-                    setDraft((prev) => ({ ...(prev ?? values), assignee_id: val }))
-                  }
-                  disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'assignee')}
-                />
+                {!hideAssignee ? (
+                  <div>
+                    <FieldLabel label="Assignee" />
+                    <Select
+                      ariaLabel="Assignee"
+                      value={values.assignee_id}
+                      options={assigneeOptions}
+                      onChange={(val) =>
+                        setDraft((prev) => ({ ...(prev ?? values), assignee_id: val }))
+                      }
+                      disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'assignee')}
+                    />
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
 
-          {!hideDueAt && values.activity_type !== 'note' ? (
-            <div>
-              <FieldLabel label="Due date & time" />
-              <DateTimePicker
-                value={values.due_at}
-                onChange={(val) =>
-                  setDraft((prev) => ({ ...(prev ?? values), due_at: val }))
-                }
-                userTimezone={userTimezone}
-                disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'due_at')}
-              />
-            </div>
-          ) : null}
+              {!hideDueAt && values.activity_type !== 'note' ? (
+                <div>
+                  <FieldLabel label="Due date & time" />
+                  <DateTimePicker
+                    value={values.due_at}
+                    onChange={(val) =>
+                      setDraft((prev) => ({ ...(prev ?? values), due_at: val }))
+                    }
+                    userTimezone={userTimezone}
+                    disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'due_at')}
+                  />
+                </div>
+              ) : null}
 
-          {!hideCompleted && values.activity_type === 'task' ? (
-            <div className="pt-1">
-              <Checkbox
-                checked={Boolean(values.is_completed)}
-                onChange={(checked) =>
-                  setDraft((prev) => ({ ...(prev ?? values), is_completed: checked }))
-                }
-                disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'is_completed')}
-                label="Mark task as completed"
-              />
-            </div>
-          ) : null}
+              {!hideCompleted && values.activity_type === 'task' ? (
+                <div className="pt-1">
+                  <Checkbox
+                    checked={Boolean(values.is_completed)}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({ ...(prev ?? values), is_completed: checked }))
+                    }
+                    disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'is_completed')}
+                    label="Mark task as completed"
+                  />
+                </div>
+              ) : null}
 
-          {!hideSummary ? (
-            <div>
-              <FieldLabel label="Summary" />
-              <textarea
-                rows={4}
-                className="crm-input w-full px-3 py-2 text-xs"
-                value={values.summary}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...(prev ?? values), summary: e.target.value }))
-                }
-                disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'summary')}
-              />
-            </div>
-          ) : null}
+              {!hideSummary ? (
+                <div>
+                  <FieldLabel label="Summary" />
+                  <textarea
+                    rows={4}
+                    className="crm-input w-full px-3 py-2 text-xs"
+                    value={values.summary}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...(prev ?? values), summary: e.target.value }))
+                    }
+                    disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'summary')}
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
     </RecordInspectorDrawer>

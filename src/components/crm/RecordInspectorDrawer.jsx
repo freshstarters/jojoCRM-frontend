@@ -4,6 +4,7 @@ import {
   resetRecordLayout,
   saveRecordLayout,
 } from '../../service/layoutService.js'
+import { getObjectRights } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -17,6 +18,7 @@ import { RecordLayoutEditorModal } from './RecordLayoutEditorModal.jsx'
 import { RecordLinksSection } from './RecordLinksSection.jsx'
 import { RecordSharingControl, SharingBadge } from './RecordSharingControl.jsx'
 import { RecordTagsControl } from './RecordTagsControl.jsx'
+import { SendEmailModal } from './SendEmailModal.jsx'
 
 export function RecordInspectorDrawer({
   open,
@@ -58,6 +60,12 @@ export function RecordInspectorDrawer({
   const [layoutData, setLayoutData] = useState(null)
   const [layoutModalOpen, setLayoutModalOpen] = useState(false)
   const [savingLayout, setSavingLayout] = useState(false)
+  const [sendEmailOpen, setSendEmailOpen] = useState(false)
+  const canSendRecordEmail =
+    Boolean(record?.id) &&
+    objectKey !== 'activity' &&
+    !String(objectKey || '').startsWith('custom_') &&
+    getObjectRights(permissions, 'activity').canCreate
 
   useEffect(() => {
     if (!open || !workspaceSlug || !objectKey) return undefined
@@ -190,8 +198,18 @@ export function RecordInspectorDrawer({
                   <SharingBadge record={record} />
                   {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
                 </div>
-                {(headerActions || layoutData?.can_edit) ? (
+                {(headerActions || layoutData?.can_edit || canSendRecordEmail) ? (
                   <div className="flex flex-wrap items-center gap-2">
+                    {canSendRecordEmail ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setSendEmailOpen(true)}
+                        className="px-2.5 py-1 text-[11px]"
+                      >
+                        Send Email
+                      </Button>
+                    ) : null}
                     {headerActions}
                     {layoutData?.can_edit ? (
                       <Button
@@ -355,6 +373,19 @@ export function RecordInspectorDrawer({
           saving={savingLayout}
           onSave={handleSaveLayout}
           onReset={handleResetLayout}
+        />
+      ) : null}
+
+      {canSendRecordEmail ? (
+        <SendEmailModal
+          open={sendEmailOpen}
+          onClose={() => setSendEmailOpen(false)}
+          workspaceSlug={workspaceSlug}
+          objectKey={objectKey}
+          objectLabel={objectLabel}
+          record={record}
+          onSent={() => onActivityChanged?.()}
+          onSessionExpired={onSessionExpired}
         />
       ) : null}
     </>

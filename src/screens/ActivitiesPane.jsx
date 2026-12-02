@@ -20,6 +20,7 @@ const TYPE_FILTER_OPTIONS = [
   { value: 'note', label: 'Notes' },
   { value: 'call', label: 'Calls' },
   { value: 'meeting', label: 'Meetings' },
+  { value: 'email', label: 'Emails' },
 ]
 
 const STATUS_FILTER_OPTIONS = [
@@ -33,6 +34,7 @@ const ACTIVITY_BADGE_MAP = {
   task: { label: 'Task', className: 'badge badge-warn' },
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
+  email: { label: 'Email', className: 'badge badge-indigo' },
 }
 
 export function ActivitiesPane({

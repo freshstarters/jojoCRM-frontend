@@ -29,6 +29,7 @@ const ACTIVITY_BADGE_MAP = {
   task: { label: 'Task', className: 'badge badge-warn' },
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
+  email: { label: 'Email', className: 'badge badge-indigo' },
 }
 
 export function ActivityTimeline({
@@ -332,6 +333,7 @@ export function ActivityTimeline({
             }
             const isEditing = editingId === act.id
             const isTask = act.activity_type === 'task'
+            const isEmail = act.activity_type === 'email'
             const isBusy = busyId === act.id
 
             return (
@@ -425,13 +427,49 @@ export function ActivityTimeline({
                       </span>
                     </div>
 
-                    <p
-                      className={`text-main leading-relaxed ${
-                        isTask && act.is_completed ? 'line-through opacity-70' : ''
-                      }`}
-                    >
-                      {act.summary ?? act.display_label}
-                    </p>
+                    {isEmail ? (
+                      <div className="space-y-1.5">
+                        <div className="font-medium text-main">
+                          {act.email_subject || act.summary || act.display_label}
+                        </div>
+                        <div className="text-[11px] text-sub space-y-0.5">
+                          {act.email_from ? (
+                            <div>
+                              <span className="font-medium text-main">From:</span> {act.email_from}
+                              {act.email_provider ? ` (${act.email_provider})` : ''}
+                            </div>
+                          ) : null}
+                          {Array.isArray(act.email_to) && act.email_to.length > 0 ? (
+                            <div>
+                              <span className="font-medium text-main">To:</span> {act.email_to.join(', ')}
+                            </div>
+                          ) : null}
+                          {Array.isArray(act.email_cc) && act.email_cc.length > 0 ? (
+                            <div>
+                              <span className="font-medium text-main">CC:</span> {act.email_cc.join(', ')}
+                            </div>
+                          ) : null}
+                          {Array.isArray(act.email_bcc) && act.email_bcc.length > 0 ? (
+                            <div>
+                              <span className="font-medium text-main">BCC:</span> {act.email_bcc.join(', ')}
+                            </div>
+                          ) : null}
+                        </div>
+                        {act.email_body ? (
+                          <div className="text-main leading-relaxed whitespace-pre-wrap pt-1 border-t crm-border">
+                            {act.email_body}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p
+                        className={`text-main leading-relaxed ${
+                          isTask && act.is_completed ? 'line-through opacity-70' : ''
+                        }`}
+                      >
+                        {act.summary ?? act.display_label}
+                      </p>
+                    )}
 
                     {act.due_at || act.assignee?.email ? (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-sub num-tabular">
@@ -459,7 +497,7 @@ export function ActivityTimeline({
                             {act.is_completed ? 'Reopen' : 'Complete'}
                           </Button>
                         ) : null}
-                        {activityRights.canUpdate ? (
+                        {activityRights.canUpdate && !isEmail ? (
                           <Button
                             type="button"
                             variant="secondary"
