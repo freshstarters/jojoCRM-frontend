@@ -21,6 +21,7 @@ const TYPE_FILTER_OPTIONS = [
   { value: 'call', label: 'Calls' },
   { value: 'meeting', label: 'Meetings' },
   { value: 'email', label: 'Emails' },
+  { value: 'sms', label: 'SMS' },
 ]
 
 const STATUS_FILTER_OPTIONS = [
@@ -35,6 +36,7 @@ const ACTIVITY_BADGE_MAP = {
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
   email: { label: 'Email', className: 'badge badge-indigo' },
+  sms: { label: 'SMS', className: 'badge badge-teal' },
 }
 
 export function ActivitiesPane({

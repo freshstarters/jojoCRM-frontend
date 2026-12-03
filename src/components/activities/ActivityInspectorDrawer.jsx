@@ -27,6 +27,7 @@ const ACTIVITY_BADGE_MAP = {
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
   email: { label: 'Email', className: 'badge badge-indigo' },
+  sms: { label: 'SMS', className: 'badge badge-teal' },
 }
 
 export function ActivityInspectorDrawer({
@@ -134,7 +135,7 @@ export function ActivityInspectorDrawer({
       deleting={deleting}
       error={error}
       notice={notice}
-      canUpdate={canUpdate && active?.activity_type !== 'email'}
+      canUpdate={canUpdate && active?.activity_type !== 'email' && active?.activity_type !== 'sms'}
       canDelete={canDelete}
       onSave={handleSave}
       onDelete={onDelete}
@@ -233,6 +234,46 @@ export function ActivityInspectorDrawer({
                   <FieldLabel label="Message" />
                   <div className="crm-subtle p-3 text-xs text-main whitespace-pre-wrap leading-relaxed">
                     {active.email_body}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : active.activity_type === 'sms' ? (
+            <div className="space-y-3">
+              <div className="crm-subtle p-3 space-y-1.5 text-xs">
+                {active.sms_sender_id ? (
+                  <div>
+                    <span className="text-sub">Sender ID: </span>
+                    <span className="font-medium text-main">{active.sms_sender_id}</span>
+                  </div>
+                ) : null}
+                {active.sms_to_phone ? (
+                  <div>
+                    <span className="text-sub">To: </span>
+                    <span className="text-main num-tabular">{active.sms_to_phone}</span>
+                  </div>
+                ) : null}
+                {active.sms_segments ? (
+                  <div>
+                    <span className="text-sub">Cost: </span>
+                    <span className="text-main num-tabular">
+                      {active.sms_segments} {active.sms_segments === 1 ? 'segment' : 'segments'}
+                      {active.sms_cost_ghs != null ? ` · GHS ${active.sms_cost_ghs}` : ''}
+                    </span>
+                  </div>
+                ) : null}
+                {active.sent_at ? (
+                  <div>
+                    <span className="text-sub">Sent: </span>
+                    <span className="text-main num-tabular">{formatDateTime(active.sent_at, userTimezone)}</span>
+                  </div>
+                ) : null}
+              </div>
+              {active.sms_body ? (
+                <div>
+                  <FieldLabel label="SMS message" />
+                  <div className="crm-subtle p-3 text-xs text-main whitespace-pre-wrap leading-relaxed">
+                    {active.sms_body}
                   </div>
                 </div>
               ) : null}

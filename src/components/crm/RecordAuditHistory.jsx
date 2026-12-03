@@ -8,6 +8,7 @@ const ACTOR_KIND_BADGES = {
   script: { label: 'Script', className: 'badge badge-neutral' },
   automation: { label: 'Automation', className: 'badge badge-warn' },
   agent: { label: 'Agent', className: 'badge badge-success' },
+  provider: { label: 'Provider', className: 'badge badge-teal' },
 }
 
 const ACTION_BADGES = {

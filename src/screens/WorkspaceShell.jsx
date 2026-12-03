@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppearancePopover } from '../components/AppearancePopover.jsx'
 import { AuditLogDrawer } from '../components/AuditLogDrawer.jsx'
 import { Button } from '../components/Button.jsx'
@@ -11,6 +11,7 @@ import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import { useMailboxAutoSync } from '../hooks/useMailboxAutoSync.js'
+import { fetchSmsWalletOverview, formatGhs } from '../service/smsWalletService.js'
 import {
   buildSidebarGroups,
   getActiveTableSummary,
@@ -320,6 +321,33 @@ export function WorkspaceShell({
   const [ticketPrefill, setTicketPrefill] = useState(null)
   const [ticketPrefillNonce, setTicketPrefillNonce] = useState(0)
   const [quickCreateRequest, setQuickCreateRequest] = useState(null)
+  const [smsWalletSummary, setSmsWalletSummary] = useState(null)
+  const workspaceSlug = workspace?.slug || ''
+
+  const loadSmsWalletSummary = useCallback(() => {
+    if (!workspaceSlug) return
+    fetchSmsWalletOverview(workspaceSlug)
+      .then(({ response, data }) => {
+        if (response.ok && data?.wallet) {
+          setSmsWalletSummary(data.wallet)
+        }
+      })
+      .catch(() => {})
+  }, [workspaceSlug])
+
+  useEffect(() => {
+    loadSmsWalletSummary()
+  }, [loadSmsWalletSummary, permissionsRevision])
+
+  useEffect(() => {
+    function handleWalletEvent() {
+      loadSmsWalletSummary()
+    }
+    window.addEventListener('jojocrm:sms-wallet-updated', handleWalletEvent)
+    return () => {
+      window.removeEventListener('jojocrm:sms-wallet-updated', handleWalletEvent)
+    }
+  }, [loadSmsWalletSummary])
 
   const handleClearQuickCreate = useCallback(() => {
     setQuickCreateRequest(null)
@@ -614,34 +642,84 @@ export function WorkspaceShell({
         </div>
 
         {user?.email && (
-          <div className="p-2.5 border-t crm-border">
-            <div
-              className="sb-compact-only mx-auto items-center justify-center select-none"
-              data-tooltip={user.email}
-              tabIndex={0}
-              aria-label={user.email}
-            >
-              <UserAvatar
-                email={user.email}
-                avatarUrl={user.avatar_url}
-                size="md"
-              />
+          <div className="p-2.5 border-t crm-border space-y-2.5">
+            <div className="sb-compact-only flex-col items-center space-y-2 py-0.5">
+              <button
+                type="button"
+                onClick={() => selectPane('settings', 'sms-wallet')}
+                data-tooltip={`SMS Wallet: ${formatGhs(smsWalletSummary?.balance_ghs || 0)}`}
+                aria-label="Open SMS Wallet"
+                className="w-8 h-8 rounded-md crm-card flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-[10px] num-tabular cursor-pointer"
+              >
+                GHS
+              </button>
+              <div
+                className="mx-auto flex items-center justify-center select-none"
+                data-tooltip={user.email}
+                tabIndex={0}
+                aria-label={user.email}
+              >
+                <UserAvatar
+                  email={user.email}
+                  avatarUrl={user.avatar_url}
+                  size="md"
+                />
+              </div>
             </div>
-            <div className="sb-collapse-hide px-2 py-1 flex items-center gap-2.5">
-              <UserAvatar
-                email={user.email}
-                avatarUrl={user.avatar_url}
-                size="md"
-              />
-              <div className="min-w-0 space-y-0.5">
-                <div className="text-xs text-sub truncate">{user.email}</div>
-                <span
-                  className={`badge ${
-                    permissions?.is_owner ? 'badge-info' : 'badge-neutral'
-                  }`}
-                >
-                  {roleLabel}
-                </span>
+            <div className="sb-collapse-hide space-y-2.5">
+              <div className="p-2.5 rounded-lg crm-card space-y-1.5">
+                <div className="flex items-center justify-between text-xs gap-1.5">
+                  <span className="font-medium text-body">SMS Wallet</span>
+                  {smsWalletSummary?.approved_sender_id ? (
+                    <span className="badge badge-success text-[10px] py-0 px-1.5">
+                      ID: {smsWalletSummary.approved_sender_id}
+                    </span>
+                  ) : smsWalletSummary?.pending_sender_id ? (
+                    <span className="badge badge-warn text-[10px] py-0 px-1.5">
+                      Pending
+                    </span>
+                  ) : (
+                    <span className="badge badge-neutral text-[10px] py-0 px-1.5">
+                      No ID
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold num-tabular text-main">
+                    {formatGhs(smsWalletSummary?.balance_ghs || 0)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => selectPane('settings', 'sms-wallet')}
+                    className="text-xs font-medium hover:underline cursor-pointer"
+                    style={{ color: 'var(--brand-text)' }}
+                  >
+                    {permissions?.can_manage_sms_wallet || permissions?.is_owner
+                      ? '+ Top up'
+                      : 'Details'}
+                  </button>
+                </div>
+                <div className="text-[11px] text-sub">
+                  Paystack Mobile Money / Card · Arkesel
+                </div>
+              </div>
+
+              <div className="px-2 py-1 flex items-center gap-2.5">
+                <UserAvatar
+                  email={user.email}
+                  avatarUrl={user.avatar_url}
+                  size="md"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-xs text-sub truncate">{user.email}</div>
+                  <span
+                    className={`badge ${
+                      permissions?.is_owner ? 'badge-info' : 'badge-neutral'
+                    }`}
+                  >
+                    {roleLabel}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

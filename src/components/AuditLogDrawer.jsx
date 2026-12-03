@@ -13,6 +13,7 @@ const ACTOR_KIND_OPTIONS = [
   { value: 'script', label: 'Script' },
   { value: 'automation', label: 'Automation' },
   { value: 'agent', label: 'Agent' },
+  { value: 'provider', label: 'Provider' },
 ]
 
 const ACTION_OPTIONS = [
@@ -27,6 +28,7 @@ const ACTOR_KIND_BADGES = {
   script: { label: 'Script', className: 'badge badge-neutral' },
   automation: { label: 'Automation', className: 'badge badge-warn' },
   agent: { label: 'Agent', className: 'badge badge-success' },
+  provider: { label: 'Provider', className: 'badge badge-teal' },
 }
 
 const ACTION_BADGES = {
@@ -68,6 +70,8 @@ const OBJECT_TYPE_LABELS = {
   inventory: 'Inventory',
   warehouse: 'Warehouse',
   stock_transfer: 'Stock transfer',
+  sms_wallet: 'SMS wallet',
+  sms_sender_id: 'SMS sender ID',
 }
 
 function formatAuditValue(value) {

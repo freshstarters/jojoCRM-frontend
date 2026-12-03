@@ -30,6 +30,7 @@ const ACTIVITY_BADGE_MAP = {
   call: { label: 'Call', className: 'badge badge-info' },
   meeting: { label: 'Meeting', className: 'badge badge-info' },
   email: { label: 'Email', className: 'badge badge-indigo' },
+  sms: { label: 'SMS', className: 'badge badge-teal' },
 }
 
 export function ActivityTimeline({
@@ -327,6 +328,11 @@ export function ActivityTimeline({
       ) : (
         <div className="space-y-2">
           {activities.map((act) => {
+            const isEditing = editingId === act.id
+            const isTask = act.activity_type === 'task'
+            const isEmail = act.activity_type === 'email'
+            const isSms = act.activity_type === 'sms'
+            const isBusy = busyId === act.id
             const badge = isEmail
               ? {
                   label:
@@ -337,14 +343,15 @@ export function ActivityTimeline({
                         : 'Email',
                   className: 'badge badge-indigo',
                 }
-              : ACTIVITY_BADGE_MAP[act.activity_type] || {
-                  label: act.activity_type || 'Activity',
-                  className: 'badge badge-neutral',
-                }
-            const isEditing = editingId === act.id
-            const isTask = act.activity_type === 'task'
-            const isEmail = act.activity_type === 'email'
-            const isBusy = busyId === act.id
+              : isSms
+                ? {
+                    label: act.sms_sender_id ? `SMS · ${act.sms_sender_id}` : 'SMS',
+                    className: 'badge badge-teal',
+                  }
+                : ACTIVITY_BADGE_MAP[act.activity_type] || {
+                    label: act.activity_type || 'Activity',
+                    className: 'badge badge-neutral',
+                  }
 
             return (
               <div key={act.id} className="crm-subtle p-3 space-y-2 text-xs">
@@ -433,7 +440,7 @@ export function ActivityTimeline({
                         ) : null}
                       </div>
                       <span className="text-[11px] text-sub num-tabular">
-                        {formatDateTime(isEmail && act.sent_at ? act.sent_at : act.created_at, userTimezone)}
+                        {formatDateTime((isEmail || isSms) && act.sent_at ? act.sent_at : act.created_at, userTimezone)}
                       </span>
                     </div>
 
@@ -477,6 +484,34 @@ export function ActivityTimeline({
                           </div>
                         ) : null}
                       </div>
+                    ) : isSms ? (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] text-sub flex flex-wrap gap-x-3 gap-y-0.5 num-tabular">
+                          {act.sms_sender_id ? (
+                            <span>
+                              <span className="font-medium text-main">Sender ID:</span> {act.sms_sender_id}
+                            </span>
+                          ) : null}
+                          {act.sms_to_phone ? (
+                            <span>
+                              <span className="font-medium text-main">To:</span> {act.sms_to_phone}
+                            </span>
+                          ) : null}
+                          {act.sms_segments ? (
+                            <span>
+                              {act.sms_segments} {act.sms_segments === 1 ? 'segment' : 'segments'}
+                              {act.sms_cost_ghs != null ? ` · GHS ${act.sms_cost_ghs}` : ''}
+                            </span>
+                          ) : null}
+                        </div>
+                        {act.sms_body ? (
+                          <div className="text-main leading-relaxed whitespace-pre-wrap pt-1 border-t crm-border">
+                            {act.sms_body}
+                          </div>
+                        ) : (
+                          <p className="text-main leading-relaxed">{act.summary ?? act.display_label}</p>
+                        )}
+                      </div>
                     ) : (
                       <p
                         className={`text-main leading-relaxed ${
@@ -513,7 +548,7 @@ export function ActivityTimeline({
                             {act.is_completed ? 'Reopen' : 'Complete'}
                           </Button>
                         ) : null}
-                        {activityRights.canUpdate && !isEmail ? (
+                        {activityRights.canUpdate && !isEmail && !isSms ? (
                           <Button
                             type="button"
                             variant="secondary"

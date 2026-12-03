@@ -19,6 +19,7 @@ import {
   getCampaignStatusBadgeClass,
 } from '../service/campaignService.js'
 import { isFieldHidden } from '../service/crmService.js'
+import { fetchSmsWalletOverview, formatGhs } from '../service/smsWalletService.js'
 import { VISIBILITY_FILTER_OPTIONS } from '../utils/crmFormOptions.js'
 import { formatDateOnly } from '../utils/formatters.js'
 
@@ -70,6 +71,27 @@ export function CampaignsPane({
   const hideMembers = isFieldHidden(fr, 'members')
 
   const [createOpen, setCreateOpen] = useState(false)
+  const [smsWallet, setSmsWallet] = useState(null)
+
+  useEffect(() => {
+    if (!workspaceSlug) return undefined
+    let cancelled = false
+    function loadWallet() {
+      fetchSmsWalletOverview(workspaceSlug)
+        .then(({ response, data }) => {
+          if (!cancelled && response.ok && data?.wallet) {
+            setSmsWallet(data.wallet)
+          }
+        })
+        .catch(() => {})
+    }
+    loadWallet()
+    window.addEventListener('jojocrm:sms-wallet-updated', loadWallet)
+    return () => {
+      cancelled = true
+      window.removeEventListener('jojocrm:sms-wallet-updated', loadWallet)
+    }
+  }, [workspaceSlug, permissionsRevision])
 
   const configuredChannels = useMemo(
     () => pane.optionsData?.constants?.campaign_channels || CAMPAIGN_CHANNELS,
@@ -198,6 +220,15 @@ export function CampaignsPane({
                 },
               ]
             : []),
+          {
+            label: 'SMS wallet',
+            value: formatGhs(smsWallet?.balance_ghs || 0),
+            caption: smsWallet?.approved_sender_id
+              ? `Approved ID: ${smsWallet.approved_sender_id}`
+              : smsWallet?.pending_sender_id
+                ? `Sender ID pending: ${smsWallet.pending_sender_id}`
+                : 'No approved Sender ID yet',
+          },
         ]}
         extraContent={
           !hideChannel && channelMixSegments.length > 0 ? (

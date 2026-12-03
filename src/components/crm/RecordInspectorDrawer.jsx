@@ -19,6 +19,7 @@ import { RecordLinksSection } from './RecordLinksSection.jsx'
 import { RecordSharingControl, SharingBadge } from './RecordSharingControl.jsx'
 import { RecordTagsControl } from './RecordTagsControl.jsx'
 import { SendEmailModal } from './SendEmailModal.jsx'
+import { SendSmsModal } from './SendSmsModal.jsx'
 
 export function RecordInspectorDrawer({
   open,
@@ -61,11 +62,16 @@ export function RecordInspectorDrawer({
   const [layoutModalOpen, setLayoutModalOpen] = useState(false)
   const [savingLayout, setSavingLayout] = useState(false)
   const [sendEmailOpen, setSendEmailOpen] = useState(false)
+  const [sendSmsOpen, setSendSmsOpen] = useState(false)
   const canSendRecordEmail =
     Boolean(record?.id) &&
     objectKey !== 'activity' &&
     !String(objectKey || '').startsWith('custom_') &&
     getObjectRights(permissions, 'activity').canCreate
+  const canSendRecordSms =
+    Boolean(record?.id) &&
+    (objectKey === 'contact' || objectKey === 'lead') &&
+    (Boolean(permissions?.is_owner) || getObjectRights(permissions, 'activity').canCreate)
 
   useEffect(() => {
     if (!open || !workspaceSlug || !objectKey) return undefined
@@ -198,8 +204,18 @@ export function RecordInspectorDrawer({
                   <SharingBadge record={record} />
                   {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
                 </div>
-                {(headerActions || layoutData?.can_edit || canSendRecordEmail) ? (
+                {(headerActions || layoutData?.can_edit || canSendRecordEmail || canSendRecordSms) ? (
                   <div className="flex flex-wrap items-center gap-2">
+                    {canSendRecordSms ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setSendSmsOpen(true)}
+                        className="px-2.5 py-1 text-[11px]"
+                      >
+                        Send SMS
+                      </Button>
+                    ) : null}
                     {canSendRecordEmail ? (
                       <Button
                         type="button"
@@ -380,6 +396,19 @@ export function RecordInspectorDrawer({
         <SendEmailModal
           open={sendEmailOpen}
           onClose={() => setSendEmailOpen(false)}
+          workspaceSlug={workspaceSlug}
+          objectKey={objectKey}
+          objectLabel={objectLabel}
+          record={record}
+          onSent={() => onActivityChanged?.()}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : null}
+
+      {canSendRecordSms ? (
+        <SendSmsModal
+          open={sendSmsOpen}
+          onClose={() => setSendSmsOpen(false)}
           workspaceSlug={workspaceSlug}
           objectKey={objectKey}
           objectLabel={objectLabel}
