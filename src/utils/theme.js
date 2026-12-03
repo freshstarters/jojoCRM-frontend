@@ -20,6 +20,24 @@ export const FONT_OPTIONS = [
 ]
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+const PRESET_LIGHT_SURFACES = new Set([
+  '#EEF2F7',
+  '#F1F5F9',
+  '#ECFDF5',
+  '#EEF2FF',
+  '#FFFBEB',
+])
+
+function normalizeDarkTintRgb(rgb) {
+  // Keep only hue/chroma at obsidian lightness so custom surface_color never washes out dark mode.
+  const maxChannel = Math.max(rgb.r, rgb.g, rgb.b, 1)
+  const scale = Math.min(1, 48 / maxChannel)
+  return {
+    r: Math.round(rgb.r * scale),
+    g: Math.round(rgb.g * scale),
+    b: Math.round(rgb.b * scale),
+  }
+}
 
 export function isValidHexColor(value) {
   return typeof value === 'string' && HEX_COLOR_RE.test(value.trim())
@@ -192,25 +210,31 @@ export function applyEffectiveTheme(effective) {
   }
 
   if (isValidHexColor(effective.surface_color)) {
-    const surfaceRgb = hexToRgb(effective.surface_color)
+    const upperSurface = effective.surface_color.trim().toUpperCase()
+    const surfaceRgb = hexToRgb(upperSurface)
     if (mode === 'dark') {
-      const darkBase = { r: 9, g: 9, b: 11 }
-      const darkMid = { r: 15, g: 18, b: 26 }
-      const darkCard = { r: 24, g: 24, b: 29 }
-      const darkSidebar = { r: 18, g: 18, b: 23 }
-      const canvasHex = rgbToHex(mixRgb(darkBase, surfaceRgb, 0.14))
-      const midHex = rgbToHex(mixRgb(darkMid, surfaceRgb, 0.18))
-      const cardRgb = mixRgb(darkCard, surfaceRgb, 0.18)
-      const sidebarRgb = mixRgb(darkSidebar, surfaceRgb, 0.18)
-      style.setProperty('--bg-canvas', canvasHex)
-      style.setProperty(
-        '--bg-gradient-base',
-        `linear-gradient(135deg, ${canvasHex} 0%, ${midHex} 55%, ${canvasHex} 100%)`,
-      )
-      style.setProperty('--bg-surface', rgba(cardRgb, 0.44))
-      style.setProperty('--bg-sidebar', rgba(sidebarRgb, 0.48))
-      style.setProperty('--bg-subtle', rgba(cardRgb, 0.34))
-    } else {
+      if (!PRESET_LIGHT_SURFACES.has(upperSurface)) {
+        const darkTint = normalizeDarkTintRgb(surfaceRgb)
+        const darkBase = { r: 9, g: 9, b: 11 }
+        const darkMid = { r: 15, g: 18, b: 26 }
+        const darkCard = { r: 24, g: 24, b: 29 }
+        const darkSidebar = { r: 18, g: 18, b: 23 }
+        const darkSubtle = { r: 34, g: 34, b: 42 }
+        const canvasHex = rgbToHex(mixRgb(darkBase, darkTint, 0.35))
+        const midHex = rgbToHex(mixRgb(darkMid, darkTint, 0.38))
+        const cardRgb = mixRgb(darkCard, darkTint, 0.38)
+        const sidebarRgb = mixRgb(darkSidebar, darkTint, 0.38)
+        const subtleRgb = mixRgb(darkSubtle, darkTint, 0.38)
+        style.setProperty('--bg-canvas', canvasHex)
+        style.setProperty(
+          '--bg-gradient-base',
+          `linear-gradient(135deg, ${canvasHex} 0%, ${midHex} 55%, ${canvasHex} 100%)`,
+        )
+        style.setProperty('--bg-surface', rgba(cardRgb, 0.3))
+        style.setProperty('--bg-sidebar', rgba(sidebarRgb, 0.38))
+        style.setProperty('--bg-subtle', rgba(subtleRgb, 0.28))
+      }
+    } else if (upperSurface !== '#EEF2F7') {
       const white = { r: 255, g: 255, b: 255 }
       const canvasRgb = mixRgb(surfaceRgb, white, 0.28)
       const midRgb = mixRgb(surfaceRgb, white, 0.12)
