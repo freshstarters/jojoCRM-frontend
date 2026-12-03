@@ -327,10 +327,20 @@ export function ActivityTimeline({
       ) : (
         <div className="space-y-2">
           {activities.map((act) => {
-            const badge = ACTIVITY_BADGE_MAP[act.activity_type] || {
-              label: act.activity_type || 'Activity',
-              className: 'badge badge-neutral',
-            }
+            const badge = isEmail
+              ? {
+                  label:
+                    act.email_direction === 'inbound'
+                      ? 'Email · Inbound'
+                      : act.email_direction === 'outbound'
+                        ? 'Email · Outbound'
+                        : 'Email',
+                  className: 'badge badge-indigo',
+                }
+              : ACTIVITY_BADGE_MAP[act.activity_type] || {
+                  label: act.activity_type || 'Activity',
+                  className: 'badge badge-neutral',
+                }
             const isEditing = editingId === act.id
             const isTask = act.activity_type === 'task'
             const isEmail = act.activity_type === 'email'
@@ -423,7 +433,7 @@ export function ActivityTimeline({
                         ) : null}
                       </div>
                       <span className="text-[11px] text-sub num-tabular">
-                        {formatDateTime(act.created_at, userTimezone)}
+                        {formatDateTime(isEmail && act.sent_at ? act.sent_at : act.created_at, userTimezone)}
                       </span>
                     </div>
 
@@ -458,6 +468,12 @@ export function ActivityTimeline({
                         {act.email_body ? (
                           <div className="text-main leading-relaxed whitespace-pre-wrap pt-1 border-t crm-border">
                             {act.email_body}
+                          </div>
+                        ) : null}
+                        {Number(act.email_attachment_count || 0) > 0 ? (
+                          <div className="text-[11px] text-sub">
+                            {act.email_attachment_count}{' '}
+                            {act.email_attachment_count === 1 ? 'attachment' : 'attachments'} in mailbox — not stored in CRM
                           </div>
                         ) : null}
                       </div>

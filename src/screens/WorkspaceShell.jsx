@@ -10,6 +10,7 @@ import { Subtabs } from '../components/Subtabs.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
+import { useMailboxAutoSync } from '../hooks/useMailboxAutoSync.js'
 import {
   buildSidebarGroups,
   getActiveTableSummary,
@@ -327,6 +328,22 @@ export function WorkspaceShell({
   const handleAuditRecorded = useCallback(() => {
     setAuditRefreshKey((prev) => prev + 1)
   }, [])
+
+  const mailboxConn = user?.mailbox_connection || null
+  const isTwoWayAutoSyncEnabled = Boolean(
+    mailboxConn?.connected && mailboxConn?.mode === 'two_way_sync',
+  )
+  useMailboxAutoSync({
+    enabled: isTwoWayAutoSyncEnabled,
+    onSynced: useCallback(() => {
+      onUserUpdated?.()
+      setAuditRefreshKey((prev) => prev + 1)
+    }, [onUserUpdated]),
+    onNeedsReconnect: useCallback(() => {
+      onUserUpdated?.()
+    }, [onUserUpdated]),
+    onSessionExpired,
+  })
 
   const handleClearVisitPrefill = useCallback(() => {
     setVisitPrefill(null)

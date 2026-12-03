@@ -74,7 +74,18 @@ export function ActivityInspectorDrawer({
   const hideCompleted = isFieldHidden(fieldRights, 'is_completed')
   const hideAssignee = isFieldHidden(fieldRights, 'assignee')
 
-  const typeMeta = ACTIVITY_BADGE_MAP[values.activity_type] || ACTIVITY_BADGE_MAP.note
+  const typeMeta =
+    values.activity_type === 'email'
+      ? {
+          label:
+            active?.email_direction === 'inbound'
+              ? 'Email · Inbound'
+              : active?.email_direction === 'outbound'
+                ? 'Email · Outbound'
+                : 'Email',
+          className: 'badge badge-indigo',
+        }
+      : ACTIVITY_BADGE_MAP[values.activity_type] || ACTIVITY_BADGE_MAP.note
   const targetMeta = active?.target_object_type
     ? OBJECT_LABELS[active.target_object_type] || { label: active.target_object_type }
     : null
@@ -201,8 +212,19 @@ export function ActivityInspectorDrawer({
                 ) : null}
                 {active.sent_at ? (
                   <div>
-                    <span className="text-sub">Sent: </span>
+                    <span className="text-sub">
+                      {active.email_direction === 'inbound' ? 'Received: ' : 'Sent: '}
+                    </span>
                     <span className="text-main num-tabular">{formatDateTime(active.sent_at, userTimezone)}</span>
+                  </div>
+                ) : null}
+                {Number(active.email_attachment_count || 0) > 0 ? (
+                  <div>
+                    <span className="text-sub">Attachments: </span>
+                    <span className="text-main">
+                      {active.email_attachment_count}{' '}
+                      {active.email_attachment_count === 1 ? 'file' : 'files'} in mailbox — not stored in CRM
+                    </span>
                   </div>
                 ) : null}
               </div>
