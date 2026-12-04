@@ -1,4 +1,5 @@
 import { apiGet, apiPatch, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
 const GSM7_BASIC = new Set(
   "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\x1bÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà".split(
@@ -7,8 +8,13 @@ const GSM7_BASIC = new Set(
 )
 const GSM7_EXTENDED = new Set('^{}\\[~]|€'.split(''))
 
-export function fetchSmsWalletOverview(workspaceSlug) {
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/sms-wallet/`)
+export function fetchSmsWalletOverview(workspaceSlug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    workspaceSlug,
+    'smsWallet',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/sms-wallet/`),
+    { force },
+  )
 }
 
 export function submitSmsSenderId(workspaceSlug, senderId) {

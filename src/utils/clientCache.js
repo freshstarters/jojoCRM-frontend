@@ -7,6 +7,7 @@ export const WORKSPACE_CACHE_TTLS = {
   pipelines: 30_000,
   invoiceStatuses: 30_000,
   ticketStatuses: 30_000,
+  smsWallet: 15_000,
 }
 
 const ALL_LOOKUP_DOMAINS = [
@@ -16,6 +17,7 @@ const ALL_LOOKUP_DOMAINS = [
   'pipelines',
   'invoiceStatuses',
   'ticketStatuses',
+  'smsWallet',
 ]
 
 const tabInstanceId =
@@ -250,6 +252,8 @@ export function invalidateClientCachesForMutation(path, method) {
     domains = ['packs', 'dashboard']
   } else if (subPath.startsWith('/customer-subscriptions/')) {
     domains = ['dashboard', 'packs', 'options', 'invoiceStatuses']
+  } else if (subPath.startsWith('/sms-wallet/')) {
+    domains = ['smsWallet', 'dashboard']
   } else if (subPath === '/' || subPath === '') {
     domains = ['options', 'packs', 'dashboard']
   }
