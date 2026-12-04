@@ -116,7 +116,7 @@ export function SettingsSmsWalletSection({
     if (!workspaceSlug) return
     setLoading(true)
     try {
-      const res = await fetchSmsWalletOverview(workspaceSlug)
+      const res = await fetchSmsWalletOverview(workspaceSlug, { force: true })
       applyOverviewResponse(res)
     } catch {
       setLoadError('Unable to reach the server to load SMS wallet.')
@@ -232,7 +232,7 @@ export function SettingsSmsWalletSection({
         if (cancelled) return
         setCandidateState({
           key: candidateQueryKey,
-          rows: response.ok && Array.isArray(data?.items) ? data.items : [],
+          rows: response.ok && Array.isArray(data?.results) ? data.results : [],
         })
       })
       .catch(() => {

@@ -47,7 +47,7 @@ export function SendEmailModal({
   onSessionExpired,
 }) {
   const [mailbox, setMailbox] = useState(null)
-  const [loadingMailbox, setLoadingMailbox] = useState(false)
+  const [loadedKey, setLoadedKey] = useState('')
   const [toInput, setToInput] = useState('')
   const [ccInput, setCcInput] = useState('')
   const [bccInput, setBccInput] = useState('')
@@ -56,10 +56,11 @@ export function SendEmailModal({
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [wasOpenKey, setWasOpenKey] = useState('')
 
-  useEffect(() => {
-    if (!open) return undefined
-    let cancelled = false
+  const requestKey = open ? `${workspaceSlug || ''}:${objectKey || ''}:${record?.id || ''}` : ''
+  if (requestKey && requestKey !== wasOpenKey) {
+    setWasOpenKey(requestKey)
     setError('')
     setToInput(extractDefaultRecipients(record))
     setCcInput('')
@@ -67,7 +68,15 @@ export function SendEmailModal({
     setShowCcBcc(false)
     setSubject('')
     setBody('')
-    setLoadingMailbox(true)
+  } else if (!open && wasOpenKey) {
+    setWasOpenKey('')
+  }
+
+  const loadingMailbox = Boolean(open && loadedKey !== requestKey)
+
+  useEffect(() => {
+    if (!open) return undefined
+    let cancelled = false
 
     fetchMailboxStatus()
       .then(({ response, data }) => {
@@ -88,13 +97,13 @@ export function SendEmailModal({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingMailbox(false)
+        if (!cancelled) setLoadedKey(requestKey)
       })
 
     return () => {
       cancelled = true
     }
-  }, [open, record, onSessionExpired])
+  }, [open, requestKey, onSessionExpired])
 
   const isConnected = Boolean(mailbox?.connected)
   const needsReconnect = mailbox?.status === 'needs_reconnect'

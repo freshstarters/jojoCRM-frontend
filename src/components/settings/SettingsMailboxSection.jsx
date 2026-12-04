@@ -23,6 +23,28 @@ const MAILBOX_MODE_OPTIONS = [
   { value: 'two_way_sync', label: 'Two-way sync' },
 ]
 
+function readMailboxCallbackQuery() {
+  if (typeof window === 'undefined') {
+    return { notice: '', error: '', hasParams: false }
+  }
+  const params = new URLSearchParams(window.location.search)
+  const connectedProvider = params.get('mailbox_connected')
+  const connectedMode = params.get('mailbox_mode')
+  const mailboxError = params.get('mailbox_error')
+  let notice = ''
+  if (connectedProvider) {
+    notice =
+      connectedMode === 'two_way_sync'
+        ? `${providerLabel(connectedProvider)} mailbox connected with two-way sync.`
+        : `${providerLabel(connectedProvider)} mailbox connected for sending from records.`
+  }
+  return {
+    notice,
+    error: mailboxError || '',
+    hasParams: Boolean(connectedProvider || mailboxError),
+  }
+}
+
 export function SettingsMailboxSection({
   initialMailbox = null,
   userTimezone = 'Africa/Accra',
@@ -39,10 +61,11 @@ export function SettingsMailboxSection({
   const [syncing, setSyncing] = useState(false)
   const [disconnectOpen, setDisconnectOpen] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [initialCallback] = useState(() => readMailboxCallbackQuery())
+  const [notice, setNotice] = useState(initialCallback.notice)
+  const [error, setError] = useState(initialCallback.error)
 
-  async function loadStatus() {
+  const loadStatus = async () => {
     setLoading(true)
     try {
       const { response, data } = await fetchMailboxStatus()
@@ -68,31 +91,46 @@ export function SettingsMailboxSection({
   }
 
   useEffect(() => {
+    let cancelled = false
     const params = new URLSearchParams(window.location.search)
-    const connectedProvider = params.get('mailbox_connected')
-    const connectedMode = params.get('mailbox_mode')
-    const mailboxError = params.get('mailbox_error')
-    if (connectedProvider) {
-      setNotice(
-        connectedMode === 'two_way_sync'
-          ? `${providerLabel(connectedProvider)} mailbox connected with two-way sync.`
-          : `${providerLabel(connectedProvider)} mailbox connected for sending from records.`,
-      )
+    if (params.has('mailbox_connected') || params.has('mailbox_error')) {
       params.delete('mailbox_connected')
       params.delete('mailbox_mode')
-    }
-    if (mailboxError) {
-      setError(mailboxError)
       params.delete('mailbox_error')
-    }
-    if (connectedProvider || mailboxError) {
       const nextSearch = params.toString()
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`
       window.history.replaceState({}, '', nextUrl)
     }
-    loadStatus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    fetchMailboxStatus()
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setError(data?.error || 'Could not load mailbox status.')
+          return
+        }
+        setStatusData(data)
+        if (data?.mailbox_connection?.mode) {
+          setSelectedMode(
+            data.mailbox_connection.mode === 'two_way_sync' ? 'two_way_sync' : 'send_only',
+          )
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Unable to reach the server to check mailbox status.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [onSessionExpired])
 
   const mailbox = statusData?.mailbox_connection || initialMailbox || {
     connected: false,

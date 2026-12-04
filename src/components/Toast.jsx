@@ -20,7 +20,7 @@ export function ToastProvider({ children }) {
   const timers = useRef({})
 
   const dismiss = useCallback((id) => {
-    // mark leaving → CSS transition → remove
+    // mark leaving -> CSS transition -> remove
     setToasts((prev) =>
       prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)),
     )
