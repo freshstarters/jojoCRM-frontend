@@ -21,7 +21,7 @@ Each line is one milestone. The stories under it are in [BACKLOG.md](BACKLOG.md)
 3. **Stock and invoicing.** Product, line items, commercial invoice PDF, payments, contracts, customer subscriptions, warehouses, and transfers, including the Retail and trading pack.
 4. **Campaigns and files.** Tickets, campaign records, files, tags, CSV import and export, saved list views, and cross-record activities/tasks view, on workspaces whose packs include those objects. Sending campaigns waits for milestone 6.
 5. **Custom platform and theme.** Tenant-created tables and fields, the script sandbox, dashboard and record layouts, and theme tokens.
-6. **Mail, SMS, WhatsApp, and automations.** Mailbox send and two-way sync, WhatsApp chat/audio/call logging and sync, Hubtel campaigns, the prepaid SMS wallet, call campaigns, and if/else automations.
+6. **Mail, SMS, WhatsApp, and automations.** Mailbox send and two-way sync, WhatsApp chat/audio/call logging and sync, Arkesel campaigns, the prepaid SMS wallet, call campaigns, and if/else automations.
 7. **AI.** Every on-demand assist (including interactive workspace setup & table recommendations), exact-match merge, duplicate suggestions, and the unattended agent.
 8. **Billing, privacy, and production.** Public marketing website (Home, About, Contact, FAQ), Paystack seat billing, the 60-day trial, the unpaid workspace, the privacy notice, workspace export and delete, and production hardening.
 
@@ -35,7 +35,7 @@ The product exclusions are the list under "Out of the product" in [PRD.md](PRD.m
 - Rewriting the SaaS prices. Those remain in the Billing section of the PRD.
 - Splitting stories into data models, endpoints, and screens.
 - Opening tickets in an issue tracker.
-- Opening merchant accounts, OAuth app approvals, Hubtel sender-ID approvals, or the Data Protection Commission registration. Those are prerequisites below.
+- Opening merchant accounts, OAuth app approvals, Arkesel sender-ID approvals, or the Data Protection Commission registration. Those are prerequisites below.
 
 ## Prerequisites
 
@@ -48,7 +48,7 @@ A prerequisite is an account or approval the build cannot create. The Product ow
 | Sprint 1 | IP geolocation provider | Signup is allowed only when the lookup is clearly `GH`, and every other result is refused |
 | Sprint 1 | Google and Microsoft OAuth apps for sign-in | Those two sign-in methods attach to the verified email |
 | Sprint 6 | Mailbox scopes on those OAuth apps | A user can send from a record, and can turn on two-way sync, without that consent becoming their login |
-| Sprint 6 | Hubtel business account, and a path to approve an 11-character sender ID | A campaign shows the tenant's sender ID and can be refused before approval |
+| Sprint 6 | Arkesel SMS account, and a path to approve an 11-character sender ID | A campaign shows the tenant's sender ID and can be refused before approval |
 | Sprint 6 | Paystack merchant account | The Owner can top up the SMS wallet by card or mobile money |
 | Sprint 6 | Meta WhatsApp Business Cloud API account and business phone number | Workspace can sync WhatsApp chats, audio/voice notes, and call logs onto matching records |
 | Sprint 7 | Model-provider account | An assist runs on records the caller is allowed to see, and the privacy notice can name the provider |
@@ -144,16 +144,16 @@ Unlocks the custom-table and script parts of acceptance 9, and the rest of accep
 
 ### 6. Mail, SMS, and automations
 
-Messages leave the workspace. Each user chooses send-from-record or two-way sync. Disconnecting the mailbox stops further sync. SMS uses jojoCRM's Hubtel account and the tenant's own approved sender ID of at most 11 characters. The wallet is prepaid GHS, topped up by the Owner through Paystack, and is separate from the seat subscription. The rate per segment is configuration.
+Messages leave the workspace. Each user chooses send-from-record or two-way sync. Disconnecting the mailbox stops further sync. SMS uses jojoCRM's Arkesel SMS account and the tenant's own approved sender ID of at most 11 characters. The wallet is prepaid GHS, topped up by the Owner through Paystack, and is separate from the seat subscription. The rate per segment is configuration.
 
 The reviewer can:
 
 - Connect Google or Microsoft for mail without that connection counting as sign-in, send from a record, and see an email Activity.
 - Turn on two-way sync and see only Gmail/Outlook messages that match a Contact or Lead copied onto the record as text/metadata Activities (without storing email file attachments).
 - Connect a Meta WhatsApp Business number and sync inbound/outbound text chats, audio/voice messages and recordings (storing audio files only, not images, videos, or documents), and WhatsApp call logs onto matching Contact/Lead records, plus log manual calls and WhatsApp messages.
-- Submit a sender ID, be blocked until Hubtel approves it, send only to Leads and Contacts with SMS consent, include opt-out instructions, turn consent off with an audit log entry when the provider reports an opt-out, and see a send refused when the wallet cannot cover it.
+- Submit a sender ID, be blocked until Arkesel approves it, send only to Leads and Contacts with SMS consent, include opt-out instructions, turn consent off with an audit log entry when the provider reports an opt-out, log inbound SMS replies from matched Contacts/Leads when a dedicated two-way shortcode/inbound number is provisioned (ignoring unknown numbers), and see a send refused when the wallet cannot cover it.
 - Run an email campaign, an SMS campaign, and a call campaign (including enrolling selected Contacts or Leads into a campaign directly from list views and saved views). The call campaign creates call activities for the campaign owner.
-- Save an automation with a trigger, field conditions, if/else, and an action that creates a record, updates a record (including `CustomTable` records within role rights), sends email, notifies in the app (readable and dismissible in the topbar notification center alongside configurable reminders for assigned overdue tasks, upcoming appointments, and Visit follow-ups), or calls a webhook (enforcing SSRF private/loopback/link-local blocks and timeout/size caps), and inspect its execution and refusal history. One branch may run one script. There is no loop and no custom code step.
+- Save an automation with a trigger, field conditions, if/else, and an action that creates a record, updates a record (including `CustomTable` records within role rights), sends email, notifies in the app (readable and dismissible in the topbar notification center alongside mailbox `needs_reconnect` alerts and configurable reminders for assigned overdue tasks, upcoming appointments, and Visit follow-ups), or calls a webhook (enforcing SSRF private/loopback/link-local blocks and timeout/size caps), and inspect its execution and refusal history. One branch may run one script. There is no loop and no custom code step.
 - Enjoy consistent circular workspace logos and user profile avatars (with personal avatar upload in Account & Security and deterministic generated PNG avatars for all seeded demo users), crisp SVG directional/action icons across all controls, one-click **Clear filters** buttons on filtered lists/boards/audit logs, and direct Global Search deep-linking into `CustomRecordInspectorDrawer`.
 
 Completes acceptance 2, 7, 8, and 9.
@@ -176,15 +176,15 @@ Depends on the model-provider account.
 
 ### 8. Billing, privacy, and production
 
-The product includes a public marketing website (Home, About, Contact, and FAQ) leading into signup/sign-in, and the workspace can take money for itself and can be closed. An active seat is a user who can log in. The GHS price and the monthly or yearly interval live in configuration. Every feature is included. Card numbers stay at Paystack. A failed card renewal is not retried. Mobile money on MTN, Telecel, or AirtelTigo buys a prepaid period and does not renew itself.
+The product includes a public marketing website (Home with pricing overview, About, Contact, Pricing, and FAQ) leading into signup/sign-in, a platform developer (`dev`) admin console for managing tenant workspaces, and the workspace can take money for itself and can be closed. An active seat is a user who can log in. The GHS price and the monthly or yearly interval live in configuration. Every feature is included. Card numbers stay at Paystack. A failed card renewal is not retried. Mobile money on MTN, Telecel, or AirtelTigo buys a prepaid period and does not renew itself.
 
 The reviewer can:
 
-- Browse the public website across Home, About, Contact, and FAQ, submit the contact inquiry form, view the pricing/trial overview, and navigate cleanly to `/signup` and `/login`.
+- Browse the public website across Home (including pricing overview), About, Contact, Pricing (`/pricing`), and FAQ, submit the contact inquiry form, view the pricing/trial overview, and navigate cleanly to `/signup` and `/login`.
 - Start one 60-day card trial per email, with the card authorized at signup and the first charge on day 60, then pay per seat by card renewal or by mobile-money prepay.
 - Let the subscription lapse and still sign in, view, and export, seeing a persistent read-only banner with a Billing link and disabled write/bulk controls while creates, edits, sends, automations, scripts, and the agent are refused.
 - Read a privacy notice and processing terms that name the hosting country and the mail, SMS, WhatsApp (Meta, when enabled), payment, and model providers, then export the workspace (covering starter objects, custom tables/rows, layouts, theme logo, and file metadata) and delete it (removing all workspace DB rows and R2 file attachments).
-- Exercise the release on the hardened API and web app—including configured server/HTTP caching with tenant-isolated invalidation, a non-blocking client offline/reconnecting status banner with automatic state resync, and viewing active sessions / signing out other devices in Settings—and complete the carried-forward items from earlier milestones.
+- Exercise the release on the hardened API and web app—including configured server/HTTP caching with tenant-isolated invalidation, short-lived client-side table list and SMS wallet caching/deduplication, a non-blocking client offline/reconnecting status banner with automatic state resync, viewing active sessions / signing out other devices in Settings, and managing tenant workspaces via the platform `dev` superadmin console—and complete the carried-forward items from earlier milestones.
 
 Unlocks acceptance 13 and 14. Passing this checklist, with every earlier acceptance item still passing, is release acceptance.
 
@@ -217,6 +217,7 @@ The revision updates this document, [SOW.md](SOW.md), and [BACKLOG.md](BACKLOG.m
 - **Discover S4.1–S4.4 revision (`P2.1–P2.3` & End-of-Sprint Seeding)**: Standardized custom `NumberInput` steppers, bottom-right `Toast` notifications, and consistent `RecordTagChips` / `TagFilterDropdown` coverage across all taggable CRM list panes (`S4.3`); and formalized end-of-sprint demo seed data stories across every feature sprint (`S3.6`, `S4.8`, `S5.5`, `S6.7`, `S7.5`) so manual QA testing always has populated tables and charts. Affects Milestones 3–7; the eight two-week milestone dates remain unchanged.
 - **Discover S4.5–S4.8 revision (`P2.1–P2.6`)**: Added human-readable parent record labels on the cross-record Activities list (`PRD` *Layouts*; `S5.3`), pipeline-scoped Cycle Velocity and Win/Loss Analytics on the Dashboard (`PRD` *Deals*; `S5.3`), Saved View dirty-state indicator, inline rename, and Save-as-Copy controls (`PRD` *Layouts*; `S5.3`), explicit Custom Tables parity with Saved Views, Bulk Actions, and CSV Import/Export (`PRD` *Tables and fields*; `S5.1`), bulk "Add Selected to Campaign" enrollment from Contact/Lead lists and saved views (`PRD` *Campaigns, mail, and SMS*; `S6.4`), and a persistent unpaid read-only workspace banner with disabled write/bulk controls (`PRD` *Billing*; `S8.2`). Affects Milestones 5, 6, and 8; the eight two-week milestone dates remain unchanged.
 - **Discover S5.1–S5.5 revision (`P2.1–P2.6`)**: Standardized circular workspace logo and user profile avatar frames with personal avatar upload in Account & Security and lightweight generated PNG avatars for all seeded demo users (`PRD` *Access and roles*, *Theme*; `S6.7`, `S6.8`); standardized real SVG directional/action icons across the app and UI template (`PRD` *Layouts*; `S6.8`); added one-click **Clear filters** buttons across filtered lists, Kanban, and audit drawers plus template (`PRD` *Layouts*; `S6.8`); added direct Global Search/relation deep-linking into `CustomRecordInspectorDrawer` (`PRD` *Layouts*; `S6.8`); extended `S6.5` Automations and `S7.1` AI assists to cover `CustomTable` records (`PRD` *Automations*, *AI*; `S6.5`, `S7.1`); and explicitly included custom tables, layouts, theme logo, and R2 files in `S8.3` workspace export and deletion (`PRD` *Privacy*; `S8.3`). Affects Milestones 6, 7, and 8; the eight two-week milestone dates remain unchanged.
+- **Discover S6.1–S6.3 revision (`P2.1–P2.5`)**: Added platform developer (`dev`) superadmin role, seeded dev account, and tenant management console (`PRD` *Access and roles*; `S6.7`, `S8.6`); added short-lived client-side CRM table list and `/sms-wallet/` caching/request deduplication (`PRD` *Performance and caching*; `S8.4`); added pricing breakdown on Home (`/`) and dedicated `/pricing` page to the public marketing website (`PRD` *Public website*; `S8.5`); added inbound Arkesel SMS reply timeline logging when a dedicated two-way shortcode/inbound number is provisioned (`PRD` *SMS*; `S6.6`); and added persistent mailbox `needs_reconnect` alerts in the topbar notification center (`PRD` *Automations*; `S6.5`). Affects Milestones 6 and 8; the eight two-week milestone dates remain unchanged.
 
 ## Definition of done
 
