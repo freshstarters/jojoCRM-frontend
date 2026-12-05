@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { isFieldEditable } from '../../service/crmService.js'
+import { getCampaignChannelLabel } from '../../service/campaignService.js'
+import { isFieldEditable, listCrmRecords } from '../../service/crmService.js'
 import { fetchWorkspaceTags } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -30,12 +31,15 @@ export function BulkActionBar({
   statusOptions = [],
   busy = false,
   error = '',
+  notice = '',
+  canAddToCampaign = false,
   onClearSelection,
   onRunBulkAction,
 }) {
   const [activeAction, setActiveAction] = useState('')
   const [targetValue, setTargetValue] = useState('')
   const [tags, setTags] = useState([])
+  const [campaigns, setCampaigns] = useState([])
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const count = selectedIds.length
@@ -58,6 +62,8 @@ export function BulkActionBar({
     isFieldEditable(fieldRights, 'assignee')
   const canOwner = canUpdate
   const canTag = canUpdate && objectKey !== 'activity'
+  const showAddToCampaign =
+    Boolean(canAddToCampaign) && (objectKey === 'contact' || objectKey === 'lead')
 
   useEffect(() => {
     if (
@@ -80,6 +86,26 @@ export function BulkActionBar({
     }
   }, [workspaceSlug, canTag, activeAction])
 
+  useEffect(() => {
+    if (!workspaceSlug || !showAddToCampaign || activeAction !== 'add_to_campaign') {
+      return undefined
+    }
+    let cancelled = false
+    listCrmRecords(workspaceSlug, 'campaign', { pageSize: 100 })
+      .then(({ response, data }) => {
+        if (!cancelled && response.ok) {
+          const rows = (data?.records || []).filter(
+            (c) => c.status !== 'Sent' && c.status !== 'Cancelled',
+          )
+          setCampaigns(rows)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceSlug, showAddToCampaign, activeAction])
+
   const assigneeOptions = useMemo(
     () =>
       (optionsData?.assignees || []).map((u) => ({
@@ -98,6 +124,15 @@ export function BulkActionBar({
     [tags],
   )
 
+  const campaignOptions = useMemo(
+    () =>
+      (campaigns || []).map((c) => ({
+        value: String(c.id),
+        label: `${c.name} (${getCampaignChannelLabel(c.channel)} · ${c.status})`,
+      })),
+    [campaigns],
+  )
+
   if (count === 0) return null
 
   async function handleApplyAction() {
@@ -113,6 +148,8 @@ export function BulkActionBar({
       payload = { assignee_id: Number(targetValue) }
     } else if (activeAction === 'add_tags' || activeAction === 'remove_tags') {
       payload = { tag_ids: [Number(targetValue)] }
+    } else if (activeAction === 'add_to_campaign') {
+      payload = { campaign_id: Number(targetValue) }
     }
     const res = await onRunBulkAction?.(activeAction, payload)
     if (res?.ok) {
@@ -229,6 +266,23 @@ export function BulkActionBar({
             </>
           ) : null}
 
+          {showAddToCampaign ? (
+            <Button
+              type="button"
+              variant={activeAction === 'add_to_campaign' ? 'primary' : 'secondary'}
+              disabled={busy}
+              onClick={() => {
+                setActiveAction(
+                  activeAction === 'add_to_campaign' ? '' : 'add_to_campaign',
+                )
+                setTargetValue('')
+              }}
+              className="px-2.5 py-1 text-xs"
+            >
+              Add to Campaign
+            </Button>
+          ) : null}
+
           {canDelete ? (
             <Button
               type="button"
@@ -257,7 +311,9 @@ export function BulkActionBar({
                     ? 'Select status...'
                     : activeAction === 'add_tags' || activeAction === 'remove_tags'
                       ? 'Select tag...'
-                      : 'Select team member...'
+                      : activeAction === 'add_to_campaign'
+                        ? 'Select campaign...'
+                        : 'Select team member...'
               }
               options={
                 activeAction === 'set_stage'
@@ -266,7 +322,9 @@ export function BulkActionBar({
                     ? statusOptions
                     : activeAction === 'add_tags' || activeAction === 'remove_tags'
                       ? tagOptions
-                      : assigneeOptions
+                      : activeAction === 'add_to_campaign'
+                        ? campaignOptions
+                        : assigneeOptions
               }
             />
           </div>
@@ -295,6 +353,7 @@ export function BulkActionBar({
       ) : null}
 
       <FeedbackNotice tone="danger" message={error} />
+      <FeedbackNotice tone="success" message={notice} />
 
       <Modal
         open={deleteConfirmOpen}

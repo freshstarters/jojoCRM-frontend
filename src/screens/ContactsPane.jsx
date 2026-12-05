@@ -24,6 +24,7 @@ import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   filterWritablePayload,
   getObjectRights,
+  isFieldEditable,
   isFieldHidden,
   isFieldReadOnly,
 } from '../service/crmService.js'
@@ -156,6 +157,14 @@ export function ContactsPane({
 
   const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
 
+  const canAddToCampaign = Boolean(
+    Array.isArray(workspace?.enabled_object_keys) &&
+      workspace.enabled_object_keys.includes('campaign') &&
+      getObjectRights(permissions, 'campaign').canUpdate &&
+      isFieldEditable(permissions?.field_rights?.campaign || {}, 'members') &&
+      pane.rights.canRead,
+  )
+
   const { listViewProps, savedViewBarProps, bulkActionBarProps } = usePaneViewProps({
     pane,
     workspaceSlug: workspace?.slug,
@@ -165,6 +174,7 @@ export function ContactsPane({
     initialViewId,
     onViewUrlChange,
     onSessionExpired,
+    canAddToCampaign,
   })
 
   const [handledQuickCreate, setHandledQuickCreate] = useState(null)

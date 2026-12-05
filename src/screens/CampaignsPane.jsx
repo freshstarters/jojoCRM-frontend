@@ -12,6 +12,7 @@ import { useCrmRecordsPane } from '../hooks/useCrmRecordsPane.js'
 import { usePaneViewProps } from '../hooks/usePaneViewProps.js'
 import {
   CAMPAIGN_CHANNELS,
+  CAMPAIGN_FILTER_STATUSES,
   CAMPAIGN_STATUSES,
   getCampaignChannelBadgeClass,
   getCampaignChannelColor,
@@ -110,13 +111,14 @@ export function CampaignsPane({
     [configuredChannels],
   )
 
-  const statusFilterOptions = useMemo(
-    () => [
+  const statusFilterOptions = useMemo(() => {
+    const base = pane.optionsData?.constants?.campaign_statuses || CAMPAIGN_STATUSES
+    const merged = Array.from(new Set([...base, ...CAMPAIGN_FILTER_STATUSES]))
+    return [
       { value: '', label: 'All statuses' },
-      ...configuredStatuses.map((s) => ({ value: s, label: s })),
-    ],
-    [configuredStatuses],
-  )
+      ...merged.map((s) => ({ value: s, label: s })),
+    ]
+  }, [pane.optionsData?.constants?.campaign_statuses])
 
   const channelMixSegments = useMemo(() => {
     if (hideChannel) return []
@@ -186,7 +188,7 @@ export function CampaignsPane({
       <CrmListPage
         id="pane-campaigns"
         title="Campaigns"
-        subtitle="One channel each (email, SMS, or phone-call tasks). Saving records and member lists does not send messages or create call activities."
+        subtitle="One channel each (email, SMS, or phone-call tasks). Open a campaign to review and send."
         roleName={roleName}
         canRead={pane.rights.canRead}
         canCreate={pane.rights.canCreate}
@@ -217,6 +219,11 @@ export function CampaignsPane({
                   label: 'Planned',
                   value: pane.summary?.planned_count ?? 0,
                   caption: 'Ready for upcoming window',
+                },
+                {
+                  label: 'Sent',
+                  value: pane.summary?.sent_count ?? 0,
+                  caption: 'Executed campaigns',
                 },
               ]
             : []),
@@ -430,6 +437,7 @@ export function CampaignsPane({
         onClose={() => setCreateOpen(false)}
         workspace={workspace}
         workspaceSlug={workspaceSlug}
+        user={user}
         permissions={permissions}
         fieldRights={fr}
         optionsData={pane.optionsData}
