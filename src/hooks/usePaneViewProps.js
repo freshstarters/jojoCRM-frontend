@@ -10,6 +10,7 @@ export function usePaneViewProps({
   initialViewId = null,
   onViewUrlChange,
   onSessionExpired,
+  canAddToCampaign = false,
 }) {
   const savedView = useSavedView({
     workspaceSlug,
@@ -32,7 +33,9 @@ export function usePaneViewProps({
       sortBy: pane?.sortBy || '',
       sortDir: pane?.sortDir || 'desc',
       onSortChange: pane?.toggleSort,
-      selectable: Boolean(pane?.rights?.canUpdate || pane?.rights?.canDelete),
+      selectable: Boolean(
+        pane?.rights?.canUpdate || pane?.rights?.canDelete || canAddToCampaign,
+      ),
       selectedIds: pane?.selectedIds || [],
       onSelectAllOnPage: pane?.selectAllOnPage,
       hasActiveFilters: Boolean(pane?.hasActiveFilters),
@@ -47,6 +50,7 @@ export function usePaneViewProps({
       pane?.toggleSort,
       pane?.rights?.canUpdate,
       pane?.rights?.canDelete,
+      canAddToCampaign,
       pane?.selectedIds,
       pane?.selectAllOnPage,
       pane?.hasActiveFilters,
@@ -90,10 +94,11 @@ export function usePaneViewProps({
       busy: Boolean(pane?.bulkBusy),
       error: pane?.bulkError || '',
       notice: pane?.bulkNotice || '',
+      canAddToCampaign: Boolean(canAddToCampaign),
       onClearSelection: pane?.clearSelection,
       onRunBulkAction: pane?.runBulkAction,
     }),
-    [workspaceSlug, objectKey, pane],
+    [workspaceSlug, objectKey, pane, canAddToCampaign],
   )
 
   return {

@@ -7,6 +7,7 @@ export const CAMPAIGN_CHANNELS = [
 ]
 
 export const CAMPAIGN_STATUSES = ['Draft', 'Planned', 'Paused', 'Cancelled']
+export const CAMPAIGN_FILTER_STATUSES = ['Draft', 'Planned', 'Paused', 'Cancelled', 'Sent']
 
 const CHANNEL_LABELS = {
   email: 'Email',
@@ -71,4 +72,29 @@ export function removeCampaignMember(slug, campaignId, memberId) {
   return apiDelete(
     `/api/v1/workspaces/${encodeURIComponent(slug)}/records/campaign/${campaignId}/members/${memberId}/`,
   )
+}
+
+export function getCampaignSendPreview(slug, campaignId) {
+  return apiGet(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/campaign/${campaignId}/send-preview/`,
+  )
+}
+
+export function sendCampaign(slug, campaignId) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/campaign/${campaignId}/send/`,
+    {},
+  )
+}
+
+const DELIVERY_BADGES = {
+  sent: { label: 'Sent', className: 'badge badge-success' },
+  activity_created: { label: 'Call logged', className: 'badge badge-indigo' },
+  skipped: { label: 'Skipped', className: 'badge badge-warn' },
+  failed: { label: 'Failed', className: 'badge badge-danger' },
+}
+
+export function getCampaignDeliveryBadge(deliveryStatus) {
+  const key = String(deliveryStatus || '').trim().toLowerCase()
+  return DELIVERY_BADGES[key] || null
 }
