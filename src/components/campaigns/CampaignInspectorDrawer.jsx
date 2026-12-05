@@ -10,14 +10,19 @@ import {
 } from '../../service/campaignService.js'
 import {
   filterWritablePayload,
+  getObjectRights,
   isFieldHidden,
   isFieldReadOnly,
 } from '../../service/crmService.js'
+import { formatGhs } from '../../service/smsWalletService.js'
+import { formatDateTime } from '../../utils/formatters.js'
+import { Button } from '../Button.jsx'
 import { DatePicker } from '../DateTimePicker.jsx'
 import { Select } from '../Select.jsx'
 import { FieldLabel } from '../crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../crm/RecordInspectorDrawer.jsx'
 import { CampaignMemberPicker } from './CampaignMemberPicker.jsx'
+import { CampaignSendModal } from './CampaignSendModal.jsx'
 
 export function CampaignInspectorDrawer({
   open,
@@ -40,6 +45,7 @@ export function CampaignInspectorDrawer({
   const [draft, setDraft] = useState(null)
   const [prevActiveId, setPrevActiveId] = useState(null)
   const [memberBusy, setMemberBusy] = useState(false)
+  const [sendModalOpen, setSendModalOpen] = useState(false)
 
   if (active?.id && active.id !== prevActiveId) {
     setPrevActiveId(active.id)
@@ -60,6 +66,7 @@ export function CampaignInspectorDrawer({
     name: active?.name || '',
     channel: active?.channel || 'email',
     status: active?.status || 'Draft',
+    owner_id: active?.owner?.id ? String(active.owner.id) : '',
     start_date: active?.start_date || '',
     end_date: active?.end_date || '',
     subject: active?.subject || '',
@@ -74,8 +81,21 @@ export function CampaignInspectorDrawer({
   const statusOptions = (
     pane.optionsData?.constants?.campaign_statuses || CAMPAIGN_STATUSES
   ).map((s) => ({ value: s, label: s }))
+  const ownerOptions = (pane.optionsData?.assignees || []).map((u) => ({
+    value: String(u.id),
+    label: u.full_name || u.email,
+  }))
 
   const isSent = active?.status === 'Sent'
+  const canCreateActivity = Boolean(getObjectRights(permissions, 'activity').canCreate)
+  const showSendAction = Boolean(
+    active?.id &&
+      !isSent &&
+      active?.status !== 'Cancelled' &&
+      pane.rights.canUpdate &&
+      canCreateActivity,
+  )
+  const hasUnsavedChanges = draft !== null
   const canModifyMembers =
     Boolean(pane.rights.canUpdate) &&
     !isSent &&
@@ -102,6 +122,9 @@ export function CampaignInspectorDrawer({
       notes: formValues.notes,
     }
     const payload = filterWritablePayload(raw, fr)
+    if (formValues.owner_id) {
+      payload.owner_id = Number(formValues.owner_id)
+    }
     if (active?.can_manage_sharing) {
       payload.visibility = formValues.visibility
       payload.shared_role_id =
@@ -178,6 +201,7 @@ export function CampaignInspectorDrawer({
   }
 
   return (
+    <>
     <RecordInspectorDrawer
       open={open}
       onClose={() => {
@@ -222,16 +246,80 @@ export function CampaignInspectorDrawer({
       badgeText={!hideStatus ? active?.status || '' : ''}
       badgeClassName={getCampaignStatusBadgeClass(active?.status)}
       headerActions={
-        !hideChannel && active?.channel ? (
-          <span className={getCampaignChannelBadgeClass(active.channel)}>
-            {getCampaignChannelLabel(active.channel)}
-          </span>
-        ) : null
+        <div className="flex flex-wrap items-center gap-2">
+          {!hideChannel && active?.channel ? (
+            <span className={getCampaignChannelBadgeClass(active.channel)}>
+              {getCampaignChannelLabel(active.channel)}
+            </span>
+          ) : null}
+          {showSendAction ? (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={hasUnsavedChanges || pane.savingInspector || memberBusy}
+              onClick={() => setSendModalOpen(true)}
+              className="px-2.5 py-1 text-[11px]"
+              title={hasUnsavedChanges ? 'Save changes before sending' : undefined}
+            >
+              {active?.channel === 'call' ? 'Create Call Activities' : 'Send Campaign'}
+            </Button>
+          ) : null}
+        </div>
       }
     >
-      <div className="crm-subtle px-3 py-2 text-[11px] text-sub">
-        Sending email/SMS and generating phone-call tasks activates in Sprint 6. Saving this campaign does not send outbound messages or create call activities.
-      </div>
+      {showSendAction && hasUnsavedChanges ? (
+        <div className="crm-subtle px-3 py-2 text-[11px] text-sub">
+          Save changes before sending this campaign.
+        </div>
+      ) : null}
+
+      {isSent ? (
+        <div className="crm-subtle p-3 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-main">Campaign sent</span>
+            {active?.sent_at ? (
+              <span className="text-[11px] text-sub num-tabular">
+                {formatDateTime(active.sent_at, user?.timezone || 'Africa/Accra')}
+              </span>
+            ) : null}
+          </div>
+          {active?.sent_by ? (
+            <div className="text-[11px] text-sub">
+              Sent by {active.sent_by.full_name || active.sent_by.email}
+            </div>
+          ) : null}
+          {active?.send_summary && Object.keys(active.send_summary).length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-sub pt-1 border-t crm-border num-tabular">
+              <span>
+                {active.channel === 'call' ? 'Activities created' : 'Sent'}:{' '}
+                <strong className="text-main">
+                  {active.send_summary.sent_count ?? active.send_summary.activity_count ?? 0}
+                </strong>
+              </span>
+              {active.send_summary.skipped_count > 0 ? (
+                <span>
+                  Skipped:{' '}
+                  <strong className="text-main">{active.send_summary.skipped_count}</strong>
+                </span>
+              ) : null}
+              {active.send_summary.failed_count > 0 ? (
+                <span>
+                  Failed:{' '}
+                  <strong className="text-main">{active.send_summary.failed_count}</strong>
+                </span>
+              ) : null}
+              {active.send_summary.net_charged_ghs ? (
+                <span>
+                  Net charge:{' '}
+                  <strong className="text-main">
+                    {formatGhs(active.send_summary.net_charged_ghs)}
+                  </strong>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {!hideName ? (
         <div className="space-y-1">
@@ -350,6 +438,20 @@ export function CampaignInspectorDrawer({
         ) : null}
       </div>
 
+      {ownerOptions.length > 0 ? (
+        <div className="space-y-1">
+          <FieldLabel htmlFor="cmp-insp-owner" label="Campaign owner" />
+          <Select
+            id="cmp-insp-owner"
+            ariaLabel="Campaign owner"
+            value={formValues.owner_id}
+            onChange={(val) => setDraft({ ...formValues, owner_id: val })}
+            options={ownerOptions}
+            disabled={!pane.rights.canUpdate || isSent || pane.savingInspector}
+          />
+        </div>
+      ) : null}
+
       {!hideSubject && formValues.channel === 'email' ? (
         <div className="space-y-1">
           <FieldLabel
@@ -447,5 +549,20 @@ export function CampaignInspectorDrawer({
         />
       ) : null}
     </RecordInspectorDrawer>
+
+    <CampaignSendModal
+      open={sendModalOpen}
+      onClose={() => setSendModalOpen(false)}
+      workspaceSlug={workspaceSlug}
+      campaign={active}
+      userTimezone={user?.timezone || 'Africa/Accra'}
+      onSent={async () => {
+        onAuditRecorded?.()
+        await pane.refreshActiveRecord()
+        onCampaignMutated?.()
+      }}
+      onSessionExpired={onSessionExpired}
+    />
+    </>
   )
 }

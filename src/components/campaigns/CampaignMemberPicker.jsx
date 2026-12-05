@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { getCampaignDeliveryBadge } from '../../service/campaignService.js'
 import { getObjectRights } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -256,6 +257,7 @@ export function CampaignMemberPicker({
               member.member_type === 'lead' ? 'Lead' : contactLabel
             const contactDetail =
               member.email || member.phone || member.company || ''
+            const deliveryBadge = getCampaignDeliveryBadge(member.delivery_status)
 
             return (
               <div
@@ -280,9 +282,17 @@ export function CampaignMemberPicker({
                         No SMS consent
                       </span>
                     ) : null}
+                    {deliveryBadge ? (
+                      <span
+                        className={`${deliveryBadge.className} text-[10px] py-0 shrink-0`}
+                        title={member.delivery_detail || undefined}
+                      >
+                        {deliveryBadge.label}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="text-[11px] text-sub truncate num-tabular">
-                    {[member.record_code, member.company, contactDetail]
+                    {[member.record_code, member.company, contactDetail, member.delivery_detail]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>

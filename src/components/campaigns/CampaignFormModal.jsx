@@ -24,12 +24,13 @@ function addDaysIso(isoDate, days) {
   return base.toISOString().slice(0, 10)
 }
 
-function buildInitialForm() {
+function buildInitialForm(defaultOwnerId = '') {
   const today = new Date().toISOString().slice(0, 10)
   return {
     name: '',
     channel: 'email',
     status: 'Draft',
+    owner_id: defaultOwnerId ? String(defaultOwnerId) : '',
     start_date: today,
     end_date: addDaysIso(today, 30),
     subject: '',
@@ -46,20 +47,21 @@ export function CampaignFormModal({
   onClose,
   workspace,
   workspaceSlug,
+  user,
   permissions,
   fieldRights = {},
   optionsData = {},
   onSubmitCreate,
   onSessionExpired,
 }) {
-  const [form, setForm] = useState(buildInitialForm)
+  const [form, setForm] = useState(() => buildInitialForm(user?.id))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [wasOpen, setWasOpen] = useState(false)
 
   if (open && !wasOpen) {
     setWasOpen(true)
-    setForm(buildInitialForm())
+    setForm(buildInitialForm(user?.id))
     setError('')
   } else if (!open && wasOpen) {
     setWasOpen(false)
@@ -79,6 +81,10 @@ export function CampaignFormModal({
   const statusOptions = (optionsData.constants?.campaign_statuses || CAMPAIGN_STATUSES).map(
     (s) => ({ value: s, label: s }),
   )
+  const ownerOptions = (optionsData?.assignees || []).map((u) => ({
+    value: String(u.id),
+    label: u.full_name || u.email,
+  }))
 
   function handleAddStagedMember(memberObj) {
     setForm((prev) => {
@@ -151,6 +157,9 @@ export function CampaignFormModal({
     }
 
     const payload = filterWritablePayload(raw, fieldRights)
+    if (form.owner_id) {
+      payload.owner_id = Number(form.owner_id)
+    }
     payload.visibility = form.visibility
     if (form.visibility === 'role' && form.shared_role_id) {
       payload.shared_role_id = Number(form.shared_role_id)
@@ -176,7 +185,7 @@ export function CampaignFormModal({
     <Modal
       open={open}
       title="New Campaign"
-      subtitle="Save an Email, SMS, or Phone-call campaign and its recipient list without sending."
+      subtitle="Save an Email, SMS, or Phone-call campaign and its recipient list."
       maxWidthClass="max-w-2xl"
       onClose={() => {
         if (!submitting) onClose()
@@ -268,6 +277,20 @@ export function CampaignFormModal({
             </div>
           ) : null}
         </div>
+
+        {ownerOptions.length > 0 ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="new-campaign-owner" label="Campaign owner" />
+            <Select
+              id="new-campaign-owner"
+              ariaLabel="Campaign owner"
+              value={form.owner_id}
+              onChange={(val) => setForm((f) => ({ ...f, owner_id: val }))}
+              options={ownerOptions}
+              disabled={submitting}
+            />
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {!hideStartDate ? (
