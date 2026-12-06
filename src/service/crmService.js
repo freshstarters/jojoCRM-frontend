@@ -1,5 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
-import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
+import { apiDelete, apiGet, apiPatch, apiPost, ensureCsrfToken } from '../utils/api.js'
+import { fetchWorkspaceLookupCached, invalidateClientCachesForMutation } from '../utils/clientCache.js'
 
 const STAGE_TONE_BADGES = {
   neutral: 'badge badge-neutral',
@@ -225,11 +225,30 @@ export function deleteCrmRecord(slug, objectKey, recordId) {
   )
 }
 
-export function createRecordActivity(slug, objectKey, recordId, payload) {
-  return apiPost(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/activities/`,
-    payload,
-  )
+export async function createRecordActivity(slug, objectKey, recordId, payload, audioFile = null) {
+  const path = `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/activities/`
+  if (audioFile) {
+    const csrfToken = await ensureCsrfToken()
+    const formData = new FormData()
+    Object.entries(payload || {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        formData.append(key, String(value))
+      }
+    })
+    formData.append('audio_file', audioFile)
+    const response = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: csrfToken ? { 'X-CSRFToken': csrfToken } : {},
+      body: formData,
+    })
+    if (response.ok) {
+      invalidateClientCachesForMutation(path, 'POST')
+    }
+    const data = await response.json().catch(() => ({}))
+    return { response, data }
+  }
+  return apiPost(path, payload)
 }
 
 export function fetchLeadConversionPreview(slug, leadId) {
