@@ -21,8 +21,36 @@ const ACTIVITY_TYPE_OPTIONS = [
   { value: 'note', label: 'Note' },
   { value: 'task', label: 'Task' },
   { value: 'call', label: 'Call' },
+  { value: 'whatsapp', label: 'WhatsApp' },
   { value: 'meeting', label: 'Meeting' },
 ]
+
+const CALL_CHANNEL_OPTIONS = [
+  { value: 'phone', label: 'Phone' },
+  { value: 'whatsapp', label: 'WhatsApp Call' },
+]
+
+const CALL_DIRECTION_OPTIONS = [
+  { value: 'outbound', label: 'Outbound' },
+  { value: 'inbound', label: 'Inbound' },
+]
+
+const CALL_STATUS_OPTIONS = [
+  { value: 'completed', label: 'Completed' },
+  { value: 'missed', label: 'Missed' },
+  { value: 'no_answer', label: 'No answer' },
+  { value: 'voicemail', label: 'Voicemail' },
+  { value: 'rejected', label: 'Rejected' },
+]
+
+function formatDurationSeconds(seconds) {
+  if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return ''
+  const total = Math.max(0, Number(seconds))
+  const mins = Math.floor(total / 60)
+  const secs = total % 60
+  if (mins === 0) return `${secs}s`
+  return `${mins}m ${secs}s`
+}
 
 const ACTIVITY_BADGE_MAP = {
   note: { label: 'Note', className: 'badge badge-neutral' },
@@ -31,6 +59,7 @@ const ACTIVITY_BADGE_MAP = {
   meeting: { label: 'Meeting', className: 'badge badge-info' },
   email: { label: 'Email', className: 'badge badge-indigo' },
   sms: { label: 'SMS', className: 'badge badge-teal' },
+  whatsapp: { label: 'WhatsApp', className: 'badge badge-success' },
 }
 
 export function ActivityTimeline({
@@ -70,6 +99,11 @@ export function ActivityTimeline({
   const [newSummary, setNewSummary] = useState('')
   const [newDueAt, setNewDueAt] = useState('')
   const [newAssigneeId, setNewAssigneeId] = useState('')
+  const [newCallChannel, setNewCallChannel] = useState('phone')
+  const [newCallDirection, setNewCallDirection] = useState('outbound')
+  const [newCallStatus, setNewCallStatus] = useState('completed')
+  const [newCallDuration, setNewCallDuration] = useState('')
+  const [newAudioFile, setNewAudioFile] = useState(null)
   const [savingNew, setSavingNew] = useState(false)
 
   const [editingId, setEditingId] = useState(null)
@@ -103,6 +137,14 @@ export function ActivityTimeline({
       if (newType !== 'note' && newDueAt) {
         rawPayload.due_at = newDueAt
       }
+      if (newType === 'call') {
+        rawPayload.call_channel = newCallChannel
+        rawPayload.call_direction = newCallDirection
+        rawPayload.call_status = newCallStatus
+        if (newCallDuration !== '') {
+          rawPayload.call_duration_seconds = Number(newCallDuration)
+        }
+      }
       const payload = filterWritablePayload(rawPayload, activityFieldRights, {
         assignee_id: 'assignee',
       })
@@ -111,6 +153,7 @@ export function ActivityTimeline({
         objectKey,
         recordId,
         payload,
+        newType === 'call' || newType === 'whatsapp' ? newAudioFile : null,
       )
       if (!response.ok) {
         if (response.status === 401) {
@@ -123,6 +166,8 @@ export function ActivityTimeline({
       setNewSummary('')
       setNewDueAt('')
       setNewAssigneeId('')
+      setNewCallDuration('')
+      setNewAudioFile(null)
       onChanged?.()
     } catch {
       setError('Unable to reach the server while logging activity.')
@@ -310,6 +355,55 @@ export function ActivityTimeline({
               </div>
             ) : null}
           </div>
+          {newType === 'call' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <Select
+                ariaLabel="Call channel"
+                value={newCallChannel}
+                onChange={setNewCallChannel}
+                options={CALL_CHANNEL_OPTIONS}
+                disabled={savingNew}
+              />
+              <Select
+                ariaLabel="Call direction"
+                value={newCallDirection}
+                onChange={setNewCallDirection}
+                options={CALL_DIRECTION_OPTIONS}
+                disabled={savingNew}
+              />
+              <Select
+                ariaLabel="Call status"
+                value={newCallStatus}
+                onChange={setNewCallStatus}
+                options={CALL_STATUS_OPTIONS}
+                disabled={savingNew}
+              />
+              <input
+                type="number"
+                min="0"
+                value={newCallDuration}
+                onChange={(e) => setNewCallDuration(e.target.value)}
+                placeholder="Duration (sec)"
+                aria-label="Call duration in seconds"
+                disabled={savingNew}
+                className="crm-input px-2.5 py-1 text-xs num-tabular"
+              />
+            </div>
+          ) : null}
+          {(newType === 'call' || newType === 'whatsapp') ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <label className="text-[11px] text-sub">
+                Optional audio recording (audio/*):
+              </label>
+              <input
+                type="file"
+                accept="audio/*"
+                disabled={savingNew}
+                onChange={(e) => setNewAudioFile(e.target.files?.[0] || null)}
+                className="text-[11px] text-sub"
+              />
+            </div>
+          ) : null}
         </form>
       ) : (
         <p className="text-[11px] text-sub">
@@ -332,6 +426,9 @@ export function ActivityTimeline({
             const isTask = act.activity_type === 'task'
             const isEmail = act.activity_type === 'email'
             const isSms = act.activity_type === 'sms'
+            const isWhatsApp = act.activity_type === 'whatsapp'
+            const isCall = act.activity_type === 'call'
+            const isSynced = Boolean(act.whatsapp_is_synced)
             const isBusy = busyId === act.id
             const badge = isEmail
               ? {
@@ -345,9 +442,29 @@ export function ActivityTimeline({
                 }
               : isSms
                 ? {
-                    label: act.sms_sender_id ? `SMS · ${act.sms_sender_id}` : 'SMS',
+                    label:
+                      act.sms_direction === 'inbound'
+                        ? 'SMS · Inbound'
+                        : act.sms_sender_id
+                          ? `SMS · ${act.sms_sender_id}`
+                          : 'SMS · Outbound',
                     className: 'badge badge-teal',
                   }
+                : isWhatsApp
+                  ? {
+                      label:
+                        act.whatsapp_direction === 'inbound'
+                          ? 'WhatsApp · Inbound'
+                          : act.whatsapp_direction === 'outbound'
+                            ? 'WhatsApp · Outbound'
+                            : 'WhatsApp · Manual',
+                      className: 'badge badge-success',
+                    }
+                  : isCall && act.call_channel === 'whatsapp'
+                    ? {
+                        label: 'WhatsApp Call',
+                        className: 'badge badge-success',
+                      }
                 : ACTIVITY_BADGE_MAP[act.activity_type] || {
                     label: act.activity_type || 'Activity',
                     className: 'badge badge-neutral',
@@ -440,7 +557,7 @@ export function ActivityTimeline({
                         ) : null}
                       </div>
                       <span className="text-[11px] text-sub num-tabular">
-                        {formatDateTime((isEmail || isSms) && act.sent_at ? act.sent_at : act.created_at, userTimezone)}
+                        {formatDateTime((isEmail || isSms || isWhatsApp || (isCall && act.sent_at)) && act.sent_at ? act.sent_at : act.created_at, userTimezone)}
                       </span>
                     </div>
 
@@ -487,6 +604,11 @@ export function ActivityTimeline({
                     ) : isSms ? (
                       <div className="space-y-1.5">
                         <div className="text-[11px] text-sub flex flex-wrap gap-x-3 gap-y-0.5 num-tabular">
+                          {act.sms_from_phone ? (
+                            <span>
+                              <span className="font-medium text-main">From:</span> {act.sms_from_phone}
+                            </span>
+                          ) : null}
                           {act.sms_sender_id ? (
                             <span>
                               <span className="font-medium text-main">Sender ID:</span> {act.sms_sender_id}
@@ -512,14 +634,82 @@ export function ActivityTimeline({
                           <p className="text-main leading-relaxed">{act.summary ?? act.display_label}</p>
                         )}
                       </div>
+                    ) : isWhatsApp ? (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] text-sub flex flex-wrap gap-x-3 gap-y-0.5 num-tabular">
+                          {act.whatsapp_from_phone ? (
+                            <span>
+                              <span className="font-medium text-main">From:</span> {act.whatsapp_from_phone}
+                            </span>
+                          ) : null}
+                          {act.whatsapp_to_phone ? (
+                            <span>
+                              <span className="font-medium text-main">To:</span> {act.whatsapp_to_phone}
+                            </span>
+                          ) : null}
+                          {act.whatsapp_status ? (
+                            <span className="uppercase">{act.whatsapp_status}</span>
+                          ) : null}
+                        </div>
+                        {act.whatsapp_body ? (
+                          <div className="text-main leading-relaxed whitespace-pre-wrap pt-1 border-t crm-border">
+                            {act.whatsapp_body}
+                          </div>
+                        ) : (
+                          <p className="text-main leading-relaxed">{act.summary ?? act.display_label}</p>
+                        )}
+                        {act.audio_file?.stream_url ? (
+                          <div className="pt-1">
+                            <audio
+                              controls
+                              preload="none"
+                              src={act.audio_file.stream_url}
+                              className="w-full h-8"
+                            />
+                          </div>
+                        ) : act.audio_readable === false ? (
+                          <div className="text-[11px] text-sub">
+                            Audio recording attached (file read permission required to play).
+                          </div>
+                        ) : null}
+                      </div>
                     ) : (
-                      <p
-                        className={`text-main leading-relaxed ${
-                          isTask && act.is_completed ? 'line-through opacity-70' : ''
-                        }`}
-                      >
-                        {act.summary ?? act.display_label}
-                      </p>
+                      <div className="space-y-1.5">
+                        <p
+                          className={`text-main leading-relaxed ${
+                            isTask && act.is_completed ? 'line-through opacity-70' : ''
+                          }`}
+                        >
+                          {act.summary ?? act.display_label}
+                        </p>
+                        {isCall && (act.call_direction || act.call_status || act.call_duration_seconds != null) ? (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-sub num-tabular">
+                            {act.call_direction ? (
+                              <span className="capitalize">{act.call_direction}</span>
+                            ) : null}
+                            {act.call_status ? (
+                              <span className="badge badge-neutral capitalize">{act.call_status.replace('_', ' ')}</span>
+                            ) : null}
+                            {act.call_duration_seconds != null ? (
+                              <span>Duration: {formatDurationSeconds(act.call_duration_seconds)}</span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {act.audio_file?.stream_url ? (
+                          <div className="pt-1">
+                            <audio
+                              controls
+                              preload="none"
+                              src={act.audio_file.stream_url}
+                              className="w-full h-8"
+                            />
+                          </div>
+                        ) : act.audio_readable === false ? (
+                          <div className="text-[11px] text-sub">
+                            Audio recording attached (file read permission required to play).
+                          </div>
+                        ) : null}
+                      </div>
                     )}
 
                     {act.due_at || act.assignee?.email ? (
@@ -548,7 +738,7 @@ export function ActivityTimeline({
                             {act.is_completed ? 'Reopen' : 'Complete'}
                           </Button>
                         ) : null}
-                        {activityRights.canUpdate && !isEmail && !isSms ? (
+                        {activityRights.canUpdate && !isEmail && !isSms && !isSynced ? (
                           <Button
                             type="button"
                             variant="secondary"

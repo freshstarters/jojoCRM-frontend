@@ -20,6 +20,7 @@ const ACTIVITY_TYPE_OPTIONS = [
   { value: 'task', label: 'Task' },
   { value: 'note', label: 'Note' },
   { value: 'call', label: 'Call' },
+  { value: 'whatsapp', label: 'WhatsApp' },
   { value: 'meeting', label: 'Meeting' },
 ]
 

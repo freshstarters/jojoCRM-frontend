@@ -20,6 +20,7 @@ import { RecordSharingControl, SharingBadge } from './RecordSharingControl.jsx'
 import { RecordTagsControl } from './RecordTagsControl.jsx'
 import { SendEmailModal } from './SendEmailModal.jsx'
 import { SendSmsModal } from './SendSmsModal.jsx'
+import { SendWhatsAppModal } from './SendWhatsAppModal.jsx'
 
 export function RecordInspectorDrawer({
   open,
@@ -63,6 +64,7 @@ export function RecordInspectorDrawer({
   const [savingLayout, setSavingLayout] = useState(false)
   const [sendEmailOpen, setSendEmailOpen] = useState(false)
   const [sendSmsOpen, setSendSmsOpen] = useState(false)
+  const [sendWhatsAppOpen, setSendWhatsAppOpen] = useState(false)
   const canSendRecordEmail =
     Boolean(record?.id) &&
     objectKey !== 'activity' &&
@@ -214,6 +216,16 @@ export function RecordInspectorDrawer({
                         className="px-2.5 py-1 text-[11px]"
                       >
                         Send SMS
+                      </Button>
+                    ) : null}
+                    {canSendRecordSms ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setSendWhatsAppOpen(true)}
+                        className="px-2.5 py-1 text-[11px]"
+                      >
+                        Send WhatsApp
                       </Button>
                     ) : null}
                     {canSendRecordEmail ? (
@@ -409,6 +421,19 @@ export function RecordInspectorDrawer({
         <SendSmsModal
           open={sendSmsOpen}
           onClose={() => setSendSmsOpen(false)}
+          workspaceSlug={workspaceSlug}
+          objectKey={objectKey}
+          objectLabel={objectLabel}
+          record={record}
+          onSent={() => onActivityChanged?.()}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : null}
+
+      {canSendRecordSms ? (
+        <SendWhatsAppModal
+          open={sendWhatsAppOpen}
+          onClose={() => setSendWhatsAppOpen(false)}
           workspaceSlug={workspaceSlug}
           objectKey={objectKey}
           objectLabel={objectLabel}

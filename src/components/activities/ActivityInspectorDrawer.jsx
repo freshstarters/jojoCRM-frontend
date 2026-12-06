@@ -18,6 +18,7 @@ const ACTIVITY_TYPE_OPTIONS = [
   { value: 'note', label: 'Note' },
   { value: 'task', label: 'Task' },
   { value: 'call', label: 'Call' },
+  { value: 'whatsapp', label: 'WhatsApp' },
   { value: 'meeting', label: 'Meeting' },
 ]
 
@@ -28,6 +29,7 @@ const ACTIVITY_BADGE_MAP = {
   meeting: { label: 'Meeting', className: 'badge badge-info' },
   email: { label: 'Email', className: 'badge badge-indigo' },
   sms: { label: 'SMS', className: 'badge badge-teal' },
+  whatsapp: { label: 'WhatsApp', className: 'badge badge-success' },
 }
 
 export function ActivityInspectorDrawer({
@@ -86,7 +88,24 @@ export function ActivityInspectorDrawer({
                 : 'Email',
           className: 'badge badge-indigo',
         }
-      : ACTIVITY_BADGE_MAP[values.activity_type] || ACTIVITY_BADGE_MAP.note
+      : values.activity_type === 'sms'
+        ? {
+            label: active?.sms_direction === 'inbound' ? 'SMS · Inbound' : 'SMS · Outbound',
+            className: 'badge badge-teal',
+          }
+        : values.activity_type === 'whatsapp'
+          ? {
+              label:
+                active?.whatsapp_direction === 'inbound'
+                  ? 'WhatsApp · Inbound'
+                  : active?.whatsapp_direction === 'outbound'
+                    ? 'WhatsApp · Outbound'
+                    : 'WhatsApp · Manual',
+              className: 'badge badge-success',
+            }
+          : values.activity_type === 'call' && active?.call_channel === 'whatsapp'
+            ? { label: 'WhatsApp Call', className: 'badge badge-success' }
+            : ACTIVITY_BADGE_MAP[values.activity_type] || ACTIVITY_BADGE_MAP.note
   const targetMeta = active?.target_object_type
     ? OBJECT_LABELS[active.target_object_type] || { label: active.target_object_type }
     : null
@@ -135,7 +154,12 @@ export function ActivityInspectorDrawer({
       deleting={deleting}
       error={error}
       notice={notice}
-      canUpdate={canUpdate && active?.activity_type !== 'email' && active?.activity_type !== 'sms'}
+      canUpdate={
+        canUpdate &&
+        active?.activity_type !== 'email' &&
+        active?.activity_type !== 'sms' &&
+        !active?.whatsapp_is_synced
+      }
       canDelete={canDelete}
       onSave={handleSave}
       onDelete={onDelete}
@@ -241,6 +265,12 @@ export function ActivityInspectorDrawer({
           ) : active.activity_type === 'sms' ? (
             <div className="space-y-3">
               <div className="crm-subtle p-3 space-y-1.5 text-xs">
+                {active.sms_from_phone ? (
+                  <div>
+                    <span className="text-sub">From: </span>
+                    <span className="font-medium text-main num-tabular">{active.sms_from_phone}</span>
+                  </div>
+                ) : null}
                 {active.sms_sender_id ? (
                   <div>
                     <span className="text-sub">Sender ID: </span>
@@ -264,7 +294,9 @@ export function ActivityInspectorDrawer({
                 ) : null}
                 {active.sent_at ? (
                   <div>
-                    <span className="text-sub">Sent: </span>
+                    <span className="text-sub">
+                      {active.sms_direction === 'inbound' ? 'Received: ' : 'Sent: '}
+                    </span>
                     <span className="text-main num-tabular">{formatDateTime(active.sent_at, userTimezone)}</span>
                   </div>
                 ) : null}
@@ -276,6 +308,60 @@ export function ActivityInspectorDrawer({
                     {active.sms_body}
                   </div>
                 </div>
+              ) : null}
+            </div>
+          ) : active.activity_type === 'whatsapp' ? (
+            <div className="space-y-3">
+              <div className="crm-subtle p-3 space-y-1.5 text-xs">
+                {active.whatsapp_from_phone ? (
+                  <div>
+                    <span className="text-sub">From: </span>
+                    <span className="font-medium text-main num-tabular">{active.whatsapp_from_phone}</span>
+                  </div>
+                ) : null}
+                {active.whatsapp_to_phone ? (
+                  <div>
+                    <span className="text-sub">To: </span>
+                    <span className="text-main num-tabular">{active.whatsapp_to_phone}</span>
+                  </div>
+                ) : null}
+                {active.whatsapp_status ? (
+                  <div>
+                    <span className="text-sub">Status: </span>
+                    <span className="text-main uppercase">{active.whatsapp_status}</span>
+                  </div>
+                ) : null}
+                {active.sent_at ? (
+                  <div>
+                    <span className="text-sub">
+                      {active.whatsapp_direction === 'inbound' ? 'Received: ' : 'Sent: '}
+                    </span>
+                    <span className="text-main num-tabular">{formatDateTime(active.sent_at, userTimezone)}</span>
+                  </div>
+                ) : null}
+              </div>
+              {active.whatsapp_body || active.summary ? (
+                <div>
+                  <FieldLabel label="WhatsApp message" />
+                  <div className="crm-subtle p-3 text-xs text-main whitespace-pre-wrap leading-relaxed">
+                    {active.whatsapp_body || active.summary}
+                  </div>
+                </div>
+              ) : null}
+              {active.audio_file?.stream_url ? (
+                <div>
+                  <FieldLabel label="Audio recording" />
+                  <audio
+                    controls
+                    preload="none"
+                    src={active.audio_file.stream_url}
+                    className="w-full h-9 mt-1"
+                  />
+                </div>
+              ) : active.audio_readable === false ? (
+                <p className="text-[11px] text-sub">
+                  Audio recording attached (file read permission required to play).
+                </p>
               ) : null}
             </div>
           ) : (
@@ -350,6 +436,46 @@ export function ActivityInspectorDrawer({
                       setDraft((prev) => ({ ...(prev ?? values), summary: e.target.value }))
                     }
                     disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'summary')}
+                  />
+                </div>
+              ) : null}
+              {active.activity_type === 'call' &&
+              (active.call_direction || active.call_status || active.call_duration_seconds != null) ? (
+                <div className="crm-subtle p-3 space-y-1 text-xs num-tabular">
+                  {active.call_channel ? (
+                    <div>
+                      <span className="text-sub">Channel: </span>
+                      <span className="text-main capitalize">{active.call_channel}</span>
+                    </div>
+                  ) : null}
+                  {active.call_direction ? (
+                    <div>
+                      <span className="text-sub">Direction: </span>
+                      <span className="text-main capitalize">{active.call_direction}</span>
+                    </div>
+                  ) : null}
+                  {active.call_status ? (
+                    <div>
+                      <span className="text-sub">Status: </span>
+                      <span className="text-main capitalize">{active.call_status.replace('_', ' ')}</span>
+                    </div>
+                  ) : null}
+                  {active.call_duration_seconds != null ? (
+                    <div>
+                      <span className="text-sub">Duration: </span>
+                      <span className="text-main">{active.call_duration_seconds}s</span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {active.audio_file?.stream_url ? (
+                <div>
+                  <FieldLabel label="Audio recording" />
+                  <audio
+                    controls
+                    preload="none"
+                    src={active.audio_file.stream_url}
+                    className="w-full h-9 mt-1"
                   />
                 </div>
               ) : null}
