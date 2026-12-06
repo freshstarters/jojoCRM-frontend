@@ -16,6 +16,7 @@ import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatu
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
 import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
 import { SettingsSmsWalletSection } from '../components/settings/SettingsSmsWalletSection.jsx'
+import { SettingsWhatsAppSection } from '../components/settings/SettingsWhatsAppSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import {
@@ -1069,6 +1070,15 @@ export function SettingsPane({
         <SettingsSmsWalletSection
           workspace={workspace}
           permissions={permissions}
+          userTimezone={user?.timezone || 'Africa/Accra'}
+          onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'whatsapp' && (
+        <SettingsWhatsAppSection
+          workspace={workspace}
           userTimezone={user?.timezone || 'Africa/Accra'}
           onAuditRecorded={onAuditRecorded}
           onSessionExpired={onSessionExpired}

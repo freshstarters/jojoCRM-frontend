@@ -78,6 +78,7 @@ export function SettingsSmsWalletSection({
 
   // Opt-out instruction state
   const [optOutInput, setOptOutInput] = useState('')
+  const [inboundShortcodeInput, setInboundShortcodeInput] = useState('')
   const [savingOptOut, setSavingOptOut] = useState(false)
 
   // Top-up modal state
@@ -108,6 +109,7 @@ export function SettingsSmsWalletSection({
       setLoadError('')
       setOverview(data)
       setOptOutInput(data?.wallet?.opt_out_text ?? '')
+      setInboundShortcodeInput(data?.wallet?.inbound_shortcode ?? '')
     },
     [onSessionExpired],
   )
@@ -291,6 +293,7 @@ export function SettingsSmsWalletSection({
     try {
       const { response, data } = await updateSmsWalletSettings(workspaceSlug, {
         opt_out_text: optOutInput,
+        inbound_shortcode: inboundShortcodeInput,
       })
       if (!response.ok) {
         if (response.status === 401) {
@@ -620,30 +623,52 @@ export function SettingsSmsWalletSection({
         </div>
 
         {canManageWallet ? (
-          <form onSubmit={handleSaveOptOut} className="flex flex-col sm:flex-row gap-2 items-start sm:items-end">
-            <div className="flex-1 w-full">
-              <label htmlFor="sms-opt-out-input" className="block text-[11px] font-medium text-sub mb-1">
-                Workspace opt-out text (max 120 characters)
-              </label>
-              <input
-                id="sms-opt-out-input"
-                type="text"
-                maxLength={120}
-                value={optOutInput}
-                onChange={(e) => setOptOutInput(e.target.value)}
-                placeholder={wallet?.default_opt_out_text || 'Reply STOP to opt out.'}
-                disabled={savingOptOut}
-                className="crm-input w-full px-3 py-1.5 text-xs"
-              />
+          <form onSubmit={handleSaveOptOut} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="sms-opt-out-input" className="block text-[11px] font-medium text-sub mb-1">
+                  Workspace opt-out text (max 120 characters)
+                </label>
+                <input
+                  id="sms-opt-out-input"
+                  type="text"
+                  maxLength={120}
+                  value={optOutInput}
+                  onChange={(e) => setOptOutInput(e.target.value)}
+                  placeholder={wallet?.default_opt_out_text || 'Reply STOP to opt out.'}
+                  disabled={savingOptOut}
+                  className="crm-input w-full px-3 py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label htmlFor="sms-inbound-shortcode-input" className="block text-[11px] font-medium text-sub mb-1">
+                  Two-way inbound shortcode / number (optional)
+                </label>
+                <input
+                  id="sms-inbound-shortcode-input"
+                  type="text"
+                  maxLength={32}
+                  value={inboundShortcodeInput}
+                  onChange={(e) => setInboundShortcodeInput(e.target.value)}
+                  placeholder="e.g. 1404 or +233240000000"
+                  disabled={savingOptOut}
+                  className="crm-input w-full px-3 py-1.5 text-xs num-tabular"
+                />
+                <p className="text-[11px] text-sub mt-1">
+                  When provisioned on Arkesel, non-opt-out inbound SMS replies to this number log onto matching Contacts and open Leads.
+                </p>
+              </div>
             </div>
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={savingOptOut}
-              className="px-3 py-1.5 text-xs shrink-0"
-            >
-              {savingOptOut ? 'Saving...' : 'Save opt-out text'}
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="secondary"
+                disabled={savingOptOut}
+                className="px-3 py-1.5 text-xs shrink-0"
+              >
+                {savingOptOut ? 'Saving...' : 'Save SMS settings'}
+              </Button>
+            </div>
           </form>
         ) : (
           <div className="crm-subtle px-3 py-2 text-xs text-main">
