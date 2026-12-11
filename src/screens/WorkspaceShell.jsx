@@ -6,6 +6,7 @@ import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
 import { Modal } from '../components/Modal.jsx'
+import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
@@ -26,6 +27,9 @@ const ActivitiesPane = lazy(() =>
 )
 const AppointmentsPane = lazy(() =>
   import('./AppointmentsPane.jsx').then((m) => ({ default: m.AppointmentsPane })),
+)
+const AutomationsPane = lazy(() =>
+  import('./AutomationsPane.jsx').then((m) => ({ default: m.AutomationsPane })),
 )
 const CampaignsPane = lazy(() =>
   import('./CampaignsPane.jsx').then((m) => ({ default: m.CampaignsPane })),
@@ -355,7 +359,10 @@ export function WorkspaceShell({
 
   const handleAuditRecorded = useCallback(() => {
     setAuditRefreshKey((prev) => prev + 1)
+    setNotificationRefreshKey((prev) => prev + 1)
   }, [])
+
+  const [notificationRefreshKey, setNotificationRefreshKey] = useState(0)
 
   const mailboxConn = user?.mailbox_connection || null
   const isTwoWayAutoSyncEnabled = Boolean(
@@ -796,6 +803,28 @@ export function WorkspaceShell({
                 <polyline points="12 6 12 12 16 14" />
               </svg>
             </Button>
+            <NotificationCenterPopover
+              workspaceSlug={workspace?.slug || ''}
+              refreshKey={notificationRefreshKey}
+              onOpenLinkedRecord={(objKey, recId) => {
+                const targetPane =
+                  objKey === 'customer_subscription'
+                    ? 'invoicing'
+                    : objKey.startsWith('custom_')
+                      ? objKey
+                      : objKey.endsWith('s')
+                        ? objKey
+                        : objKey === 'activity'
+                          ? 'activities'
+                          : objKey === 'policy'
+                            ? 'policies'
+                            : `${objKey}s`
+                const subtab = objKey === 'customer_subscription' ? 'subscriptions' : ''
+                handleOpenLinkedRecord(targetPane, recId, subtab)
+              }}
+              onOpenSettingsTab={(tabId) => selectPane('settings', tabId)}
+              onSessionExpired={onSessionExpired}
+            />
             <ThemeToggleButton
               workspaceSlug={workspace?.slug || ''}
               onThemeUpdated={onThemeUpdated}
@@ -895,6 +924,14 @@ export function WorkspaceShell({
               onOpenLinkedRecord={handleOpenLinkedRecord}
               onWorkspaceUpdated={onWorkspaceUpdated}
               onAuditRecorded={handleAuditRecorded}
+              onSessionExpired={onSessionExpired}
+            />
+          ) : resolvedPane.status === 'active' && resolvedPane.paneId === 'automations' ? (
+            <AutomationsPane
+              workspace={workspace}
+              permissions={permissions}
+              onAuditRecorded={handleAuditRecorded}
+              onNotificationsChanged={() => setNotificationRefreshKey((prev) => prev + 1)}
               onSessionExpired={onSessionExpired}
             />
           ) : resolvedPane.status === 'active' && resolvedPane.paneId === 'dashboard' ? (

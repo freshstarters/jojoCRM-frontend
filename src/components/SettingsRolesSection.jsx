@@ -16,7 +16,7 @@ import { Select } from './Select.jsx'
 const SWITCH_LABELS = [
   { key: 'import', label: 'Import', future: true },
   { key: 'export', label: 'Export', future: true },
-  { key: 'automations', label: 'Automations', future: true },
+  { key: 'automations', label: 'Automations', future: false },
   { key: 'scripts', label: 'Scripts', future: true },
   { key: 'users_and_roles', label: 'Users & roles', future: false },
   { key: 'theme_and_layouts', label: 'Theme & layouts', future: false },

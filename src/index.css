@@ -1071,3 +1071,60 @@ input[type="number"].crm-input::-webkit-outer-spin-button {
 .crm-toast[data-tone="warn"] .crm-toast-dot { background-color: #f59e0b; }
 .crm-toast[data-tone="danger"] .crm-toast-dot { background-color: #ef4444; }
 
+/* Custom Toggle Switches */
+.crm-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  user-select: none;
+}
+.crm-switch.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.crm-switch-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.crm-switch-track {
+  position: relative;
+  width: 2.35rem;
+  height: 1.3rem;
+  flex-shrink: 0;
+  border-radius: 9999px !important;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.crm-switch-thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.925rem;
+  height: 0.925rem;
+  border-radius: 9999px !important;
+  background-color: var(--text-muted);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+.crm-switch-input:focus-visible + .crm-switch-track {
+  box-shadow: 0 0 0 3px var(--brand-soft);
+  border-color: var(--brand-primary);
+}
+.crm-switch-input:checked + .crm-switch-track {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+.crm-switch-input:checked + .crm-switch-track .crm-switch-thumb {
+  transform: translateX(1.05rem);
+  background-color: #ffffff;
+}
+
+

@@ -97,6 +97,7 @@ export function getSettingsTabs(workspace) {
   tabs.push({ id: 'scripts', label: 'Scripts' })
   tabs.push({ id: 'sms-wallet', label: 'SMS Wallet' })
   tabs.push({ id: 'whatsapp', label: 'WhatsApp' })
+  tabs.push({ id: 'notifications', label: 'Notifications' })
   tabs.push({ id: 'security', label: 'Account & Security' })
   return tabs
 }
@@ -451,6 +452,7 @@ export const INSPECTABLE_OBJECT_PANES = {
   tickets: 'tickets',
   campaign: 'campaigns',
   campaigns: 'campaigns',
+  customer_subscription: 'invoicing',
 }
 
 export function buildWorkspacePath(slug, paneId = 'dashboard', subtabId = '', options = {}) {

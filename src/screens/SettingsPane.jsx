@@ -15,6 +15,7 @@ import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
 import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
+import { SettingsNotificationsSection } from '../components/settings/SettingsNotificationsSection.jsx'
 import { SettingsSmsWalletSection } from '../components/settings/SettingsSmsWalletSection.jsx'
 import { SettingsWhatsAppSection } from '../components/settings/SettingsWhatsAppSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
@@ -1081,6 +1082,13 @@ export function SettingsPane({
           workspace={workspace}
           userTimezone={user?.timezone || 'Africa/Accra'}
           onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'notifications' && (
+        <SettingsNotificationsSection
+          workspaceSlug={workspace?.slug || ''}
           onSessionExpired={onSessionExpired}
         />
       )}
