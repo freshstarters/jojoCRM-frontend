@@ -202,7 +202,7 @@ export function SettingsWhatsAppSection({
             <div className="crm-subtle p-3.5 space-y-1.5 text-xs">
               <div className="font-medium text-main">Meta Webhook Callback URLs</div>
               <p className="text-[11px] text-sub">
-                Configure either URL in Meta Developer Dashboard under WhatsApp → Configuration → Webhook and subscribe to <code className="font-mono">messages</code> and <code className="font-mono">calls</code>.
+                Configure either URL in Meta Developer Dashboard under WhatsApp &gt; Configuration &gt; Webhook and subscribe to <code className="font-mono">messages</code> and <code className="font-mono">calls</code>.
               </p>
               <div className="space-y-1 text-[11px] font-mono text-main break-all">
                 <div>Unified: {connection?.webhook_url || '/api/v1/webhooks/whatsapp/'}</div>

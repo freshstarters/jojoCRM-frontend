@@ -82,7 +82,7 @@ function serializeBranchActions(actions = []) {
   return actions.map((act) => {
     const cfg = act.config || {}
     if (act.type === 'create_record' || act.type === 'update_record') {
-      let fields = {}
+      let fields
       try {
         fields = JSON.parse(cfg.fieldsJson || '{}')
       } catch {
@@ -98,7 +98,7 @@ function serializeBranchActions(actions = []) {
       }
     }
     if (act.type === 'webhook') {
-      let payload = {}
+      let payload
       try {
         payload = cfg.payloadJson ? JSON.parse(cfg.payloadJson) : {}
       } catch {
@@ -158,9 +158,9 @@ export function AutomationEditorModal({
   const [runAsValue, setRunAsValue] = useState('owner')
   const [formError, setFormError] = useState('')
 
-  const objects = metadata?.objects || []
+  const objects = useMemo(() => metadata?.objects || [], [metadata?.objects])
   const scriptFields = metadata?.script_fields || []
-  const roles = metadata?.roles || []
+  const roles = useMemo(() => metadata?.roles || [], [metadata?.roles])
   const users = metadata?.users || []
   const inventoryEnabled = Boolean(metadata?.inventory_enabled)
   const isOwner = Boolean(metadata?.is_owner)
@@ -188,48 +188,55 @@ export function AutomationEditorModal({
   }, [objects, triggerObjectKey])
 
   useEffect(() => {
-    if (!open) return
-    setFormError('')
-    if (rule) {
-      setName(rule.name || '')
-      setDescription(rule.description || '')
-      setIsActive(Boolean(rule.is_active))
-      setTriggerType(rule.trigger_type || 'record_created')
-      setTriggerObjectKey(rule.trigger_object_key || '')
-      const cfg = rule.trigger_config || {}
-      setFieldChangedKey(cfg.field_key || '')
-      setFieldChangedFrom(cfg.from_value ?? '')
-      setFieldChangedTo(cfg.to_value ?? '')
-      setDateFieldKey(cfg.field_key || '')
-      setDateOffsetDays(String(cfg.offset_days ?? 0))
-      setConditionMatch(rule.condition_match || 'all')
-      setConditions(rule.conditions || [])
-      setIfActions(hydrateBranchActions(rule.if_actions || []))
-      setElseActions(hydrateBranchActions(rule.else_actions || []))
-      setVisibility(rule.visibility || 'workspace')
-      setSharedRoleId(rule.shared_role_id ? String(rule.shared_role_id) : '')
-      setRunAsValue(
-        rule.run_as_is_owner ? 'owner' : rule.run_as_role_id ? String(rule.run_as_role_id) : 'owner'
-      )
-    } else {
-      const defaultObj = objects.find((o) => o.object_key !== 'inventory_stock')?.object_key || ''
-      setName('')
-      setDescription('')
-      setIsActive(true)
-      setTriggerType('record_created')
-      setTriggerObjectKey(defaultObj)
-      setFieldChangedKey('')
-      setFieldChangedFrom('')
-      setFieldChangedTo('')
-      setDateFieldKey('')
-      setDateOffsetDays('0')
-      setConditionMatch('all')
-      setConditions([])
-      setIfActions([makeEmptyAction('in_app_notification')])
-      setElseActions([])
-      setVisibility('workspace')
-      setSharedRoleId(roles[0]?.id ? String(roles[0].id) : '')
-      setRunAsValue('owner')
+    if (!open) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      setFormError('')
+      if (rule) {
+        setName(rule.name || '')
+        setDescription(rule.description || '')
+        setIsActive(Boolean(rule.is_active))
+        setTriggerType(rule.trigger_type || 'record_created')
+        setTriggerObjectKey(rule.trigger_object_key || '')
+        const cfg = rule.trigger_config || {}
+        setFieldChangedKey(cfg.field_key || '')
+        setFieldChangedFrom(cfg.from_value ?? '')
+        setFieldChangedTo(cfg.to_value ?? '')
+        setDateFieldKey(cfg.field_key || '')
+        setDateOffsetDays(String(cfg.offset_days ?? 0))
+        setConditionMatch(rule.condition_match || 'all')
+        setConditions(rule.conditions || [])
+        setIfActions(hydrateBranchActions(rule.if_actions || []))
+        setElseActions(hydrateBranchActions(rule.else_actions || []))
+        setVisibility(rule.visibility || 'workspace')
+        setSharedRoleId(rule.shared_role_id ? String(rule.shared_role_id) : '')
+        setRunAsValue(
+          rule.run_as_is_owner ? 'owner' : rule.run_as_role_id ? String(rule.run_as_role_id) : 'owner'
+        )
+      } else {
+        const defaultObj = objects.find((o) => o.object_key !== 'inventory_stock')?.object_key || ''
+        setName('')
+        setDescription('')
+        setIsActive(true)
+        setTriggerType('record_created')
+        setTriggerObjectKey(defaultObj)
+        setFieldChangedKey('')
+        setFieldChangedFrom('')
+        setFieldChangedTo('')
+        setDateFieldKey('')
+        setDateOffsetDays('0')
+        setConditionMatch('all')
+        setConditions([])
+        setIfActions([makeEmptyAction('in_app_notification')])
+        setElseActions([])
+        setVisibility('workspace')
+        setSharedRoleId(roles[0]?.id ? String(roles[0].id) : '')
+        setRunAsValue('owner')
+      }
+    })
+    return () => {
+      cancelled = true
     }
   }, [open, rule, objects, roles])
 
@@ -254,8 +261,8 @@ export function AutomationEditorModal({
       }
     }
 
-    let serializedIf = []
-    let serializedElse = []
+    let serializedIf
+    let serializedElse
     try {
       serializedIf = serializeBranchActions(ifActions)
       serializedElse = serializeBranchActions(elseActions)

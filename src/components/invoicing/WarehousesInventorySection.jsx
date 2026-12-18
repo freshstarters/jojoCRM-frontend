@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ClearFilterIcon } from '../Icons.jsx'
 import { RefreshButton } from '../RefreshButton.jsx'
 import { Select } from '../Select.jsx'
 import { StockAdjustModal } from './StockAdjustModal.jsx'
@@ -446,6 +447,20 @@ export function WarehousesInventorySection({
                       ]}
                     />
                   </div>
+                  {(search.trim() || warehouseFilter !== 'ALL') ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setSearch('')
+                        setWarehouseFilter('ALL')
+                      }}
+                      className="px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 shrink-0"
+                    >
+                      <ClearFilterIcon />
+                      <span>Clear filters</span>
+                    </Button>
+                  ) : null}
                 </div>
               </div>
 

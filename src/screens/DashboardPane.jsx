@@ -6,7 +6,7 @@ import { RefreshButton } from '../components/RefreshButton.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { DashboardLayoutEditorModal } from '../components/dashboard/DashboardLayoutEditorModal.jsx'
 import { DashboardWidgetCard } from '../components/dashboard/DashboardWidgetCard.jsx'
-import { createCrmRecord, fetchDashboardSummary, getObjectRights, updateCrmRecord } from '../service/crmService.js'
+import { createCrmRecord, fetchDashboardSummary, updateCrmRecord } from '../service/crmService.js'
 import {
   fetchDashboardLayout,
   resetUserDashboardLayout,
@@ -46,9 +46,7 @@ function getTimeOfDayGreeting(timeZone = 'Africa/Accra') {
 export function DashboardPane({
   workspace,
   user,
-  permissions,
   permissionsRevision = 0,
-  activeTablesSummary,
   onSelectPane,
   onOpenRecord,
   onOpenAuditLog,
@@ -323,13 +321,6 @@ export function DashboardPane({
   }
 
   const readableKeys = dashboardData?.readable_object_keys || []
-  const packTables = activeTablesSummary?.packTables || []
-  const coreTables = activeTablesSummary?.coreTables || []
-  const accessibleTables = [...packTables, ...coreTables].filter((entry) => {
-    if (!entry.paneId) return false
-    if (permissions && !getObjectRights(permissions, entry.key).canRead) return false
-    return true
-  })
 
   const primaryAction = (() => {
     if (readableKeys.includes('deal')) {
@@ -492,25 +483,6 @@ export function DashboardPane({
               />
             ))}
           </div>
-
-          {/* Active Tables Directory */}
-          {accessibleTables.length > 0 ? (
-            <Card className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs font-medium text-sub">Workspace Modules</div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {accessibleTables.map((entry) => (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => onSelectPane?.(entry.paneId, entry.subtabId)}
-                    className="badge badge-neutral hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    {entry.label}
-                  </button>
-                ))}
-              </div>
-            </Card>
-          ) : null}
         </>
       )}
 

@@ -92,7 +92,7 @@ export function SendWhatsAppModal({
     setError('')
 
     if (!isConnected) {
-      setError('Connect a WhatsApp Business number in Settings → WhatsApp first.')
+      setError('Connect a WhatsApp Business number in Settings > WhatsApp first.')
       return
     }
     if (!recordPhone) {

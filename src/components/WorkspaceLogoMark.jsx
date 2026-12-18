@@ -8,12 +8,12 @@ export function WorkspaceLogoMark({
   className = '',
 }) {
   const [docLogoUrl, setDocLogoUrl] = useState(readCurrentLogoUrl)
-  const [imgError, setImgError] = useState(false)
+  const [failedUrl, setFailedUrl] = useState('')
 
   useEffect(() => {
     return subscribeThemeChange(() => {
       setDocLogoUrl(readCurrentLogoUrl())
-      setImgError(false)
+      setFailedUrl('')
     })
   }, [])
 
@@ -27,12 +27,12 @@ export function WorkspaceLogoMark({
         ? 'w-10 h-10 text-base'
         : 'w-8 h-8 text-sm'
 
-  if (resolvedUrl && !imgError) {
+  if (resolvedUrl && failedUrl !== resolvedUrl) {
     return (
       <img
         src={resolvedUrl}
         alt={`${workspaceName || 'Workspace'} logo`}
-        onError={() => setImgError(true)}
+        onError={() => setFailedUrl(resolvedUrl)}
         className={`${sizeClass} rounded-full object-cover border crm-border shrink-0 shadow-sm bg-[var(--bg-modal)] ${className}`.trim()}
       />
     )

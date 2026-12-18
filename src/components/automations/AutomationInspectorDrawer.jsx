@@ -34,12 +34,19 @@ export function AutomationInspectorDrawer({
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!rule) return
-    setName(rule.name || '')
-    setIsActive(Boolean(rule.is_active))
-    setVisibility(rule.visibility || 'workspace')
-    setSharedRoleId(rule.shared_role_id ? String(rule.shared_role_id) : '')
-    setError('')
+    if (!rule) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      setName(rule.name || '')
+      setIsActive(Boolean(rule.is_active))
+      setVisibility(rule.visibility || 'workspace')
+      setSharedRoleId(rule.shared_role_id ? String(rule.shared_role_id) : '')
+      setError('')
+    })
+    return () => {
+      cancelled = true
+    }
   }, [rule])
 
   if (!rule) return null

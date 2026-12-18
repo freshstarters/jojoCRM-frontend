@@ -79,15 +79,15 @@ export function DashboardVelocityBento({
   const maxMetric = Math.max(...metricValues, 1)
   const maxCount = Math.max(...countValues, 1)
 
-  const svgWidth = 420
-  const svgHeight = 160
-  const padX = 24
+  const svgWidth = 440
+  const svgHeight = 176
+  const padX = 18
   const padTop = 16
   const padBottom = 26
   const plotW = svgWidth - padX * 2
   const plotH = svgHeight - padTop - padBottom
   const barStep = points.length > 0 ? plotW / points.length : plotW
-  const barW = Math.max(14, Math.min(34, barStep * 0.48))
+  const barW = Math.max(20, Math.min(72, barStep * 0.56))
 
   const linePoints = points.map((pt, idx) => {
     const cx = padX + barStep * idx + barStep / 2
@@ -170,7 +170,7 @@ export function DashboardVelocityBento({
           ) : (
             <svg
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-              className="w-full h-40 overflow-visible"
+              className="w-full h-44 overflow-visible"
               role="img"
               aria-label="Workspace velocity chart"
             >

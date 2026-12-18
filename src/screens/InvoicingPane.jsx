@@ -385,6 +385,8 @@ export function InvoicingPane({
         searchValue={paymentPane.search}
         onSearchChange={paymentPane.setSearch}
         searchPlaceholder="Search invoice # or ref..."
+        hasActiveFilters={paymentPane.hasActiveFilters}
+        onClearFilters={paymentPane.clearFilters}
         filters={
           <>
             {!hidePayStatus ? (

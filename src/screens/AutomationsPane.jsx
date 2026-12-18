@@ -70,8 +70,33 @@ export function AutomationsPane({
   }, [slug, onSessionExpired])
 
   useEffect(() => {
-    loadRules()
-  }, [loadRules])
+    if (!slug) return undefined
+    let cancelled = false
+    fetchAutomations(slug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setError(data?.error || 'Could not load automations.')
+          return
+        }
+        setRules(data?.rules || [])
+        setMetadata(data?.metadata || null)
+        setError('')
+      })
+      .catch(() => {
+        if (!cancelled) setError('Network error while loading automations.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [slug, onSessionExpired])
 
   const openInspector = useCallback(
     async (rule) => {
