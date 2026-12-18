@@ -107,6 +107,29 @@ export const DEALS_SUBTABS = [
   { id: 'list', label: 'Table' },
 ]
 
+export const CUSTOM_TABLE_ICON_OPTIONS = [
+  { key: 'table', label: 'Table' },
+  { key: 'box', label: 'Box' },
+  { key: 'truck', label: 'Truck' },
+  { key: 'wrench', label: 'Wrench' },
+  { key: 'clipboard', label: 'Clipboard' },
+  { key: 'file-text', label: 'Document' },
+  { key: 'briefcase', label: 'Briefcase' },
+  { key: 'building', label: 'Building' },
+  { key: 'calendar', label: 'Calendar' },
+  { key: 'check-square', label: 'Checklist' },
+  { key: 'compass', label: 'Compass' },
+  { key: 'cpu', label: 'Hardware' },
+  { key: 'credit-card', label: 'Card' },
+  { key: 'database', label: 'Database' },
+  { key: 'flag', label: 'Flag' },
+  { key: 'folder', label: 'Folder' },
+  { key: 'globe', label: 'Globe' },
+  { key: 'heart', label: 'Health' },
+  { key: 'layers', label: 'Layers' },
+  { key: 'shield', label: 'Shield' },
+]
+
 export const AGENDA_SUBTABS = [
   { id: 'list', label: 'List' },
   { id: 'day', label: 'Day' },
@@ -154,6 +177,7 @@ export function buildSidebarGroups(workspace) {
   const customTableSubtabs = customTables.map((tbl) => ({
     id: tbl.object_key,
     label: tbl.plural_name || tbl.name,
+    iconKey: tbl.icon_key || 'table',
   }))
   const pinnedCustomTableItems = customTables
     .filter((tbl) => tbl.show_in_sidebar)
@@ -162,6 +186,7 @@ export function buildSidebarGroups(workspace) {
       targetPaneId: 'custom-tables',
       targetSubtab: tbl.object_key,
       label: tbl.plural_name || tbl.name,
+      iconKey: tbl.icon_key || 'table',
       objectKeys: [tbl.object_key],
       enabled: true,
       subtabs: [],

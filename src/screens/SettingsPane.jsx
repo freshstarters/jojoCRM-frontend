@@ -64,6 +64,7 @@ export function SettingsPane({
   onThemeUpdated,
   onUserUpdated,
   onAuditRecorded,
+  onNotificationsChanged,
   onSessionExpired,
 }) {
   const settingsTabs = useMemo(() => getSettingsTabs(workspace), [workspace])
@@ -497,6 +498,7 @@ export function SettingsPane({
         activeId={activeTab}
         onChange={handleTabChange}
         ariaLabel="Settings sections"
+        scrollable
       />
 
       {activeTab === 'workspace' && (
@@ -652,6 +654,15 @@ export function SettingsPane({
                 </div>
 
                 <form onSubmit={handleChangePassword} className="space-y-3 text-xs">
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    value={user?.email || ''}
+                    readOnly
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <FeedbackNotice message={passwordError} tone="danger" />
                   <FeedbackNotice message={passwordStatus} tone="success" />
 
@@ -1096,7 +1107,9 @@ export function SettingsPane({
 
       {activeTab === 'notifications' && (
         <SettingsNotificationsSection
+          workspace={workspace}
           workspaceSlug={workspace?.slug || ''}
+          onPreferencesChanged={onNotificationsChanged}
           onSessionExpired={onSessionExpired}
         />
       )}

@@ -77,7 +77,9 @@ export function RecordInspectorDrawer({
     (Boolean(permissions?.is_owner) || getObjectRights(permissions, 'activity').canCreate)
 
   useEffect(() => {
-    if (!open || !workspaceSlug || !objectKey) return undefined
+    if (!open || !workspaceSlug || !objectKey || String(objectKey).startsWith('custom_')) {
+      return undefined
+    }
     let cancelled = false
     fetchRecordLayout(workspaceSlug, objectKey)
       .then(({ response, data }) => {

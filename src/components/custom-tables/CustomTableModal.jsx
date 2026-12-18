@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { CustomTableIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
+import { CUSTOM_TABLE_ICON_OPTIONS } from '../../utils/catalog.js'
 
 const DEFAULT_ACCESS_OPTIONS = [
   { value: 'crud', label: 'Create, read & update (default)' },
@@ -28,6 +30,7 @@ export function CustomTableModal({
   const [pluralName, setPluralName] = useState('')
   const [primaryFieldLabel, setPrimaryFieldLabel] = useState('Name')
   const [description, setDescription] = useState('')
+  const [iconKey, setIconKey] = useState('table')
   const [showInSidebar, setShowInSidebar] = useState(false)
   const [defaultStaffAccess, setDefaultStaffAccess] = useState('crud')
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
@@ -41,6 +44,7 @@ export function CustomTableModal({
       setName(table.name || '')
       setPluralName(table.plural_name || '')
       setDescription(table.description || '')
+      setIconKey(table.icon_key || 'table')
       setShowInSidebar(Boolean(table.show_in_sidebar))
       setDefaultStaffAccess(table.default_staff_access || 'crud')
     } else {
@@ -48,6 +52,7 @@ export function CustomTableModal({
       setPluralName('')
       setPrimaryFieldLabel('Name')
       setDescription('')
+      setIconKey('table')
       setShowInSidebar(false)
       setDefaultStaffAccess('crud')
     }
@@ -62,6 +67,7 @@ export function CustomTableModal({
         name,
         plural_name: pluralName,
         description,
+        icon_key: iconKey,
         show_in_sidebar: showInSidebar,
       })
     } else {
@@ -70,6 +76,7 @@ export function CustomTableModal({
         plural_name: pluralName,
         primary_field_label: primaryFieldLabel || 'Name',
         description,
+        icon_key: iconKey,
         show_in_sidebar: showInSidebar,
         default_staff_access: defaultStaffAccess,
       })
@@ -199,6 +206,32 @@ export function CustomTableModal({
               placeholder="Optional description of what this table tracks"
               className="crm-input w-full px-3 py-2"
             />
+          </div>
+
+          <div className="text-xs space-y-1.5">
+            <label className="block font-medium text-body">Sidebar icon</label>
+            <div className="grid grid-cols-10 gap-1.5">
+              {CUSTOM_TABLE_ICON_OPTIONS.map((opt) => {
+                const selected = iconKey === opt.key
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    data-tooltip={opt.label}
+                    aria-label={opt.label}
+                    aria-pressed={selected}
+                    onClick={() => setIconKey(opt.key)}
+                    className={`h-8 rounded-lg border flex items-center justify-center transition ${
+                      selected
+                        ? 'brand-soft border-[var(--brand-primary)] text-brand'
+                        : 'crm-border text-sub hover:text-main hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <CustomTableIcon iconKey={opt.key} className="w-4 h-4" />
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="pt-1">

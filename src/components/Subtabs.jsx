@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from './Icons.jsx'
 
 export function Subtabs({
   tabs,
@@ -6,9 +7,14 @@ export function Subtabs({
   onChange,
   ariaLabel = 'Sections',
   className = '',
+  scrollable = false,
 }) {
   const barRef = useRef(null)
   const buttonRefs = useRef({})
+  const hoverTimerRef = useRef(null)
+  const scrollIntervalRef = useRef(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
   const [glideStyle, setGlideStyle] = useState({
     opacity: 0,
     width: 0,
@@ -17,6 +23,17 @@ export function Subtabs({
     y: 0,
     ready: false,
   })
+
+  const updateScrollArrows = useCallback(() => {
+    if (!scrollable || !barRef.current) {
+      setCanScrollLeft(false)
+      setCanScrollRight(false)
+      return
+    }
+    const el = barRef.current
+    setCanScrollLeft(el.scrollLeft > 2)
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2)
+  }, [scrollable])
 
   const updateGlide = useCallback(() => {
     const activeButton = buttonRefs.current[activeId]
@@ -36,14 +53,59 @@ export function Subtabs({
 
   useLayoutEffect(() => {
     updateGlide()
-    window.addEventListener('resize', updateGlide)
-    return () => window.removeEventListener('resize', updateGlide)
-  }, [updateGlide, tabs])
+    updateScrollArrows()
+    const handleResize = () => {
+      updateGlide()
+      updateScrollArrows()
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [updateGlide, updateScrollArrows, tabs])
 
-  return (
+  useEffect(() => {
+    if (!scrollable || !barRef.current) return
+    const activeButton = buttonRefs.current[activeId]
+    if (activeButton && typeof activeButton.scrollIntoView === 'function') {
+      activeButton.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
+    }
+  }, [scrollable, activeId])
+
+  const stopHoverAutoScroll = useCallback(() => {
+    if (hoverTimerRef.current) {
+      window.clearTimeout(hoverTimerRef.current)
+      hoverTimerRef.current = null
+    }
+    if (scrollIntervalRef.current) {
+      window.clearInterval(scrollIntervalRef.current)
+      scrollIntervalRef.current = null
+    }
+  }, [])
+
+  const startHoverAutoScroll = useCallback(
+    (direction) => {
+      stopHoverAutoScroll()
+      hoverTimerRef.current = window.setTimeout(() => {
+        scrollIntervalRef.current = window.setInterval(() => {
+          if (!barRef.current) return
+          barRef.current.scrollLeft += direction * 6
+          updateScrollArrows()
+        }, 16)
+      }, 2000)
+    },
+    [stopHoverAutoScroll, updateScrollArrows],
+  )
+
+  useEffect(() => () => stopHoverAutoScroll(), [stopHoverAutoScroll])
+
+  const tabBar = (
     <div
       ref={barRef}
-      className={`subtab-bar ${className}`.trim()}
+      onScroll={scrollable ? updateScrollArrows : undefined}
+      className={`subtab-bar ${
+        scrollable
+          ? '!flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap flex-1 min-w-0'
+          : ''
+      } ${className}`.trim()}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -74,12 +136,48 @@ export function Subtabs({
             aria-selected={isActive}
             data-subtab={tab.id}
             onClick={() => onChange(tab.id)}
-            className={`subtab ${isActive ? 'is-active' : ''}`.trim()}
+            className={`subtab ${scrollable ? 'shrink-0 whitespace-nowrap' : ''} ${
+              isActive ? 'is-active' : ''
+            }`.trim()}
           >
             {tab.label}
           </button>
         )
       })}
+    </div>
+  )
+
+  if (!scrollable) {
+    return tabBar
+  }
+
+  return (
+    <div className="relative flex items-center gap-1.5 w-full max-w-full min-w-0">
+      {canScrollLeft ? (
+        <button
+          type="button"
+          aria-label="Scroll tabs left"
+          onClick={() => barRef.current?.scrollBy({ left: -220, behavior: 'smooth' })}
+          onMouseEnter={() => startHoverAutoScroll(-1)}
+          onMouseLeave={stopHoverAutoScroll}
+          className="btn-secondary p-1.5 rounded-lg shrink-0 text-sub hover:text-main"
+        >
+          <ChevronLeftIcon className="w-3.5 h-3.5" />
+        </button>
+      ) : null}
+      {tabBar}
+      {canScrollRight ? (
+        <button
+          type="button"
+          aria-label="Scroll tabs right"
+          onClick={() => barRef.current?.scrollBy({ left: 220, behavior: 'smooth' })}
+          onMouseEnter={() => startHoverAutoScroll(1)}
+          onMouseLeave={stopHoverAutoScroll}
+          className="btn-secondary p-1.5 rounded-lg shrink-0 text-sub hover:text-main"
+        >
+          <ChevronRightIcon className="w-3.5 h-3.5" />
+        </button>
+      ) : null}
     </div>
   )
 }

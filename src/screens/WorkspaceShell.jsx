@@ -5,6 +5,7 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
+import { CustomTableIcon } from '../components/Icons.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
@@ -74,8 +75,12 @@ const VisitsPane = lazy(() =>
   import('./VisitsPane.jsx').then((m) => ({ default: m.VisitsPane })),
 )
 
-function SidebarIcon({ id, isActive = false }) {
+function SidebarIcon({ id, isActive = false, iconKey = '' }) {
   const secondaryClass = `w-4 h-4 shrink-0 ${isActive ? '' : 'text-sub'}`.trim()
+
+  if (id.startsWith('custom-') && iconKey) {
+    return <CustomTableIcon iconKey={iconKey} className={secondaryClass} />
+  }
 
   switch (id) {
     case 'dashboard':
@@ -353,6 +358,8 @@ export function WorkspaceShell({
     }
   }, [loadSmsWalletSummary])
 
+  const [notificationRefreshKey, setNotificationRefreshKey] = useState(0)
+
   const handleClearQuickCreate = useCallback(() => {
     setQuickCreateRequest(null)
   }, [])
@@ -361,8 +368,6 @@ export function WorkspaceShell({
     setAuditRefreshKey((prev) => prev + 1)
     setNotificationRefreshKey((prev) => prev + 1)
   }, [])
-
-  const [notificationRefreshKey, setNotificationRefreshKey] = useState(0)
 
   const mailboxConn = user?.mailbox_connection || null
   const isTwoWayAutoSyncEnabled = Boolean(
@@ -622,7 +627,7 @@ export function WorkspaceShell({
                         className={isActive ? 'active' : ''}
                       >
                         <div className="flex items-center space-x-3 min-w-0">
-                          <SidebarIcon id={item.id} isActive={isActive} />
+                          <SidebarIcon id={item.id} isActive={isActive} iconKey={item.iconKey} />
                           <span className="sb-label">{item.label}</span>
                         </div>
                         {hasCustomTableDropdown ? (
@@ -651,13 +656,14 @@ export function WorkspaceShell({
                                 key={sub.id}
                                 type="button"
                                 onClick={() => selectPane('custom-tables', sub.id)}
-                                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors ${
+                                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors flex items-center gap-2 ${
                                   subActive
                                     ? 'brand-soft text-brand font-medium'
                                     : 'text-sub hover:text-main hover:bg-[var(--bg-subtle)]'
                                 }`}
                               >
-                                {sub.label}
+                                <CustomTableIcon iconKey={sub.iconKey || 'table'} className="w-3.5 h-3.5" />
+                                <span className="truncate">{sub.label}</span>
                               </button>
                             )
                           })}
@@ -830,20 +836,8 @@ export function WorkspaceShell({
               workspaceSlug={workspace?.slug || ''}
               refreshKey={notificationRefreshKey}
               onOpenLinkedRecord={(objKey, recId) => {
-                const targetPane =
-                  objKey === 'customer_subscription'
-                    ? 'invoicing'
-                    : objKey.startsWith('custom_')
-                      ? objKey
-                      : objKey.endsWith('s')
-                        ? objKey
-                        : objKey === 'activity'
-                          ? 'activities'
-                          : objKey === 'policy'
-                            ? 'policies'
-                            : `${objKey}s`
                 const subtab = objKey === 'customer_subscription' ? 'subscriptions' : ''
-                handleOpenLinkedRecord(targetPane, recId, subtab)
+                handleOpenLinkedRecord(objKey, recId, subtab)
               }}
               onOpenSettingsTab={(tabId) => selectPane('settings', tabId)}
               onSessionExpired={onSessionExpired}
@@ -947,6 +941,7 @@ export function WorkspaceShell({
               onOpenLinkedRecord={handleOpenLinkedRecord}
               onWorkspaceUpdated={onWorkspaceUpdated}
               onAuditRecorded={handleAuditRecorded}
+              onNotificationsChanged={() => setNotificationRefreshKey((prev) => prev + 1)}
               onSessionExpired={onSessionExpired}
             />
           ) : resolvedPane.status === 'active' && resolvedPane.paneId === 'automations' ? (

@@ -350,9 +350,6 @@ export function CustomTablesPane({
 
   useEffect(() => {
     if (urlInspectRecordId && activeObjectKey) {
-      if (inspectorOpen && String(activeRecord?.id || '') === String(urlInspectRecordId)) {
-        return undefined
-      }
       let cancelled = false
       Promise.resolve().then(() => {
         if (!cancelled) {
@@ -364,7 +361,7 @@ export function CustomTablesPane({
       }
     }
     return undefined
-  }, [urlInspectRecordId, activeObjectKey, inspectorOpen, activeRecord?.id, openInspectorForId])
+  }, [urlInspectRecordId, activeObjectKey, openInspectorForId])
 
   const effectiveVisibleCols = savedViews.visibleColumnKeys || defaultColumnKeys
 
@@ -668,7 +665,7 @@ export function CustomTablesPane({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Subtabs
           tabs={subtabs}
-          activeTab={activeObjectKey}
+          activeId={activeObjectKey}
           onChange={(nextKey) => onSubtabChange?.(nextKey)}
           ariaLabel="Custom tables"
         />
