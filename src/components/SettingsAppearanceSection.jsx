@@ -409,16 +409,42 @@ export function SettingsAppearanceSection({
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-main">Accent Preset</label>
-              <Select
-                value={personalAccent}
-                onChange={setPersonalAccent}
-                options={[
-                  { value: '', label: 'Workspace default' },
-                  ...ACCENT_PRESET_OPTIONS.map((o) => ({ value: o.id, label: o.label })),
-                ]}
-              />
+            <div className="space-y-1 md:col-span-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-medium text-main">Accent Preset</label>
+                <button
+                  type="button"
+                  onClick={() => setPersonalAccent('')}
+                  className={`text-[11px] px-2 py-0.5 rounded border ${
+                    personalAccent === ''
+                      ? 'brand-soft border-[var(--brand-primary)] text-brand font-medium'
+                      : 'crm-border text-sub hover:text-main'
+                  }`}
+                >
+                  Workspace default
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {ACCENT_PRESET_OPTIONS.map((opt) => {
+                  const selected = personalAccent === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-tooltip={opt.label}
+                      aria-label={opt.label}
+                      aria-pressed={selected}
+                      onClick={() => setPersonalAccent(opt.id)}
+                      className={`w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none ${
+                        selected
+                          ? 'ring-2 ring-offset-2 ring-[var(--brand-primary)] ring-offset-[var(--bg-canvas)] scale-110'
+                          : 'ring-1 ring-black/10 dark:ring-white/15'
+                      }`}
+                      style={{ backgroundColor: opt.swatch }}
+                    />
+                  )
+                })}
+              </div>
             </div>
 
             <div className="space-y-1">

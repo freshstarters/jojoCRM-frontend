@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { updatePersonalAppearance } from '../service/themeService.js'
 import {
   ACCENT_PRESET_OPTIONS,
@@ -26,6 +27,28 @@ export function AppearancePopover({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const containerRef = useRef(null)
+  const portalRef = useRef(null)
+  const [menuPos, setMenuPos] = useState({ top: 64, right: 16 })
+
+  const updateMenuPosition = useCallback(() => {
+    if (!containerRef.current) return
+    const rect = containerRef.current.getBoundingClientRect()
+    setMenuPos({
+      top: Math.round(rect.bottom + 8),
+      right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    updateMenuPosition()
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
+    }
+  }, [open, updateMenuPosition])
 
   useEffect(() => {
     return subscribeThemeChange(() => {
@@ -38,9 +61,16 @@ export function AppearancePopover({
   useEffect(() => {
     if (!open) return undefined
     function handleOutsideClick(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false)
+      if (
+        containerRef.current?.contains(event.target) ||
+        portalRef.current?.contains(event.target)
+      ) {
+        return
       }
+      if (event.target?.closest?.('[role="listbox"]')) {
+        return
+      }
+      setOpen(false)
     }
     function handleEscape(event) {
       if (event.key === 'Escape') {
@@ -106,120 +136,127 @@ export function AppearancePopover({
         </svg>
       </Button>
 
-      {open ? (
-        <div
-          className="absolute right-0 mt-2 w-72 crm-card p-4 shadow-xl space-y-4 z-50"
-          style={{ backgroundColor: 'var(--bg-modal)' }}
-          role="dialog"
-          aria-label="Personal appearance"
-        >
-          <div className="flex items-center justify-between border-b crm-border pb-2.5">
-            <span className="text-xs font-semibold text-main">Personal Appearance</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-xs text-sub hover:text-main"
-              aria-label="Close appearance menu"
+      {open
+        ? createPortal(
+            <div
+              ref={portalRef}
+              className="fixed w-72 crm-card p-4 shadow-xl space-y-4 z-50"
+              style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
+              role="dialog"
+              aria-label="Personal appearance"
             >
-              Close
-            </button>
-          </div>
-
-          {error ? (
-            <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
-          ) : null}
-
-          <div>
-            <label className="block text-[11px] font-medium text-sub mb-1.5">
-              Surface Mode
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={saving}
-                onClick={() => savePersonalPatch({ mode: 'light' })}
-                className={`py-1.5 text-xs font-medium flex items-center justify-center ${
-                  mode === 'light' ? 'ring-1 ring-[var(--brand-primary)]' : ''
-                }`}
-              >
-                Light
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={saving}
-                onClick={() => savePersonalPatch({ mode: 'dark' })}
-                className={`py-1.5 text-xs font-medium flex items-center justify-center ${
-                  mode === 'dark' ? 'ring-1 ring-[var(--brand-primary)]' : ''
-                }`}
-              >
-                Dark
-              </Button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-sub mb-1.5">
-              Personal Accent Color
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {ACCENT_PRESET_OPTIONS.map((opt) => (
+              <div className="flex items-center justify-between border-b crm-border pb-2.5">
+                <span className="text-xs font-semibold text-main">Personal Appearance</span>
                 <button
-                  key={opt.id}
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="text-xs text-sub hover:text-main"
+                  aria-label="Close appearance menu"
+                >
+                  Close
+                </button>
+              </div>
+
+              {error ? (
+                <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+              ) : null}
+
+              <div>
+                <label className="block text-[11px] font-medium text-sub mb-1.5">
+                  Surface Mode
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => savePersonalPatch({ mode: 'light' })}
+                    className={`py-1.5 text-xs font-medium flex items-center justify-center ${
+                      mode === 'light' ? 'ring-1 ring-[var(--brand-primary)]' : ''
+                    }`}
+                  >
+                    Light
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => savePersonalPatch({ mode: 'dark' })}
+                    className={`py-1.5 text-xs font-medium flex items-center justify-center ${
+                      mode === 'dark' ? 'ring-1 ring-[var(--brand-primary)]' : ''
+                    }`}
+                  >
+                    Dark
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-sub mb-2">
+                  Personal Accent Color
+                </label>
+                <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+                  {ACCENT_PRESET_OPTIONS.map((opt) => {
+                    const selected = accent === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={saving}
+                        data-tooltip={opt.label}
+                        aria-label={opt.label}
+                        aria-pressed={selected}
+                        onClick={() => savePersonalPatch({ accent_preset: opt.id })}
+                        className={`w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none ${
+                          selected
+                            ? 'ring-2 ring-offset-2 ring-[var(--brand-primary)] ring-offset-[var(--bg-canvas)] scale-110'
+                            : 'ring-1 ring-black/10 dark:ring-white/15'
+                        }`}
+                        style={{ backgroundColor: opt.swatch }}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-sub mb-1.5">
+                  Typography Preset
+                </label>
+                <Select
+                  value={fontKey}
+                  onChange={(val) => savePersonalPatch({ font_key: val })}
+                  options={FONT_OPTIONS.map((f) => ({ value: f.id, label: f.label }))}
+                  disabled={saving}
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t crm-border">
+                <button
                   type="button"
                   disabled={saving}
-                  onClick={() => savePersonalPatch({ accent_preset: opt.id })}
-                  className={`px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center space-x-1.5 hover:opacity-90 ${
-                    accent === opt.id ? 'ring-1 ring-[var(--brand-primary)]' : ''
-                  }`}
+                  onClick={() => savePersonalPatch({ reset: true })}
+                  className="text-[11px] text-sub hover:text-main"
                 >
-                  <span
-                    className="w-3 h-3 rounded-full shrink-0"
-                    style={{ backgroundColor: opt.swatch }}
-                  />
-                  <span>{opt.label}</span>
+                  Reset to workspace default
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-sub mb-1.5">
-              Typography Preset
-            </label>
-            <Select
-              value={fontKey}
-              onChange={(val) => savePersonalPatch({ font_key: val })}
-              options={FONT_OPTIONS.map((f) => ({ value: f.id, label: f.label }))}
-              disabled={saving}
-            />
-          </div>
-
-          <div className="flex items-center justify-between pt-1 border-t crm-border">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => savePersonalPatch({ reset: true })}
-              className="text-[11px] text-sub hover:text-main"
-            >
-              Reset to workspace default
-            </button>
-            {onOpenSettingsAppearance ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false)
-                  onOpenSettingsAppearance()
-                }}
-                className="text-[11px] font-medium brand-text hover:underline"
-              >
-                {themeData?.can_manage_theme ? 'Brand tokens' : 'More'}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+                {onOpenSettingsAppearance ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false)
+                      onOpenSettingsAppearance()
+                    }}
+                    className="text-[11px] font-medium brand-text hover:underline"
+                  >
+                    {themeData?.can_manage_theme ? 'Brand tokens' : 'More'}
+                  </button>
+                ) : null}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   dismissNotification,
   fetchNotificationCenter,
@@ -41,6 +42,28 @@ export function NotificationCenterPopover({
     reminders_count: 0,
   })
   const containerRef = useRef(null)
+  const portalRef = useRef(null)
+  const [menuPos, setMenuPos] = useState({ top: 64, right: 16 })
+
+  const updateMenuPosition = useCallback(() => {
+    if (!containerRef.current) return
+    const rect = containerRef.current.getBoundingClientRect()
+    setMenuPos({
+      top: Math.round(rect.bottom + 8),
+      right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    updateMenuPosition()
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
+    }
+  }, [open, updateMenuPosition])
 
   const loadNotifications = useCallback(async () => {
     if (!workspaceSlug) return
@@ -67,8 +90,34 @@ export function NotificationCenterPopover({
   }, [workspaceSlug, onSessionExpired])
 
   useEffect(() => {
-    loadNotifications()
-  }, [loadNotifications, refreshKey])
+    if (!workspaceSlug) return undefined
+    let cancelled = false
+    fetchNotificationCenter(workspaceSlug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          if (response.status === 401) {
+            onSessionExpired?.(data?.error || data?.detail)
+            return
+          }
+          setError(data?.error || 'Could not load notifications.')
+          return
+        }
+        if (data) {
+          setPayload(data)
+        }
+        setError('')
+      })
+      .catch(() => {
+        if (!cancelled) setError('Network error while loading notifications.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceSlug, refreshKey, onSessionExpired])
 
   useEffect(() => {
     if (!workspaceSlug) return undefined
@@ -80,11 +129,23 @@ export function NotificationCenterPopover({
 
   useEffect(() => {
     if (!open) return undefined
-    loadNotifications()
+    let cancelled = false
+    fetchNotificationCenter(workspaceSlug)
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (response.ok && data) {
+          setPayload(data)
+        }
+      })
+      .catch(() => {})
     function handleOutsideClick(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false)
+      if (
+        containerRef.current?.contains(event.target) ||
+        portalRef.current?.contains(event.target)
+      ) {
+        return
       }
+      setOpen(false)
     }
     function handleEscape(event) {
       if (event.key === 'Escape') {
@@ -94,10 +155,11 @@ export function NotificationCenterPopover({
     document.addEventListener('mousedown', handleOutsideClick)
     document.addEventListener('keydown', handleEscape)
     return () => {
+      cancelled = true
       document.removeEventListener('mousedown', handleOutsideClick)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [open, loadNotifications])
+  }, [open, workspaceSlug])
 
   async function handleMarkRead(notificationId) {
     try {
@@ -189,12 +251,15 @@ export function NotificationCenterPopover({
         ) : null}
       </Button>
 
-      {open ? (
-        <div
-          className="crm-card shadow-xl w-[22rem] sm:w-[25rem] max-h-[32rem] flex flex-col absolute right-0 mt-2 z-50 overflow-hidden"
-          role="dialog"
-          aria-label="Notification Center"
-        >
+      {open
+        ? createPortal(
+            <div
+              ref={portalRef}
+              className="crm-card shadow-xl w-[22rem] sm:w-[25rem] max-h-[32rem] flex flex-col fixed z-50 overflow-hidden"
+              style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
+              role="dialog"
+              aria-label="Notification Center"
+            >
           <div className="px-4 py-3 border-b crm-border flex items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold text-main">Notification Center</h3>
@@ -363,8 +428,10 @@ export function NotificationCenterPopover({
               </>
             ) : null}
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

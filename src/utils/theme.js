@@ -3,19 +3,84 @@ const STORAGE_MODE_KEY = 'jojocrm_theme'
 const STORAGE_BUNDLE_KEY = 'jojocrm_theme_effective'
 
 export const ALLOWED_MODES = ['light', 'dark']
-export const ALLOWED_ACCENT_PRESETS = ['blue', 'slate', 'emerald', 'indigo']
-export const ALLOWED_FONTS = ['inter', 'jakarta', 'system']
+export const ALLOWED_ACCENT_PRESETS = [
+  'blue',
+  'slate',
+  'emerald',
+  'indigo',
+  'sky',
+  'cyan',
+  'teal',
+  'green',
+  'lime',
+  'amber',
+  'orange',
+  'red',
+  'rose',
+  'pink',
+  'fuchsia',
+  'purple',
+  'violet',
+  'zinc',
+  'stone',
+  'gold',
+]
+export const ALLOWED_FONTS = [
+  'inter',
+  'jakarta',
+  'system',
+  'dm_sans',
+  'manrope',
+  'work_sans',
+  'nunito',
+  'ibm_plex',
+  'space_grotesk',
+  'outfit',
+  'rubik',
+  'lato',
+  'source_sans',
+  'roboto',
+  'poppins',
+]
 
 export const ACCENT_PRESET_OPTIONS = [
   { id: 'blue', label: 'Blue', swatch: '#2563EB' },
-  { id: 'slate', label: 'Slate', swatch: '#334155' },
-  { id: 'emerald', label: 'Green', swatch: '#059669' },
+  { id: 'sky', label: 'Sky', swatch: '#0284C7' },
+  { id: 'cyan', label: 'Cyan', swatch: '#0891B2' },
+  { id: 'teal', label: 'Teal', swatch: '#0D9488' },
+  { id: 'emerald', label: 'Emerald', swatch: '#059669' },
+  { id: 'green', label: 'Green', swatch: '#16A34A' },
+  { id: 'lime', label: 'Lime', swatch: '#65A30D' },
+  { id: 'gold', label: 'Gold', swatch: '#CA8A04' },
+  { id: 'amber', label: 'Amber', swatch: '#D97706' },
+  { id: 'orange', label: 'Orange', swatch: '#EA580C' },
+  { id: 'red', label: 'Red', swatch: '#DC2626' },
+  { id: 'rose', label: 'Rose', swatch: '#E11D48' },
+  { id: 'pink', label: 'Pink', swatch: '#DB2777' },
+  { id: 'fuchsia', label: 'Fuchsia', swatch: '#C026D3' },
+  { id: 'purple', label: 'Purple', swatch: '#9333EA' },
+  { id: 'violet', label: 'Violet', swatch: '#7C3AED' },
   { id: 'indigo', label: 'Indigo', swatch: '#4F46E5' },
+  { id: 'slate', label: 'Slate', swatch: '#334155' },
+  { id: 'zinc', label: 'Zinc', swatch: '#3F3F46' },
+  { id: 'stone', label: 'Stone', swatch: '#57534E' },
 ]
 
 export const FONT_OPTIONS = [
   { id: 'inter', label: 'Inter (Standard B2B Sans)' },
   { id: 'jakarta', label: 'Plus Jakarta Sans (Modern Geometric)' },
+  { id: 'dm_sans', label: 'DM Sans (Crisp UI)' },
+  { id: 'manrope', label: 'Manrope (Clean Tech)' },
+  { id: 'work_sans', label: 'Work Sans (Editorial Sans)' },
+  { id: 'nunito', label: 'Nunito (Rounded Friendly)' },
+  { id: 'ibm_plex', label: 'IBM Plex Sans (Precision Enterprise)' },
+  { id: 'space_grotesk', label: 'Space Grotesk (Distinctive Geometric)' },
+  { id: 'outfit', label: 'Outfit (Contemporary Display)' },
+  { id: 'rubik', label: 'Rubik (Balanced Soft)' },
+  { id: 'lato', label: 'Lato (Warm Corporate)' },
+  { id: 'source_sans', label: 'Source Sans 3 (Readable Docs)' },
+  { id: 'roboto', label: 'Roboto (Neutral Android/Web)' },
+  { id: 'poppins', label: 'Poppins (Geometric Bold)' },
   { id: 'system', label: 'System UI (Native OS)' },
 ]
 
