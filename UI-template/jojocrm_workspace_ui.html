@@ -1855,7 +1855,7 @@
             <div id="themePopover" class="hidden crm-card p-4 shadow-xl space-y-4">
               <div class="flex items-center justify-between border-b crm-border pb-2.5">
                 <span class="text-xs font-semibold text-main">Workspace Theme Tokens</span>
-                <button onclick="toggleThemePopover()" class="text-xs text-sub hover:text-main">✕</button>
+                <button onclick="toggleThemePopover()" class="text-xs text-sub hover:text-main" aria-label="Close"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
               </div>
 
               <!-- Color Mode -->
@@ -4070,7 +4070,7 @@
             <h3 id="drawerTicketTitle" class="text-lg font-semibold text-main mt-1">Ticket</h3>
             <p id="drawerTicketAccount" class="text-xs text-sub mt-0.5">Account</p>
           </div>
-          <button onclick="closeTicketInspector()" class="btn-secondary p-1.5 text-sub hover:text-main" aria-label="Close">✕</button>
+          <button onclick="closeTicketInspector()" class="btn-secondary p-1.5 text-sub hover:text-main" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="space-y-3 text-xs">
           <div><label class="block font-medium text-body mb-1" for="ticketInspectorTitle">Title</label><input id="ticketInspectorTitle" class="crm-input w-full px-3 py-2" /></div>
@@ -4134,7 +4134,7 @@
             <h3 id="drawerCampaignTitle" class="text-lg font-semibold text-main mt-1">Campaign</h3>
             <p id="drawerCampaignMeta" class="text-xs text-sub mt-0.5">Channel</p>
           </div>
-          <button onclick="closeCampaignInspector()" class="btn-secondary p-1.5" aria-label="Close">✕</button>
+          <button onclick="closeCampaignInspector()" class="btn-secondary p-1.5" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="space-y-3 text-xs">
           <div><label class="block font-medium text-body mb-1" for="campaignInspectorName">Name</label><input id="campaignInspectorName" class="crm-input w-full px-3 py-2" /></div>
@@ -4193,7 +4193,7 @@
             <h3 id="drawerAutomationTitle" class="text-lg font-semibold text-main mt-1">Rule</h3>
             <p id="drawerAutomationDetail" class="text-xs text-sub mt-0.5"></p>
           </div>
-          <button onclick="closeAutomationInspector()" class="btn-secondary p-1.5" aria-label="Close">✕</button>
+          <button onclick="closeAutomationInspector()" class="btn-secondary p-1.5" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="space-y-3 text-xs">
           <div><label class="block font-medium text-body mb-1" for="automationInspectorName">Name</label><input id="automationInspectorName" class="crm-input w-full px-3 py-2" /></div>
@@ -4235,7 +4235,7 @@
             <h3 id="drawerInspectionTitle" class="text-lg font-semibold text-main mt-1">Site inspection</h3>
             <p id="drawerInspectionAccount" class="text-xs text-sub mt-0.5">Account</p>
           </div>
-          <button onclick="closeInspectionInspector()" class="btn-secondary p-1.5" aria-label="Close">✕</button>
+          <button onclick="closeInspectionInspector()" class="btn-secondary p-1.5" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="space-y-3 text-xs">
           <div><label class="block font-medium text-body mb-1" for="inspectionInspectorSite">Site</label><input id="inspectionInspectorSite" class="crm-input w-full px-3 py-2" /></div>
@@ -4288,6 +4288,20 @@
           </button>
         </div>
 
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="auditDrawerSearch" type="search" oninput="renderAuditLogs()" placeholder="Search audit entries..." class="crm-input px-2.5 py-1.5 text-xs flex-1 min-w-[10rem]">
+          <select id="auditDrawerKindFilter" onchange="renderAuditLogs()" class="crm-input px-2.5 py-1.5 text-xs">
+            <option value="">All actor kinds</option>
+            <option value="Team Member">Team Member</option>
+            <option value="Formula Script">Formula Script</option>
+            <option value="AI Agent">AI Agent</option>
+          </select>
+          <button id="auditDrawerClearBtn" type="button" onclick="clearAuditDrawerFilters()" class="hidden btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center space-x-1.5">
+            <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="20" y1="9" x2="16" y2="13"/><line x1="16" y1="9" x2="20" y2="13"/></svg>
+            <span>Clear filters</span>
+          </button>
+        </div>
+
         <div id="fullAuditDrawerList" class="space-y-2.5">
           <!-- Populated by JS -->
         </div>
@@ -4310,7 +4324,7 @@
           <h3 class="text-base font-semibold text-main">Convert Lead to Deal</h3>
           <p class="text-xs text-sub mt-0.5">Creates a linked Account, Contact, and Deal record. Converted leads stay on file and cannot be converted twice.</p>
         </div>
-        <button onclick="closeConvertLeadModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeConvertLeadModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="space-y-3.5 text-xs">
@@ -4356,7 +4370,7 @@
           <h3 class="text-base font-semibold text-main">Create New Deal</h3>
           <p class="text-xs text-sub mt-0.5">Add a new sales opportunity to the Kora Industrial pipeline.</p>
         </div>
-        <button onclick="closeNewDealModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeNewDealModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="space-y-3 text-xs">
@@ -4415,7 +4429,7 @@
           <h3 class="text-base font-semibold text-main">Create New Account</h3>
           <p class="text-xs text-sub mt-0.5">Add a company Kora Industrial can sell to.</p>
         </div>
-        <button onclick="closeNewAccountModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeNewAccountModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
@@ -4464,7 +4478,7 @@
           <h3 class="text-base font-semibold text-main">Create New Contact</h3>
           <p class="text-xs text-sub mt-0.5">Add a person. The company is optional.</p>
         </div>
-        <button onclick="closeNewContactModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeNewContactModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
@@ -4526,7 +4540,7 @@
           <h3 class="text-base font-semibold text-main">Create New Lead</h3>
           <p class="text-xs text-sub mt-0.5">A person and the company they work for. Conversion creates the account later.</p>
         </div>
-        <button onclick="closeNewLeadModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeNewLeadModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
@@ -4588,7 +4602,7 @@
           <h3 class="text-base font-semibold text-main">Create New Contract</h3>
           <p class="text-xs text-sub mt-0.5">Starts as Draft. The contact must already sit on the chosen account.</p>
         </div>
-        <button onclick="closeNewContractModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeNewContractModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
@@ -4715,7 +4729,7 @@
           <h3 class="text-base font-semibold text-main">Customize Pipeline Stages</h3>
           <p class="text-xs text-sub mt-0.5">Reorder or add stages to match your sales process.</p>
         </div>
-        <button onclick="closeStageManagerModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeStageManagerModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div id="stageManagerList" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -4741,7 +4755,7 @@
           <h3 class="text-base font-semibold text-main">Record Customer Payment</h3>
           <p class="text-xs text-sub mt-0.5">Log a bank transfer or mobile money payment against this invoice.</p>
         </div>
-        <button onclick="closePaymentModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closePaymentModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="space-y-3.5 text-xs">
@@ -4786,7 +4800,7 @@
           <span class="badge badge-info">Commercial Invoice PDF</span>
           <h3 id="pdfModalTitle" class="text-sm font-semibold text-main">Invoice Preview</h3>
         </div>
-        <button onclick="closePdfModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closePdfModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div id="pdfModalBody" class="p-6 rounded-lg border crm-border bg-white text-slate-900 space-y-5 text-xs shadow-inner">
@@ -4818,7 +4832,7 @@
             <p class="text-xs text-sub">Scoped to permissions for <strong id="modalRoleName" class="text-main">Emmanuel Kweh (Owner)</strong></p>
           </div>
         </div>
-        <button onclick="closeAiModal()" class="text-sub hover:text-main text-sm">✕</button>
+        <button onclick="closeAiModal()" class="text-sub hover:text-main text-sm" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="space-y-3 text-xs">
@@ -7533,7 +7547,7 @@
               <div class="text-[10px] text-sub num-tabular mt-0.5">${td.kind} · Due ${td.due}</div>
             </div>
           </label>
-          <button onclick="removeTodoItem(${idx})" class="text-sub hover:text-rose-500 shrink-0 text-xs px-1" data-tooltip="Remove task">✕</button>
+          <button onclick="removeTodoItem(${idx})" class="text-sub hover:text-rose-500 shrink-0 text-xs px-1" data-tooltip="Remove task" aria-label="Remove task"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
       `).join('');
     }
@@ -7968,6 +7982,14 @@
       showToast('Added GHS 100.00 to prepaid SMS Wallet via Paystack.');
     }
 
+    function clearAuditDrawerFilters() {
+      const searchEl = document.getElementById('auditDrawerSearch');
+      const kindEl = document.getElementById('auditDrawerKindFilter');
+      if (searchEl) searchEl.value = '';
+      if (kindEl) kindEl.value = '';
+      renderAuditLogs();
+    }
+
     function renderAuditLogs() {
       const tbody = document.getElementById('dashboardAuditTableBody');
       const drawerList = document.getElementById('fullAuditDrawerList');
@@ -8009,7 +8031,22 @@
         `).join('');
       }
 
-      drawerList.innerHTML = state.auditLog.map(a => `
+      const auditSearch = (document.getElementById('auditDrawerSearch')?.value || '').trim().toLowerCase();
+      const auditKind = document.getElementById('auditDrawerKindFilter')?.value || '';
+      const clearBtn = document.getElementById('auditDrawerClearBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !auditSearch && !auditKind);
+      }
+      const filteredDrawerLogs = state.auditLog.filter(a => {
+        if (auditKind && a.actorKind !== auditKind) return false;
+        if (auditSearch) {
+          const hay = `${a.actor} ${a.actorKind} ${a.record} ${a.field} ${a.oldVal} ${a.newVal}`.toLowerCase();
+          if (!hay.includes(auditSearch)) return false;
+        }
+        return true;
+      });
+
+      drawerList.innerHTML = filteredDrawerLogs.length ? filteredDrawerLogs.map(a => `
         <div class="p-3.5 rounded-lg crm-subtle text-xs space-y-1">
           <div class="flex items-center justify-between">
             <span class="badge ${badgeForKind(a.actorKind)}">${a.actorKind} · ${a.actor}</span>
@@ -8022,7 +8059,7 @@
             <span>New: <span class="font-semibold text-main">${a.newVal}</span></span>
           </div>
         </div>
-      `).join('');
+      `).join('') : '<div class="crm-subtle p-3.5 rounded-lg text-xs text-sub">No audit entries match the current filters.</div>';
     }
 
     function renderDashboardActivities() {
@@ -11859,7 +11896,7 @@
         <span class="badge badge-neutral gap-1.5 py-1 px-2.5">
           <span>${escapeHtml(f.name)}</span>
           <span class="text-[10px] text-sub num-tabular">${escapeHtml(f.size)}</span>
-          <button type="button" onclick="uiKitFiles.splice(${idx}, 1); renderUiKitFileChips();" class="text-sub hover:text-main ml-0.5" aria-label="Remove file">✕</button>
+          <button type="button" onclick="uiKitFiles.splice(${idx}, 1); renderUiKitFileChips();" class="text-sub hover:text-main ml-0.5 inline-flex items-center" aria-label="Remove file"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </span>
       `).join('');
     }
