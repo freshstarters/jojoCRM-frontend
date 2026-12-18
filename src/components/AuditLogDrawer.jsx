@@ -6,6 +6,7 @@ import { FeedbackNotice } from './FeedbackNotice.jsx'
 import { ClearFilterIcon } from './Icons.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
 import { Select } from './Select.jsx'
+import { UserAvatar } from './UserAvatar.jsx'
 
 const ACTOR_KIND_OPTIONS = [
   { value: '', label: 'All actor kinds' },
@@ -410,6 +411,13 @@ export function AuditLogDrawer({
                 <div key={entry.id} className="crm-subtle p-3.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      {entry.actor_kind === 'person' ? (
+                        <UserAvatar
+                          size="xs"
+                          email={entry.actor}
+                          avatarUrl={entry.actor_avatar_url}
+                        />
+                      ) : null}
                       <span className="text-xs font-medium text-main truncate">
                         {entry.actor}
                       </span>

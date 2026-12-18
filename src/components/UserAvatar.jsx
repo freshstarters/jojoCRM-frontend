@@ -10,11 +10,13 @@ export function UserAvatar({
   const [failedUrl, setFailedUrl] = useState('')
   const initial = (email || '?').trim().charAt(0).toUpperCase() || '?'
   const sizeClass =
-    size === 'sm'
-      ? 'w-7 h-7 text-[11px]'
-      : size === 'lg'
-        ? 'w-12 h-12 text-base'
-        : 'w-8 h-8 text-xs'
+    size === 'xs'
+      ? 'w-5 h-5 text-[10px]'
+      : size === 'sm'
+        ? 'w-7 h-7 text-[11px]'
+        : size === 'lg'
+          ? 'w-12 h-12 text-base'
+          : 'w-8 h-8 text-xs'
 
   if (avatarUrl && failedUrl !== avatarUrl) {
     return (

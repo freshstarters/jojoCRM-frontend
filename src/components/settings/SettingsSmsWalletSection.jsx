@@ -16,6 +16,7 @@ import { formatDateTime } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ClearFilterIcon } from '../Icons.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
 
@@ -774,10 +775,10 @@ export function SettingsSmsWalletSection({
                         <button
                           type="button"
                           onClick={() => handleRemoveRecipient(item.key)}
-                          className="hover:opacity-75 font-bold"
+                          className="hover:opacity-75 inline-flex items-center"
                           aria-label={`Remove ${item.name}`}
                         >
-                          ×
+                          <ClearFilterIcon className="w-3 h-3" />
                         </button>
                       </span>
                     ))}

@@ -18,6 +18,7 @@ import { formatGhs } from '../utils/formatters.js'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
+import { ArrowDownIcon, ArrowUpIcon } from './Icons.jsx'
 import { Modal } from './Modal.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
 import { Select } from './Select.jsx'
@@ -980,19 +981,7 @@ export function SettingsPipelinesSection({
                                 data-tooltip="Move stage up"
                                 aria-label={`Move ${stage.name} up`}
                               >
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <line x1="12" y1="19" x2="12" y2="5" />
-                                  <polyline points="5 12 12 5 19 12" />
-                                </svg>
+                                <ArrowUpIcon />
                               </Button>
                               <Button
                                 type="button"
@@ -1002,19 +991,7 @@ export function SettingsPipelinesSection({
                                 data-tooltip="Move stage down"
                                 aria-label={`Move ${stage.name} down`}
                               >
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <line x1="12" y1="5" x2="12" y2="19" />
-                                  <polyline points="19 12 12 19 5 12" />
-                                </svg>
+                                <ArrowDownIcon />
                               </Button>
                               <Button
                                 type="button"

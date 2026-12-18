@@ -482,20 +482,41 @@ export function WorkspaceShell({
   function handleOpenLinkedRecord(paneId, recordId, subtabId = '') {
     if (!paneId || !recordId) return
     setMobileSidebarOpen(false)
-    if (String(paneId).startsWith('custom_')) {
-      onInspectRecord?.(recordId, { paneId: 'custom-tables', subtabId: paneId })
+    const rawKey = String(paneId)
+    if (rawKey.startsWith('custom_')) {
+      onInspectRecord?.(recordId, { paneId: 'custom-tables', subtabId: rawKey })
       return
     }
+    const singularPaneMap = {
+      account: 'accounts',
+      contact: 'contacts',
+      lead: 'leads',
+      deal: 'deals',
+      contract: 'contracts',
+      policy: 'policies',
+      product: 'products',
+      job: 'jobs',
+      appointment: 'appointments',
+      visit: 'visits',
+      ticket: 'tickets',
+      campaign: 'campaigns',
+      activity: 'activities',
+      invoice: 'invoicing',
+      customer_subscription: 'invoicing',
+    }
+    const normalizedPane = singularPaneMap[rawKey] || rawKey
     const targetSubtab =
       subtabId ||
-      (paneId === 'deals'
+      (normalizedPane === 'deals'
         ? resolvedPane.paneId === 'deals' && resolvedPane.subtab
           ? resolvedPane.subtab
           : 'kanban'
-        : paneId === 'invoicing'
-          ? 'invoices'
+        : normalizedPane === 'invoicing'
+          ? rawKey === 'customer_subscription'
+            ? 'subscriptions'
+            : 'invoices'
           : '')
-    onInspectRecord?.(recordId, { paneId, subtabId: targetSubtab })
+    onInspectRecord?.(recordId, { paneId: normalizedPane, subtabId: targetSubtab })
   }
 
   function handleInspectInCurrentPane(recordId) {
@@ -507,11 +528,13 @@ export function WorkspaceShell({
   }
 
   function handleSelectGlobalSearchResult(hit) {
-    if (!hit?.inspect_pane_id || !hit?.inspect_record_id) return
+    const targetPane = hit?.inspect_pane_id || hit?.pane_id
+    const targetRecordId = hit?.inspect_record_id || hit?.record_id
+    if (!targetPane || !targetRecordId) return
     handleOpenLinkedRecord(
-      hit.inspect_pane_id,
-      hit.inspect_record_id,
-      hit.inspect_subtab_id || '',
+      targetPane,
+      targetRecordId,
+      hit?.inspect_subtab_id || hit?.subtab || '',
     )
   }
 

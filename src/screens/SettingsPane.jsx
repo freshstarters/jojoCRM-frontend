@@ -219,9 +219,13 @@ export function SettingsPane({
         setAvatarError(data?.error || 'Could not upload profile photo.')
         return
       }
-      if (data?.user) {
-        onUserUpdated?.(data.user)
-      }
+      onUserUpdated?.(
+        data?.user || {
+          ...(user || {}),
+          avatar_url: data?.avatar_url || null,
+        },
+      )
+      onAuditRecorded?.()
       setAvatarStatus(data?.message || 'Profile photo updated.')
     } catch {
       setAvatarError('Unable to reach the server. Please try again.')
@@ -244,9 +248,13 @@ export function SettingsPane({
         setAvatarError(data?.error || 'Could not remove profile photo.')
         return
       }
-      if (data?.user) {
-        onUserUpdated?.(data.user)
-      }
+      onUserUpdated?.(
+        data?.user || {
+          ...(user || {}),
+          avatar_url: null,
+        },
+      )
+      onAuditRecorded?.()
       setAvatarStatus(data?.message || 'Profile photo removed.')
     } catch {
       setAvatarError('Unable to reach the server. Please try again.')
@@ -562,7 +570,7 @@ export function SettingsPane({
                     <div>
                       <div className="text-xs font-medium text-main">Profile photo</div>
                       <p className="text-[11px] text-sub">
-                        PNG, JPEG, or WebP up to 1 MB. Shown in the sidebar and workspace directory.
+                        PNG, JPEG, or WebP up to 2 MB. Shown in the sidebar and workspace directory.
                       </p>
                     </div>
                   </div>

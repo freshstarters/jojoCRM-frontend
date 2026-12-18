@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { getObjectRights, searchWorkspaceRecords } from '../service/crmService.js'
 import { Button } from './Button.jsx'
+import { ArrowLeftIcon, ArrowRightIcon } from './Icons.jsx'
 
 const BASE_SEARCH_OBJECTS = [
   { key: 'account', label: 'Account', plural: 'Accounts' },
@@ -609,18 +610,20 @@ export function GlobalSearchBar({
                   variant="secondary"
                   disabled={loading || !searchData?.has_previous}
                   onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                  className="px-2 py-0.5 text-[11px]"
+                  className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
                 >
-                  Previous
+                  <ArrowLeftIcon className="w-3 h-3" />
+                  <span>Previous</span>
                 </Button>
                 <Button
                   type="button"
                   variant="secondary"
                   disabled={loading || !searchData?.has_next}
                   onClick={() => setPage((prev) => prev + 1)}
-                  className="px-2 py-0.5 text-[11px]"
+                  className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
                 >
-                  Next
+                  <span>Next</span>
+                  <ArrowRightIcon className="w-3 h-3" />
                 </Button>
               </div>
             </div>
