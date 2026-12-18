@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { listCrmRecords } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
+import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
 
 export function RecordRelationPicker({
   id,
@@ -480,18 +481,20 @@ export function RecordRelationPicker({
                     variant="secondary"
                     disabled={loading || !listData?.has_previous}
                     onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                    className="px-2 py-0.5 text-[11px]"
+                    className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
                   >
-                    Prev
+                    <ArrowLeftIcon className="w-3 h-3" />
+                    <span>Prev</span>
                   </Button>
                   <Button
                     type="button"
                     variant="secondary"
                     disabled={loading || !listData?.has_next}
                     onClick={() => setPage((prev) => prev + 1)}
-                    className="px-2 py-0.5 text-[11px]"
+                    className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
                   >
-                    Next
+                    <span>Next</span>
+                    <ArrowRightIcon className="w-3 h-3" />
                   </Button>
                 </div>
               </div>

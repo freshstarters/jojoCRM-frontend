@@ -9,6 +9,7 @@ import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
+import { UserAvatar } from '../UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../WorkspaceLogoMark.jsx'
 import { ActivityTimeline } from './ActivityTimeline.jsx'
 import { OrderedRecordSections } from './OrderedRecordSections.jsx'
@@ -205,6 +206,21 @@ export function RecordInspectorDrawer({
                   </span>
                   <SharingBadge record={record} />
                   {badgeText ? <span className={badgeClassName}>{badgeText}</span> : null}
+                  {(record.owner?.email || record.owner_name) ? (
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[11px] text-sub"
+                      title={`Owner: ${record.owner?.email || record.owner_name}`}
+                    >
+                      <UserAvatar
+                        size="xs"
+                        email={record.owner?.email || record.owner_name}
+                        avatarUrl={record.owner?.avatar_url ?? record.owner_avatar_url}
+                      />
+                      <span className="truncate max-w-[10rem]">
+                        {record.owner?.email || record.owner_name}
+                      </span>
+                    </span>
+                  ) : null}
                 </div>
                 {(headerActions || layoutData?.can_edit || canSendRecordEmail || canSendRecordSms) ? (
                   <div className="flex flex-wrap items-center gap-2">

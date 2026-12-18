@@ -8,6 +8,7 @@ import {
 import { formatDateTime } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
+import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
 
 function formatTimeOnly(isoString, timeZone) {
   if (!isoString) return ''
@@ -91,10 +92,11 @@ export function ScheduleAgendaView({
           <Button
             type="button"
             variant="secondary"
-            className="px-2.5 py-1 text-xs"
+            className="px-2.5 py-1 text-xs inline-flex items-center gap-1"
             onClick={() => onNavigate?.('prev')}
           >
-            Prev
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
+            <span>Prev</span>
           </Button>
           <Button
             type="button"
@@ -107,10 +109,11 @@ export function ScheduleAgendaView({
           <Button
             type="button"
             variant="secondary"
-            className="px-2.5 py-1 text-xs"
+            className="px-2.5 py-1 text-xs inline-flex items-center gap-1"
             onClick={() => onNavigate?.('next')}
           >
-            Next
+            <span>Next</span>
+            <ArrowRightIcon className="w-3.5 h-3.5" />
           </Button>
         </div>
 

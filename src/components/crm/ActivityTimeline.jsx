@@ -16,6 +16,7 @@ import { Checkbox } from '../Checkbox.jsx'
 import { DateTimePicker } from '../DateTimePicker.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Select } from '../Select.jsx'
+import { UserAvatar } from '../UserAvatar.jsx'
 
 const ACTIVITY_TYPE_OPTIONS = [
   { value: 'note', label: 'Note' },
@@ -720,7 +721,14 @@ export function ActivityTimeline({
                           </span>
                         ) : null}
                         {act.assignee?.email ? (
-                          <span>Assignee: {act.assignee.email}</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <UserAvatar
+                              size="xs"
+                              email={act.assignee.email}
+                              avatarUrl={act.assignee.avatar_url}
+                            />
+                            <span>Assignee: {act.assignee.email}</span>
+                          </span>
                         ) : null}
                       </div>
                     ) : null}

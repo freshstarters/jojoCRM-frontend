@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { fetchRecordAudit } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
+import { UserAvatar } from '../UserAvatar.jsx'
 
 const ACTOR_KIND_BADGES = {
   person: { label: 'Person', className: 'badge badge-info' },
@@ -132,18 +134,20 @@ export function RecordAuditHistory({
               variant="secondary"
               disabled={loading || !auditData?.has_previous}
               onClick={() => goToPage(effectivePage - 1)}
-              className="px-2 py-0.5 text-[11px]"
+              className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
             >
-              Prev
+              <ArrowLeftIcon className="w-3 h-3" />
+              <span>Prev</span>
             </Button>
             <Button
               type="button"
               variant="secondary"
               disabled={loading || !auditData?.has_next}
               onClick={() => goToPage(effectivePage + 1)}
-              className="px-2 py-0.5 text-[11px]"
+              className="px-2 py-0.5 text-[11px] inline-flex items-center gap-1"
             >
-              Next
+              <span>Next</span>
+              <ArrowRightIcon className="w-3 h-3" />
             </Button>
           </div>
         ) : null}
@@ -178,6 +182,13 @@ export function RecordAuditHistory({
               <div key={entry.id} className="crm-subtle p-3 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    {entry.actor_kind === 'person' ? (
+                      <UserAvatar
+                        size="xs"
+                        email={entry.actor}
+                        avatarUrl={entry.actor_avatar_url}
+                      />
+                    ) : null}
                     <span className="text-xs font-medium text-main truncate">
                       {entry.actor}
                     </span>

@@ -350,6 +350,9 @@ export function CustomTablesPane({
 
   useEffect(() => {
     if (urlInspectRecordId && activeObjectKey) {
+      if (inspectorOpen && String(activeRecord?.id || '') === String(urlInspectRecordId)) {
+        return undefined
+      }
       let cancelled = false
       Promise.resolve().then(() => {
         if (!cancelled) {
@@ -361,7 +364,7 @@ export function CustomTablesPane({
       }
     }
     return undefined
-  }, [urlInspectRecordId, activeObjectKey, openInspectorForId])
+  }, [urlInspectRecordId, activeObjectKey, inspectorOpen, activeRecord?.id, openInspectorForId])
 
   const effectiveVisibleCols = savedViews.visibleColumnKeys || defaultColumnKeys
 
@@ -879,7 +882,20 @@ export function CustomTablesPane({
                 } else if (field.field_type === 'relation') {
                   const rel = rec.relations?.[field.key]
                   cellContent = rel ? (
-                    <span className="font-medium text-main">{rel.label}</span>
+                    onOpenLinkedRecord && field.relation_target_object_key ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenLinkedRecord(field.relation_target_object_key, rel.id)
+                        }}
+                        className="font-medium brand-text hover:underline text-left"
+                      >
+                        {rel.label}
+                      </button>
+                    ) : (
+                      <span className="font-medium text-main">{rel.label}</span>
+                    )
                   ) : (
                     <span className="text-sub">—</span>
                   )
@@ -1008,6 +1024,7 @@ export function CustomTablesPane({
         fieldRights={fieldRights}
         relationTargets={tablesData?.relation_targets || []}
         workspaceSlug={workspaceSlug}
+        workspaceName={workspace?.name || ''}
         userTimezone={user?.timezone || 'Africa/Accra'}
         assignees={optionsData?.assignees || []}
         roles={optionsData?.roles || []}

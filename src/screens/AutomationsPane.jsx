@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
+import { ClearFilterIcon } from '../components/Icons.jsx'
 import { RefreshButton } from '../components/RefreshButton.jsx'
 import { Switch } from '../components/Switch.jsx'
 import { AutomationEditorModal } from '../components/automations/AutomationEditorModal.jsx'
@@ -313,6 +314,17 @@ export function AutomationsPane({
               placeholder="Search rules..."
               className="crm-input px-3 py-1.5 text-xs w-44"
             />
+            {search.trim() ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setSearch('')}
+                className="px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 shrink-0"
+              >
+                <ClearFilterIcon />
+                <span>Clear filters</span>
+              </Button>
+            ) : null}
             <span className="text-xs font-semibold text-main num-tabular shrink-0">
               {filteredRules.length} shown
             </span>
@@ -430,6 +442,7 @@ export function AutomationsPane({
       <AutomationInspectorDrawer
         open={Boolean(inspectorRule)}
         rule={inspectorRule}
+        workspaceName={workspace?.name || ''}
         executions={executions}
         loadingExecutions={loadingExecutions}
         canManage={canManage}

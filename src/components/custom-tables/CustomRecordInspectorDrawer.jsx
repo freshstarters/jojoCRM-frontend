@@ -16,6 +16,7 @@ export function CustomRecordInspectorDrawer({
   fieldRights = {},
   relationTargets = [],
   workspaceSlug = '',
+  workspaceName = '',
   userTimezone = 'Africa/Accra',
   assignees = [],
   roles = [],
@@ -204,9 +205,23 @@ export function CustomRecordInspectorDrawer({
       const targetObjKey = field.relation_target_object_key
       const targetLabel = targetLabelMap[targetObjKey] || targetObjKey
       const selectedSummary = record?.relations?.[field.key] || null
+      const selectedId = draftValues[field.key] ? Number(draftValues[field.key]) : selectedSummary?.id || null
       return (
         <div key={field.id}>
-          <label className="block font-medium text-body mb-1">{field.label}</label>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="block font-medium text-body">{field.label}</label>
+            {selectedId && onOpenLinkedRecord ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onOpenLinkedRecord(targetObjKey, selectedId)}
+                className="px-2 py-0.5 text-[11px]"
+              >
+                Open
+              </Button>
+            ) : null}
+          </div>
           <RecordRelationPicker
             workspaceSlug={workspaceSlug}
             objectKey={targetObjKey}
@@ -248,6 +263,7 @@ export function CustomRecordInspectorDrawer({
       assignees={assignees}
       roles={roles}
       workspaceSlug={workspaceSlug}
+      workspaceName={workspaceName}
       userTimezone={userTimezone}
       permissions={permissions}
       record={record}

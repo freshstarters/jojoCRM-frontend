@@ -404,6 +404,13 @@ export function CustomerSubscriptionsSection({
         error={error}
         records={rows}
         totalCount={rows.length}
+        hasActiveFilters={Boolean(search.trim() || accountFilter || statusFilter || intervalFilter)}
+        onClearFilters={() => {
+          setSearch('')
+          setAccountFilter('')
+          setStatusFilter('')
+          setIntervalFilter('')
+        }}
         emptyMessage="No customer subscriptions yet."
         itemLabel="subscription"
         pluralLabel="subscriptions"

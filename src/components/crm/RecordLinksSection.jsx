@@ -279,6 +279,26 @@ export function RecordLinksSection({
     })
   }
 
+  if (Array.isArray(linkedRecords.custom_records) && linkedRecords.custom_records.length > 0) {
+    const byTable = new Map()
+    for (const item of linkedRecords.custom_records) {
+      const groupTitle = item.table_plural_name || item.table_name || 'Custom Records'
+      if (!byTable.has(groupTitle)) {
+        byTable.set(groupTitle, [])
+      }
+      byTable.get(groupTitle).push({
+        paneId: 'custom-tables',
+        subtabId: item.object_key,
+        recordId: item.id,
+        label: item.label || item.code,
+        meta: [item.code, item.field_label].filter(Boolean).join(' · '),
+      })
+    }
+    for (const [title, items] of byTable.entries()) {
+      groups.push({ title, items })
+    }
+  }
+
   if (groups.length === 0) {
     return null
   }

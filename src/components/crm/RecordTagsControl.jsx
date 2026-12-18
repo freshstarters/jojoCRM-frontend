@@ -8,6 +8,7 @@ import {
 } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { ClearFilterIcon } from '../Icons.jsx'
 import { useToast } from '../../hooks/useToast.js'
 
 export function RecordTagChips({ tags = [], max = 3 }) {
@@ -199,9 +200,9 @@ export function RecordTagsControl({
                   disabled={busy}
                   onClick={() => handleRemove(tag.id)}
                   aria-label={`Remove tag ${tag.name}`}
-                  className="ml-0.5 opacity-70 hover:opacity-100 leading-none font-bold"
+                  className="ml-0.5 opacity-70 hover:opacity-100 inline-flex items-center"
                 >
-                  ×
+                  <ClearFilterIcon className="w-3 h-3" />
                 </button>
               ) : null}
             </span>

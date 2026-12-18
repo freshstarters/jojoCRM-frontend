@@ -9,10 +9,12 @@ import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Select } from '../Select.jsx'
 import { Switch } from '../Switch.jsx'
+import { WorkspaceLogoMark } from '../WorkspaceLogoMark.jsx'
 
 export function AutomationInspectorDrawer({
   open,
   rule,
+  workspaceName = '',
   executions = [],
   loadingExecutions = false,
   canManage = false,
@@ -54,6 +56,7 @@ export function AutomationInspectorDrawer({
       }`}
       headerLeading={
         <div className="flex items-center gap-2">
+          <WorkspaceLogoMark workspaceName={workspaceName || 'W'} size="sm" />
           <span className="text-xs font-medium text-sub num-tabular">AUTO-{rule.id}</span>
           <span className="badge badge-neutral">{getVisibilityLabel(rule)}</span>
           <span className={`badge ${lastBadge.cls}`}>{lastBadge.label}</span>
