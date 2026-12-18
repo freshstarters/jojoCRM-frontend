@@ -14,7 +14,7 @@
   <!-- Google Fonts: Inter & Plus Jakarta Sans (Clean B2B Sans-Serif Typography) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Manrope:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Rubik:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
     /* ==========================================================================
@@ -166,17 +166,39 @@
       --grad-glow-2: rgba(124, 58, 237, 0.22);
       --grad-glow-3: rgba(37, 99, 235, 0.18);
     }
+    [data-accent="sky"] { --brand-primary: #0284c7; --brand-hover: #0369a1; --brand-soft: rgba(2, 132, 199, 0.12); --brand-text: #0284c7; }
+    [data-accent="cyan"] { --brand-primary: #0891b2; --brand-hover: #0e7490; --brand-soft: rgba(8, 145, 178, 0.12); --brand-text: #0891b2; }
+    [data-accent="teal"] { --brand-primary: #0d9488; --brand-hover: #0f766e; --brand-soft: rgba(13, 148, 136, 0.12); --brand-text: #0d9488; }
+    [data-accent="green"] { --brand-primary: #16a34a; --brand-hover: #15803d; --brand-soft: rgba(22, 163, 74, 0.12); --brand-text: #16a34a; }
+    [data-accent="lime"] { --brand-primary: #65a30d; --brand-hover: #4d7c0f; --brand-soft: rgba(101, 163, 13, 0.12); --brand-text: #4d7c0f; }
+    [data-accent="gold"] { --brand-primary: #ca8a04; --brand-hover: #a16207; --brand-soft: rgba(202, 138, 4, 0.12); --brand-text: #a16207; }
+    [data-accent="amber"] { --brand-primary: #d97706; --brand-hover: #b45309; --brand-soft: rgba(217, 119, 6, 0.12); --brand-text: #b45309; }
+    [data-accent="orange"] { --brand-primary: #ea580c; --brand-hover: #c2410c; --brand-soft: rgba(234, 88, 12, 0.12); --brand-text: #c2410c; }
+    [data-accent="red"] { --brand-primary: #dc2626; --brand-hover: #b91c1c; --brand-soft: rgba(220, 38, 38, 0.12); --brand-text: #dc2626; }
+    [data-accent="rose"] { --brand-primary: #e11d48; --brand-hover: #be123c; --brand-soft: rgba(225, 29, 72, 0.12); --brand-text: #e11d48; }
+    [data-accent="pink"] { --brand-primary: #db2777; --brand-hover: #be185d; --brand-soft: rgba(219, 39, 119, 0.12); --brand-text: #db2777; }
+    [data-accent="fuchsia"] { --brand-primary: #c026d3; --brand-hover: #a21caf; --brand-soft: rgba(192, 38, 211, 0.12); --brand-text: #c026d3; }
+    [data-accent="purple"] { --brand-primary: #9333ea; --brand-hover: #7e22ce; --brand-soft: rgba(147, 51, 234, 0.12); --brand-text: #9333ea; }
+    [data-accent="violet"] { --brand-primary: #7c3aed; --brand-hover: #6d28d9; --brand-soft: rgba(124, 58, 237, 0.12); --brand-text: #7c3aed; }
+    [data-accent="zinc"] { --brand-primary: #3f3f46; --brand-hover: #27272a; --brand-soft: rgba(63, 63, 70, 0.14); --brand-text: #3f3f46; }
+    [data-accent="stone"] { --brand-primary: #57534e; --brand-hover: #44403c; --brand-soft: rgba(87, 83, 78, 0.14); --brand-text: #57534e; }
 
     /* Font Family Presets */
-    [data-font="inter"] body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    [data-font="jakarta"] body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    [data-font="system"] body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
+    [data-font="inter"] body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="jakarta"] body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="dm_sans"] body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="manrope"] body { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="work_sans"] body { font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="nunito"] body { font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="ibm_plex"] body { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="space_grotesk"] body { font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="outfit"] body { font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="rubik"] body { font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="lato"] body { font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="source_sans"] body { font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="roboto"] body { font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="poppins"] body { font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="system"] body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 
     *,
     ::before,
@@ -1873,26 +1895,30 @@
                 </div>
               </div>
 
-              <!-- Brand Accent Color -->
+              <!-- Brand Accent Color Orbs -->
               <div>
-                <label class="block text-[11px] font-medium text-sub mb-1.5">Primary Accent Color</label>
-                <div class="grid grid-cols-4 gap-2">
-                  <button onclick="setBrandAccent('blue')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center space-x-1 hover:opacity-90">
-                    <span class="w-3 h-3 rounded-full bg-blue-600"></span>
-                    <span>Blue</span>
-                  </button>
-                  <button onclick="setBrandAccent('slate')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center space-x-1 hover:opacity-90">
-                    <span class="w-3 h-3 rounded-full bg-slate-700"></span>
-                    <span>Slate</span>
-                  </button>
-                  <button onclick="setBrandAccent('emerald')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center space-x-1 hover:opacity-90">
-                    <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
-                    <span>Green</span>
-                  </button>
-                  <button onclick="setBrandAccent('indigo')" class="px-2 py-1.5 rounded border crm-border text-xs font-medium text-main flex items-center justify-center space-x-1 hover:opacity-90">
-                    <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
-                    <span>Indigo</span>
-                  </button>
+                <label class="block text-[11px] font-medium text-sub mb-2">Primary Accent Color</label>
+                <div class="grid grid-cols-5 gap-2.5 justify-items-center">
+                  <button onclick="setBrandAccent('blue')" data-tooltip="Blue" aria-label="Blue" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#2563EB"></button>
+                  <button onclick="setBrandAccent('sky')" data-tooltip="Sky" aria-label="Sky" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#0284C7"></button>
+                  <button onclick="setBrandAccent('cyan')" data-tooltip="Cyan" aria-label="Cyan" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#0891B2"></button>
+                  <button onclick="setBrandAccent('teal')" data-tooltip="Teal" aria-label="Teal" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#0D9488"></button>
+                  <button onclick="setBrandAccent('emerald')" data-tooltip="Emerald" aria-label="Emerald" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#059669"></button>
+                  <button onclick="setBrandAccent('green')" data-tooltip="Green" aria-label="Green" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#16A34A"></button>
+                  <button onclick="setBrandAccent('lime')" data-tooltip="Lime" aria-label="Lime" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#65A30D"></button>
+                  <button onclick="setBrandAccent('gold')" data-tooltip="Gold" aria-label="Gold" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#CA8A04"></button>
+                  <button onclick="setBrandAccent('amber')" data-tooltip="Amber" aria-label="Amber" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#D97706"></button>
+                  <button onclick="setBrandAccent('orange')" data-tooltip="Orange" aria-label="Orange" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#EA580C"></button>
+                  <button onclick="setBrandAccent('red')" data-tooltip="Red" aria-label="Red" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#DC2626"></button>
+                  <button onclick="setBrandAccent('rose')" data-tooltip="Rose" aria-label="Rose" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#E11D48"></button>
+                  <button onclick="setBrandAccent('pink')" data-tooltip="Pink" aria-label="Pink" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#DB2777"></button>
+                  <button onclick="setBrandAccent('fuchsia')" data-tooltip="Fuchsia" aria-label="Fuchsia" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#C026D3"></button>
+                  <button onclick="setBrandAccent('purple')" data-tooltip="Purple" aria-label="Purple" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#9333EA"></button>
+                  <button onclick="setBrandAccent('violet')" data-tooltip="Violet" aria-label="Violet" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#7C3AED"></button>
+                  <button onclick="setBrandAccent('indigo')" data-tooltip="Indigo" aria-label="Indigo" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#4F46E5"></button>
+                  <button onclick="setBrandAccent('slate')" data-tooltip="Slate" aria-label="Slate" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#334155"></button>
+                  <button onclick="setBrandAccent('zinc')" data-tooltip="Zinc" aria-label="Zinc" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#3F3F46"></button>
+                  <button onclick="setBrandAccent('stone')" data-tooltip="Stone" aria-label="Stone" class="w-6 h-6 rounded-full ring-1 ring-black/10 hover:scale-110 transition-transform" style="background-color:#57534E"></button>
                 </div>
               </div>
 
@@ -1902,6 +1928,18 @@
                 <select onchange="setFontFamily(this.value)" id="fontSelector" class="crm-input w-full px-2.5 py-1.5 text-xs">
                   <option value="inter">Inter (Standard B2B Sans)</option>
                   <option value="jakarta">Plus Jakarta Sans (Modern Geometric)</option>
+                  <option value="dm_sans">DM Sans (Crisp UI)</option>
+                  <option value="manrope">Manrope (Clean Tech)</option>
+                  <option value="work_sans">Work Sans (Editorial Sans)</option>
+                  <option value="nunito">Nunito (Rounded Friendly)</option>
+                  <option value="ibm_plex">IBM Plex Sans (Precision Enterprise)</option>
+                  <option value="space_grotesk">Space Grotesk (Distinctive Geometric)</option>
+                  <option value="outfit">Outfit (Contemporary Display)</option>
+                  <option value="rubik">Rubik (Balanced Soft)</option>
+                  <option value="lato">Lato (Warm Corporate)</option>
+                  <option value="source_sans">Source Sans 3 (Readable Docs)</option>
+                  <option value="roboto">Roboto (Neutral Android/Web)</option>
+                  <option value="poppins">Poppins (Geometric Bold)</option>
                   <option value="system">System UI (Native OS)</option>
                 </select>
               </div>
