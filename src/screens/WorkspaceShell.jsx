@@ -524,13 +524,16 @@ export function WorkspaceShell({
     onInspectRecord?.(recordId, { paneId: normalizedPane, subtabId: targetSubtab })
   }
 
-  function handleInspectInCurrentPane(recordId) {
-    if (!recordId) return
-    onInspectRecord?.(recordId, {
-      paneId: resolvedPane.paneId,
-      subtabId: resolvedPane.subtab,
-    })
-  }
+  const handleInspectInCurrentPane = useCallback(
+    (recordId) => {
+      if (!recordId) return
+      onInspectRecord?.(recordId, {
+        paneId: resolvedPane.paneId,
+        subtabId: resolvedPane.subtab,
+      })
+    },
+    [onInspectRecord, resolvedPane.paneId, resolvedPane.subtab],
+  )
 
   function handleSelectGlobalSearchResult(hit) {
     const targetPane = hit?.inspect_pane_id || hit?.pane_id

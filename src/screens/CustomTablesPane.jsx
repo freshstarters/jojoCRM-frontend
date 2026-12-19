@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
@@ -106,6 +106,8 @@ export function CustomTablesPane({
   const [inspectorNotice, setInspectorNotice] = useState('')
   const [activeRecord, setActiveRecord] = useState(null)
   const [recordAuditRevision, setRecordAuditRevision] = useState(0)
+  const inspectReqIdRef = useRef(0)
+  const lastOpenedIdRef = useRef('')
 
   const customTables = useMemo(
     () => tablesData?.custom_tables || [],
@@ -317,8 +319,10 @@ export function CustomTablesPane({
   ])
 
   const openInspectorForId = useCallback(
-    async (recordId) => {
+    async (recordId, { updateUrl = true } = {}) => {
       if (!workspaceSlug || !activeObjectKey || !recordId) return
+      const reqId = ++inspectReqIdRef.current
+      lastOpenedIdRef.current = String(recordId)
       setInspectorOpen(true)
       setInspectorLoading(true)
       setInspectorError('')
@@ -329,6 +333,7 @@ export function CustomTablesPane({
           activeObjectKey,
           recordId,
         )
+        if (reqId !== inspectReqIdRef.current) return
         if (!response.ok) {
           if (response.status === 401) {
             onSessionExpired?.(data?.error || data?.detail)
@@ -338,30 +343,44 @@ export function CustomTablesPane({
           return
         }
         setActiveRecord(data.record)
-        onInspectRecord?.(recordId)
+        if (updateUrl) {
+          onInspectRecord?.(recordId)
+        }
       } catch {
+        if (reqId !== inspectReqIdRef.current) return
         setInspectorError('Network error while loading row details.')
       } finally {
-        setInspectorLoading(false)
+        if (reqId === inspectReqIdRef.current) {
+          setInspectorLoading(false)
+        }
       }
     },
     [workspaceSlug, activeObjectKey, onInspectRecord, onSessionExpired],
   )
 
+  const openInspectorRef = useRef(openInspectorForId)
   useEffect(() => {
-    if (urlInspectRecordId && activeObjectKey) {
-      let cancelled = false
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          openInspectorForId(urlInspectRecordId)
-        }
-      })
-      return () => {
-        cancelled = true
-      }
+    openInspectorRef.current = openInspectorForId
+  }, [openInspectorForId])
+
+  useEffect(() => {
+    if (!urlInspectRecordId || !activeObjectKey) {
+      lastOpenedIdRef.current = ''
+      return undefined
     }
-    return undefined
-  }, [urlInspectRecordId, activeObjectKey, openInspectorForId])
+    if (String(urlInspectRecordId) === lastOpenedIdRef.current) {
+      return undefined
+    }
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        openInspectorRef.current(urlInspectRecordId, { updateUrl: false })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [urlInspectRecordId, activeObjectKey])
 
   const effectiveVisibleCols = savedViews.visibleColumnKeys || defaultColumnKeys
 
@@ -1037,7 +1056,10 @@ export function CustomTablesPane({
         rerunningScripts={rerunningScripts}
         auditRefreshKey={recordAuditRevision}
         onClose={() => {
+          inspectReqIdRef.current += 1
+          lastOpenedIdRef.current = ''
           setInspectorOpen(false)
+          setInspectorLoading(false)
           setActiveRecord(null)
           onCloseInspect?.()
         }}
