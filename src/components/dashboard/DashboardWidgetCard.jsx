@@ -293,15 +293,30 @@ export function DashboardWidgetCard({
 
     if (preset === 'revenue_velocity') {
       const points = velocitySeries.month || velocitySeries.year || []
+      const visiblePoints = points.slice(-10)
       const hasDealAmount =
         dealSummary && dealSummary.total_amount !== null && dealSummary.total_amount !== undefined
       const maxVal = Math.max(
-        ...points.map((p) => (hasDealAmount ? Number(p.value || 0) : Number(p.count || 0))),
+        ...visiblePoints.map((p) => (hasDealAmount ? Number(p.value || 0) : Number(p.count || 0))),
         1,
       )
+      const barWidthClass =
+        visiblePoints.length <= 2
+          ? 'max-w-[7.5rem]'
+          : visiblePoints.length <= 4
+            ? 'max-w-[4.75rem]'
+            : visiblePoints.length <= 7
+              ? 'max-w-[3.25rem]'
+              : 'max-w-[2.25rem]'
+      const barGapClass =
+        visiblePoints.length <= 2
+          ? 'gap-6'
+          : visiblePoints.length <= 4
+            ? 'gap-4'
+            : 'gap-2'
       return (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col h-full gap-3">
+          <div className="flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 className="text-sm font-semibold text-main">{widget.title}</h2>
               <p className="text-xs text-sub">Momentum across recent time buckets</p>
@@ -315,26 +330,37 @@ export function DashboardWidgetCard({
               View
             </Button>
           </div>
-          {points.length === 0 ? (
-            <p className="text-xs text-sub py-4">No velocity data in this period yet.</p>
+          {visiblePoints.length === 0 ? (
+            <p className="text-xs text-sub py-4 flex-1 flex items-center justify-center">
+              No velocity data in this period yet.
+            </p>
           ) : (
-            <div className="flex items-end gap-1.5 h-32 pt-2">
-              {points.slice(-10).map((pt) => {
+            <div className={`flex-1 min-h-[12rem] flex items-end ${barGapClass} pt-4 px-1`}>
+              {visiblePoints.map((pt) => {
                 const raw = hasDealAmount ? Number(pt.value || 0) : Number(pt.count || 0)
-                const hPct = Math.max(8, Math.round((raw / maxVal) * 100))
+                const hPct = raw > 0 ? Math.max(8, Math.round((raw / maxVal) * 100)) : 3
+                const displayVal = hasDealAmount ? formatGhs(raw) : String(raw)
                 return (
                   <div
                     key={pt.label}
-                    className="flex-1 flex flex-col items-center gap-1 min-w-0"
+                    className="flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0 h-full"
                     data-tooltip={`${pt.label}: ${hasDealAmount ? formatGhs(raw) : `${raw} items`}`}
                   >
-                    <div className="w-full h-24 flex items-end justify-center">
+                    <div className="flex-1 w-full flex flex-col items-center justify-end gap-1.5 min-h-0 border-b crm-border">
+                      <span className="text-[10px] font-medium text-sub num-tabular truncate max-w-full shrink-0">
+                        {displayVal}
+                      </span>
                       <div
-                        className="w-full max-w-[1.5rem] rounded-t-md bg-blue-500/80 transition-all"
-                        style={{ height: `${hPct}%` }}
+                        className={`w-full ${barWidthClass} rounded-t-lg opacity-85 hover:opacity-100 transition-all`}
+                        style={{
+                          height: `${hPct}%`,
+                          background:
+                            'linear-gradient(to top, var(--brand-soft), var(--brand-primary))',
+                          backgroundColor: 'var(--brand-primary)',
+                        }}
                       />
                     </div>
-                    <span className="text-[10px] text-sub truncate w-full text-center">
+                    <span className="text-[11px] font-medium text-sub truncate w-full text-center shrink-0">
                       {pt.label}
                     </span>
                   </div>
