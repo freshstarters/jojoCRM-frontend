@@ -9,6 +9,7 @@ import {
   listCustomerSubscriptions,
   runDueSubscriptionIntervals,
 } from '../../service/commercialService.js'
+import { getCancellationRiskBadgeClass } from '../../service/aiService.js'
 import { fetchCrmOptions, isFieldHidden } from '../../service/crmService.js'
 import { formatDateOnly, formatGhs } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
@@ -70,6 +71,7 @@ export function CustomerSubscriptionsSection({
   const hideInterval = isFieldHidden(fieldRights, 'interval')
   const hideStatus = isFieldHidden(fieldRights, 'status')
   const hideNextBilling = isFieldHidden(fieldRights, 'next_billing_date')
+  const hideCancellationRisk = isFieldHidden(fieldRights, 'cancellation_risk')
   const canRead =
     permissions?.can_read !== false &&
     (Boolean(appPermissions?.is_owner) ||
@@ -249,9 +251,10 @@ export function CustomerSubscriptionsSection({
     if (!hideNextBilling) cols.push({ key: 'next', label: 'Next billing' })
     if (!hideAmount) cols.push({ key: 'amount', label: 'Amount (GHS)' })
     if (!hideStatus) cols.push({ key: 'status', label: 'Status' })
+    if (!hideCancellationRisk) cols.push({ key: 'cancellation_risk', label: 'Risk' })
     cols.push({ key: 'action', label: 'Actions', align: 'right' })
     return cols
-  }, [hideAccount, hideProduct, hideNextBilling, hideAmount, hideStatus])
+  }, [hideAccount, hideProduct, hideNextBilling, hideAmount, hideStatus, hideCancellationRisk])
 
   const stats = useMemo(() => {
     const items = [
@@ -456,6 +459,17 @@ export function CustomerSubscriptionsSection({
             {!hideStatus ? (
               <td className="py-2.5 px-4">
                 <span className={getSubscriptionStatusBadgeClass(row.status)}>{row.status}</span>
+              </td>
+            ) : null}
+            {!hideCancellationRisk ? (
+              <td className="py-2.5 px-4">
+                {row.cancellation_risk ? (
+                  <span className={getCancellationRiskBadgeClass(row.cancellation_risk)}>
+                    {row.cancellation_risk}
+                  </span>
+                ) : (
+                  <span className="text-sub">—</span>
+                )}
               </td>
             ) : null}
             <td className="py-2.5 px-4 text-right">

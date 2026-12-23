@@ -1,6 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppearancePopover } from '../components/AppearancePopover.jsx'
 import { AuditLogDrawer } from '../components/AuditLogDrawer.jsx'
+import { AiWorkspaceModal } from '../components/ai/AiWorkspaceModal.jsx'
+import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
@@ -320,6 +322,7 @@ export function WorkspaceShell({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [customTablesDropdownOpen, setCustomTablesDropdownOpen] = useState(false)
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false)
+  const [jojoModalOpen, setJojoModalOpen] = useState(false)
   const [auditRefreshKey, setAuditRefreshKey] = useState(0)
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -817,6 +820,15 @@ export function WorkspaceShell({
             <Button
               type="button"
               variant="icon"
+              onClick={() => setJojoModalOpen(true)}
+              data-tooltip="Jojo"
+              aria-label="Jojo"
+            >
+              <JojoIcon className="w-4 h-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="icon"
               onClick={() => setAuditDrawerOpen(true)}
               data-tooltip="Audit Log"
               aria-label="Audit Log"
@@ -1241,6 +1253,20 @@ export function WorkspaceShell({
         refreshKey={auditRefreshKey}
         permissionsRevision={permissionsRevision}
         onInspectRecord={handleOpenLinkedRecord}
+        onSessionExpired={onSessionExpired}
+      />
+
+      <AiWorkspaceModal
+        open={jojoModalOpen}
+        onClose={() => setJojoModalOpen(false)}
+        workspaceSlug={workspace?.slug || ''}
+        userTimezone={user?.timezone || 'Africa/Accra'}
+        onOpenRecord={(objKey, recId) => {
+          const subtab = objKey === 'customer_subscription' ? 'subscriptions' : ''
+          handleOpenLinkedRecord(objKey, recId, subtab)
+        }}
+        onOpenMailboxSettings={() => selectPane('settings', 'mailbox')}
+        onMutated={() => setAuditRefreshKey((k) => k + 1)}
         onSessionExpired={onSessionExpired}
       />
 

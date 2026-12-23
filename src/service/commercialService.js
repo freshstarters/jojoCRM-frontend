@@ -221,6 +221,7 @@ export const SUBSCRIPTION_FIELD_RIGHT_MAP = {
   interval: 'interval',
   status: 'status',
   next_billing_date: 'next_billing_date',
+  cancellation_risk: 'cancellation_risk',
   notes: 'notes',
 }
 
@@ -306,6 +307,7 @@ export function buildSubscriptionForm(record = null, defaults = {}) {
       interval: 'month',
       status: 'Active',
       next_billing_date: new Date().toISOString().slice(0, 10),
+      cancellation_risk: '',
       warehouse_id: defaults.warehouse_id || '',
       notes: '',
       visibility: 'workspace',
@@ -321,6 +323,7 @@ export function buildSubscriptionForm(record = null, defaults = {}) {
     interval: record.interval || 'month',
     status: record.status || 'Active',
     next_billing_date: record.next_billing_date || '',
+    cancellation_risk: record.cancellation_risk || '',
     warehouse_id: record.warehouse_id ? String(record.warehouse_id) : '',
     notes: record.notes || '',
     visibility: record.visibility || 'workspace',
@@ -337,6 +340,7 @@ export function buildSubscriptionPayload(form, { includeFirstInvoice = false } =
     interval: form.interval,
     status: form.status,
     next_billing_date: form.next_billing_date,
+    cancellation_risk: form.cancellation_risk || '',
     notes: form.notes,
     visibility: form.visibility,
     shared_role_id:

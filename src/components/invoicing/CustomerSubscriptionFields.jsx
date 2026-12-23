@@ -29,6 +29,7 @@ export function CustomerSubscriptionFields({
   const hideInterval = isFieldHidden(fieldRights, 'interval')
   const hideStatus = isFieldHidden(fieldRights, 'status')
   const hideNextBilling = isFieldHidden(fieldRights, 'next_billing_date')
+  const hideCancellationRisk = isFieldHidden(fieldRights, 'cancellation_risk')
   const hideWarehouse = isFieldHidden(fieldRights, 'warehouse')
   const hideNotes = isFieldHidden(fieldRights, 'notes')
 
@@ -39,6 +40,7 @@ export function CustomerSubscriptionFields({
   const roInterval = isFieldReadOnly(fieldRights, 'interval')
   const roStatus = isFieldReadOnly(fieldRights, 'status')
   const roNextBilling = isFieldReadOnly(fieldRights, 'next_billing_date')
+  const roCancellationRisk = isFieldReadOnly(fieldRights, 'cancellation_risk')
   const roWarehouse = isFieldReadOnly(fieldRights, 'warehouse')
   const roNotes = isFieldReadOnly(fieldRights, 'notes')
 
@@ -198,6 +200,29 @@ export function CustomerSubscriptionFields({
               />
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {!hideCancellationRisk ? (
+        <div className="space-y-1">
+          <FieldLabel
+            htmlFor={`${idPrefix}-cancellation-risk`}
+            label="Cancellation risk"
+            readOnly={roCancellationRisk}
+          />
+          <Select
+            id={`${idPrefix}-cancellation-risk`}
+            ariaLabel="Cancellation risk"
+            value={form.cancellation_risk || ''}
+            options={[
+              { value: '', label: 'Not assessed' },
+              { value: 'Low', label: 'Low' },
+              { value: 'Medium', label: 'Medium' },
+              { value: 'High', label: 'High' },
+            ]}
+            disabled={disabled || roCancellationRisk}
+            onChange={(value) => onChange({ ...form, cancellation_risk: value })}
+          />
         </div>
       ) : null}
 
