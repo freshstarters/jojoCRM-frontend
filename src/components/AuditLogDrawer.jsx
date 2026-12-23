@@ -83,6 +83,19 @@ function formatAuditValue(value) {
     return value ? 'True' : 'False'
   }
   if (typeof value === 'object') {
+    if (value.survivor && (Array.isArray(value.merged) || Array.isArray(value.merged_ids))) {
+      const reasons = Array.isArray(value.match_reasons) && value.match_reasons.length > 0
+        ? ` [${value.match_reasons.join(', ')}]`
+        : ''
+      if (Array.isArray(value.merged)) {
+        const mergedLabels = value.merged
+          .map((m) => `${m.name || m.record_code || 'record'} (${m.record_code || 'incoming'})`)
+          .join(', ')
+        return `Primary: ${value.survivor.name || value.survivor.record_code} (${value.survivor.record_code}) | Merged: ${mergedLabels}${reasons}`
+      }
+      const ids = Array.isArray(value.merged_ids) ? value.merged_ids.join(', ') : ''
+      return `Survivor: ${value.survivor.name || value.survivor.record_code} (${value.survivor.record_code})${ids ? ` | Merged IDs: ${ids}` : ''}${reasons}`
+    }
     return JSON.stringify(value)
   }
   return String(value)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLeadScoreBadgeClass } from '../service/aiService.js'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
@@ -98,6 +99,7 @@ export function LeadsPane({
   const hidePhone = isFieldHidden(fr, 'phone')
   const hideConsent = isFieldHidden(fr, 'sms_consent')
   const hideStatus = isFieldHidden(fr, 'status')
+  const hideLeadScore = isFieldHidden(fr, 'lead_score')
   const hideNotes = isFieldHidden(fr, 'notes')
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -119,6 +121,7 @@ export function LeadsPane({
     phone: active?.phone || '',
     email: active?.email || '',
     sms_consent: active?.sms_consent ? 'on' : 'off',
+    lead_score: active?.lead_score !== null && active?.lead_score !== undefined ? String(active.lead_score) : '',
     notes: active?.notes || '',
     visibility: active?.visibility || 'workspace',
     shared_role_id: active?.shared_role_id ? String(active.shared_role_id) : '',
@@ -131,10 +134,11 @@ export function LeadsPane({
     if (!hidePhone) cols.push({ key: 'phone', label: 'Phone', sortKey: 'phone', fieldRightKey: 'phone' })
     if (!hideConsent) cols.push({ key: 'consent', label: 'SMS consent', fieldRightKey: 'sms_consent' })
     if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
+    if (!hideLeadScore) cols.push({ key: 'lead_score', label: 'Score', sortKey: 'lead_score', fieldRightKey: 'lead_score' })
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
-  }, [hideCompany, hideEmail, hidePhone, hideConsent, hideStatus])
+  }, [hideCompany, hideEmail, hidePhone, hideConsent, hideStatus, hideLeadScore])
 
   const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
 
@@ -225,6 +229,7 @@ export function LeadsPane({
     const rawFields = isActiveConverted
       ? {
           sms_consent: formValues.sms_consent === 'on',
+          lead_score: formValues.lead_score === '' ? null : Number(formValues.lead_score),
           notes: formValues.notes,
         }
       : {
@@ -233,6 +238,7 @@ export function LeadsPane({
           phone: formValues.phone.trim(),
           email: formValues.email.trim(),
           sms_consent: formValues.sms_consent === 'on',
+          lead_score: formValues.lead_score === '' ? null : Number(formValues.lead_score),
           notes: formValues.notes,
         }
     const fieldPayload = filterWritablePayload(rawFields, fr)
@@ -502,6 +508,19 @@ export function LeadsPane({
                   </td>
                 )
               }
+              if (col.key === 'lead_score') {
+                return (
+                  <td key={col.key} className="py-3 px-4">
+                    {lead.lead_score !== null && lead.lead_score !== undefined ? (
+                      <span className={`${getLeadScoreBadgeClass(lead.lead_score)} num-tabular`}>
+                        {lead.lead_score}
+                      </span>
+                    ) : (
+                      <span className="text-sub">—</span>
+                    )}
+                  </td>
+                )
+              }
               if (col.key === 'sharing') {
                 return (
                   <td key={col.key} className="py-3 px-4">
@@ -669,7 +688,24 @@ export function LeadsPane({
             </div>
           ) : null}
 
-          {!hideNotes ? (
+          {!hideLeadScore ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="lead-insp-score" label="Lead score (0–100)" readOnly={isFieldReadOnly(fr, 'lead_score')} />
+            <input
+              id="lead-insp-score"
+              type="number"
+              min="0"
+              max="100"
+              value={formValues.lead_score}
+              disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'lead_score')}
+              onChange={(e) => setDraft({ ...formValues, lead_score: e.target.value })}
+              className="crm-input w-full px-3 py-2 num-tabular"
+              placeholder="0-100"
+            />
+          </div>
+        ) : null}
+
+        {!hideNotes ? (
             <div className="space-y-1">
               <FieldLabel htmlFor="new-lead-notes" label="Notes" readOnly={isFieldReadOnly(fr, 'notes')} />
               <textarea
@@ -922,6 +958,23 @@ export function LeadsPane({
               onChange={(val) => setDraft({ ...formValues, sms_consent: val })}
               options={CONSENT_FIELD_OPTIONS}
               disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'sms_consent')}
+            />
+          </div>
+        ) : null}
+
+        {!hideLeadScore ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="lead-insp-score" label="Lead score (0–100)" readOnly={isFieldReadOnly(fr, 'lead_score')} />
+            <input
+              id="lead-insp-score"
+              type="number"
+              min="0"
+              max="100"
+              value={formValues.lead_score}
+              disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'lead_score')}
+              onChange={(e) => setDraft({ ...formValues, lead_score: e.target.value })}
+              className="crm-input w-full px-3 py-2 num-tabular"
+              placeholder="0-100"
             />
           </div>
         ) : null}

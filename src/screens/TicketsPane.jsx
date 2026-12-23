@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TICKET_SENTIMENT_OPTIONS, getSentimentBadgeClass } from '../service/aiService.js'
 import { Button } from '../components/Button.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Modal } from '../components/Modal.jsx'
@@ -128,6 +129,7 @@ export function TicketsPane({
   const hideTitle = isFieldHidden(fr, 'title')
   const hideStatus = isFieldHidden(fr, 'status')
   const hidePriority = isFieldHidden(fr, 'priority')
+  const hideSentiment = isFieldHidden(fr, 'sentiment')
   const hideAccount = isFieldHidden(fr, 'account')
   const hideContact = isFieldHidden(fr, 'contact')
   const hideAssignee = isFieldHidden(fr, 'assignee')
@@ -221,6 +223,7 @@ export function TicketsPane({
     title: active?.title || '',
     status: active?.status || defaultStatusName,
     priority: active?.priority || 'Normal',
+    sentiment: active?.sentiment || '',
     account_id: active?.account_id ? String(active.account_id) : '',
     contact_id: active?.contact_id ? String(active.contact_id) : '',
     assignee_id: active?.assignee_id ? String(active.assignee_id) : '',
@@ -280,6 +283,7 @@ export function TicketsPane({
     const cols = [{ key: 'title', label: 'Title', sortKey: 'title', fieldRightKey: 'title' }]
     if (!hideStatus) cols.push({ key: 'status', label: 'Status', sortKey: 'status', fieldRightKey: 'status' })
     if (!hidePriority) cols.push({ key: 'priority', label: 'Priority', sortKey: 'priority', fieldRightKey: 'priority' })
+    if (!hideSentiment) cols.push({ key: 'sentiment', label: 'Sentiment', sortKey: 'sentiment', fieldRightKey: 'sentiment' })
     if (!hideAccount || !hideContact) {
       cols.push({ key: 'linked', label: `Account / ${contactLabel}` })
     }
@@ -287,7 +291,7 @@ export function TicketsPane({
     cols.push({ key: 'sharing', label: 'Sharing' })
     cols.push({ key: 'action', label: 'Action', align: 'right' })
     return cols
-  }, [hideStatus, hidePriority, hideAccount, hideContact, hideAssignee, contactLabel])
+  }, [hideStatus, hidePriority, hideSentiment, hideAccount, hideContact, hideAssignee, contactLabel])
 
   const defaultColumnKeys = useMemo(() => columns.map((c) => c.key), [columns])
 
@@ -393,6 +397,7 @@ export function TicketsPane({
         status: formValues.status,
         ...(typeof chosenStatus?.id === 'number' ? { ticket_status_id: chosenStatus.id } : {}),
         priority: formValues.priority,
+        sentiment: formValues.sentiment || '',
         account_id: formValues.account_id ? Number(formValues.account_id) : null,
         contact_id: formValues.contact_id ? Number(formValues.contact_id) : null,
         assignee_id: formValues.assignee_id ? Number(formValues.assignee_id) : null,
@@ -606,6 +611,19 @@ export function TicketsPane({
                     </td>
                   )
                 }
+                if (col.key === 'sentiment') {
+                  return (
+                    <td key={col.key} className="py-3 px-4">
+                      {ticket.sentiment ? (
+                        <span className={getSentimentBadgeClass(ticket.sentiment)}>
+                          {ticket.sentiment}
+                        </span>
+                      ) : (
+                        <span className="text-sub">—</span>
+                      )}
+                    </td>
+                  )
+                }
                 if (col.key === 'linked') {
                   return (
                     <td key={col.key} className="py-3 px-4 text-sub">
@@ -737,7 +755,27 @@ export function TicketsPane({
             </div>
           ) : null}
 
-          {!hideAssignee ? (
+          {!hideSentiment ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="ticket-insp-sentiment" label="Sentiment" readOnly={isFieldReadOnly(fr, 'sentiment')} />
+            <Select
+              id="ticket-insp-sentiment"
+              ariaLabel="Sentiment"
+              value={formValues.sentiment || ''}
+              onChange={(val) => {
+                setValidationError('')
+                setDraft({ ...formValues, sentiment: val })
+              }}
+              options={[
+                { value: '', label: 'Not assessed' },
+                ...TICKET_SENTIMENT_OPTIONS.map((s) => ({ value: s, label: s })),
+              ]}
+              disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'sentiment')}
+            />
+          </div>
+        ) : null}
+
+        {!hideAssignee ? (
             <div className="space-y-1">
               <FieldLabel htmlFor="new-ticket-assignee" label="Assignee" readOnly={isFieldReadOnly(fr, 'assignee')} />
               <Select
@@ -983,6 +1021,26 @@ export function TicketsPane({
                 />
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {!hideSentiment ? (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="ticket-insp-sentiment" label="Sentiment" readOnly={isFieldReadOnly(fr, 'sentiment')} />
+            <Select
+              id="ticket-insp-sentiment"
+              ariaLabel="Sentiment"
+              value={formValues.sentiment || ''}
+              onChange={(val) => {
+                setValidationError('')
+                setDraft({ ...formValues, sentiment: val })
+              }}
+              options={[
+                { value: '', label: 'Not assessed' },
+                ...TICKET_SENTIMENT_OPTIONS.map((s) => ({ value: s, label: s })),
+              ]}
+              disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'sentiment')}
+            />
           </div>
         ) : null}
 

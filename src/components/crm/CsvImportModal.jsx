@@ -133,6 +133,7 @@ export function CsvImportModal({
       setResultData(data)
       setStep('result')
       const createdCount = Number(data.created_count || 0)
+      const mergedCount = Number(data.merged_count || 0)
       const errorCount = Array.isArray(data.errors) ? data.errors.length : Number(data.error_count || 0)
       if (createdCount > 0) {
         onImportComplete?.(data)
@@ -365,6 +366,11 @@ export function CsvImportModal({
               <span className="badge badge-success num-tabular">
                 {resultData.created_count} created
               </span>
+              {Number(resultData.merged_count || 0) > 0 ? (
+                <span className="badge badge-info num-tabular">
+                  {resultData.merged_count} auto-merged
+                </span>
+              ) : null}
               <span
                 className={`badge num-tabular ${
                   resultData.failed_count > 0 ? 'badge-danger' : 'badge-neutral'

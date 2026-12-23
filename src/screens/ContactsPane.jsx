@@ -5,7 +5,9 @@ import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
 import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
+import { DuplicateSuggestionsModal } from '../components/crm/DuplicateSuggestionsModal.jsx'
 import { SavedViewBar } from '../components/crm/SavedViewBar.jsx'
+import { fetchDuplicateSuggestions } from '../service/duplicateService.js'
 import { FieldLabel } from '../components/crm/FieldLabel.jsx'
 import { RecordInspectorDrawer } from '../components/crm/RecordInspectorDrawer.jsx'
 import { RecordRelationPicker } from '../components/crm/RecordRelationPicker.jsx'
@@ -129,6 +131,22 @@ export function ContactsPane({
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState(null)
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false)
+  const [pendingDuplicateCount, setPendingDuplicateCount] = useState(0)
+
+  useEffect(() => {
+    if (!workspace?.slug || !pane.rights.canRead) return undefined
+    let cancelled = false
+    fetchDuplicateSuggestions(workspace.slug, { objectKey: 'contact', status: 'pending' })
+      .then(({ response, data }) => {
+        if (cancelled || !response.ok) return
+        setPendingDuplicateCount(Number(data?.counts?.pending || 0))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [workspace?.slug, pane.rights.canRead, pane.totalCount, permissionsRevision])
 
   const active = pane.activeRecord
   const formValues = draft ?? {
@@ -290,6 +308,20 @@ export function ContactsPane({
         canCreate={pane.rights.canCreate}
         createLabel={`New ${contactLabel}`}
         onCreateClick={openCreateModal}
+        headerActions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDuplicatesOpen(true)}
+          >
+            Duplicates
+            {pendingDuplicateCount > 0 ? (
+              <span className="ml-1.5 badge badge-warn text-[10px] num-tabular">
+                {pendingDuplicateCount}
+              </span>
+            ) : null}
+          </Button>
+        }
         csvConfig={{
           workspaceSlug: workspace?.slug,
           objectKey: 'contact',
@@ -987,6 +1019,29 @@ export function ContactsPane({
           </div>
         ) : null}
       </RecordInspectorDrawer>
+      <DuplicateSuggestionsModal
+        open={duplicatesOpen}
+        onClose={() => setDuplicatesOpen(false)}
+        workspaceSlug={workspace?.slug}
+        objectKey="contact"
+        objectLabel={contactPlural}
+        onOpenRecord={(recordId) => pane.openInspector(recordId)}
+        onChanged={(nextCounts) => {
+          if (nextCounts && typeof nextCounts.pending === 'number') {
+            setPendingDuplicateCount(nextCounts.pending)
+          } else if (workspace?.slug) {
+            fetchDuplicateSuggestions(workspace.slug, { objectKey: 'contact', status: 'pending' })
+              .then(({ response, data }) => {
+                if (response.ok) setPendingDuplicateCount(Number(data?.counts?.pending || 0))
+              })
+              .catch(() => {})
+          }
+          pane.reload()
+          pane.reloadOptions?.()
+          onAuditRecorded?.()
+        }}
+        onSessionExpired={onSessionExpired}
+      />
     </>
   )
 }

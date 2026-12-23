@@ -9,6 +9,8 @@ import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
+import { JojoIcon } from '../ai/JojoIcon.jsx'
+import { RecordAiAssistModal } from '../ai/RecordAiAssistModal.jsx'
 import { UserAvatar } from '../UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../WorkspaceLogoMark.jsx'
 import { ActivityTimeline } from './ActivityTimeline.jsx'
@@ -66,6 +68,20 @@ export function RecordInspectorDrawer({
   const [sendEmailOpen, setSendEmailOpen] = useState(false)
   const [sendSmsOpen, setSendSmsOpen] = useState(false)
   const [sendWhatsAppOpen, setSendWhatsAppOpen] = useState(false)
+  const [jojoOpen, setJojoOpen] = useState(false)
+  const isJojoSupportedObject =
+    Boolean(record?.id) &&
+    (String(objectKey || '').startsWith('custom_') ||
+      [
+        'account',
+        'contact',
+        'lead',
+        'deal',
+        'ticket',
+        'campaign',
+        'contract',
+        'customer_subscription',
+      ].includes(objectKey))
   const canSendRecordEmail =
     Boolean(record?.id) &&
     objectKey !== 'activity' &&
@@ -224,8 +240,20 @@ export function RecordInspectorDrawer({
                     </span>
                   ) : null}
                 </div>
-                {(headerActions || layoutData?.can_edit || canSendRecordEmail || canSendRecordSms) ? (
+                {(headerActions || layoutData?.can_edit || canSendRecordEmail || canSendRecordSms || isJojoSupportedObject) ? (
                   <div className="flex flex-wrap items-center gap-2">
+                    {isJojoSupportedObject ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setJojoOpen(true)}
+                        data-tooltip="Ask Jojo"
+                        aria-label="Ask Jojo"
+                        className="p-1.5"
+                      >
+                        <JojoIcon className="w-3.5 h-3.5" />
+                      </Button>
+                    ) : null}
                     {canSendRecordSms ? (
                       <Button
                         type="button"
@@ -457,6 +485,20 @@ export function RecordInspectorDrawer({
           objectLabel={objectLabel}
           record={record}
           onSent={() => onActivityChanged?.()}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : null}
+
+      {isJojoSupportedObject ? (
+        <RecordAiAssistModal
+          open={jojoOpen}
+          onClose={() => setJojoOpen(false)}
+          workspaceSlug={workspaceSlug}
+          objectKey={objectKey}
+          objectLabel={objectLabel}
+          record={record}
+          onOpenLinkedRecord={onOpenLinkedRecord}
+          onMutated={() => onActivityChanged?.()}
           onSessionExpired={onSessionExpired}
         />
       ) : null}

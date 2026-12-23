@@ -391,8 +391,8 @@ export function useCrmRecordsPane({
         }
         onAuditRecorded?.()
         reload()
-        showToast('Record created.', { tone: 'success' })
-        return { ok: true, record: data.record, message: data.message }
+        showToast(data?.message || 'Record created.', { tone: 'success' })
+        return { ok: true, record: data.record, merged: Boolean(data.merged), message: data.message }
       } catch {
         return {
           ok: false,
@@ -426,7 +426,14 @@ export function useCrmRecordsPane({
         }
         setActiveRecord(data.record || null)
         setActionNotice(data?.message || 'Changes saved.')
-        if (data?.changed) {
+        if (data?.merged && data?.record?.id && String(data.record.id) !== String(displayedActiveRecord.id)) {
+          if (onInspectRecord) {
+            onInspectRecord(data.record.id)
+          } else {
+            setLocalInspectId(data.record.id)
+          }
+        }
+        if (data?.changed || data?.merged) {
           onAuditRecorded?.()
           setRecordAuditRevision((prev) => prev + 1)
         }
