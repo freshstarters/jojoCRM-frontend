@@ -20,7 +20,7 @@ const SWITCH_LABELS = [
   { key: 'scripts', label: 'Scripts', future: true },
   { key: 'users_and_roles', label: 'Users & roles', future: false },
   { key: 'theme_and_layouts', label: 'Theme & layouts', future: false },
-  { key: 'unattended_agent', label: 'Unattended agent', future: true },
+  { key: 'unattended_agent', label: 'Unattended agent', future: false },
 ]
 
 const CRUD_COLUMNS = [

@@ -10,6 +10,7 @@ import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { JojoIcon } from '../ai/JojoIcon.jsx'
+import { RecordAgentRunsSection } from '../ai/RecordAgentRunsSection.jsx'
 import { RecordAiAssistModal } from '../ai/RecordAiAssistModal.jsx'
 import { UserAvatar } from '../UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../WorkspaceLogoMark.jsx'
@@ -386,6 +387,15 @@ export function RecordInspectorDrawer({
                 permissions={permissions}
                 userTimezone={userTimezone}
                 onChanged={onActivityChanged}
+                onSessionExpired={onSessionExpired}
+              />
+
+              <RecordAgentRunsSection
+                workspaceSlug={workspaceSlug}
+                objectKey={objectKey}
+                recordId={record.id}
+                userTimezone={userTimezone}
+                refreshKey={auditRefreshKey}
                 onSessionExpired={onSessionExpired}
               />
 

@@ -22,6 +22,12 @@ export function declineAiAssist(slug, runId) {
   )
 }
 
+export function fetchRecordAgentRuns(slug, objectKey, recordId) {
+  return apiGet(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/agent-runs/`,
+  )
+}
+
 export const TICKET_SENTIMENT_OPTIONS = ['Positive', 'Neutral', 'Frustrated', 'Negative']
 export const SUBSCRIPTION_RISK_OPTIONS = ['Low', 'Medium', 'High']
 

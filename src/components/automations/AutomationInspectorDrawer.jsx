@@ -18,6 +18,8 @@ export function AutomationInspectorDrawer({
   executions = [],
   loadingExecutions = false,
   canManage = false,
+  canManageUnattendedAgent = false,
+  targetRecords = [],
   roles = [],
   onClose,
   onSaveQuick,
@@ -31,7 +33,12 @@ export function AutomationInspectorDrawer({
   const [isActive, setIsActive] = useState(true)
   const [visibility, setVisibility] = useState('workspace')
   const [sharedRoleId, setSharedRoleId] = useState('')
+  const [selectedTargetRecordId, setSelectedTargetRecordId] = useState('')
   const [error, setError] = useState('')
+
+  const effectiveCanManage = Boolean(
+    canManage && (!rule?.has_agent_action || canManageUnattendedAgent)
+  )
 
   useEffect(() => {
     if (!rule) return undefined
@@ -42,6 +49,7 @@ export function AutomationInspectorDrawer({
       setIsActive(Boolean(rule.is_active))
       setVisibility(rule.visibility || 'workspace')
       setSharedRoleId(rule.shared_role_id ? String(rule.shared_role_id) : '')
+      setSelectedTargetRecordId('')
       setError('')
     })
     return () => {
@@ -72,7 +80,7 @@ export function AutomationInspectorDrawer({
       footer={
         <>
           <div>
-            {canManage ? (
+            {effectiveCanManage ? (
               <Button
                 type="button"
                 variant="secondary"
@@ -84,7 +92,7 @@ export function AutomationInspectorDrawer({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            {canManage ? (
+            {effectiveCanManage ? (
               <Button
                 type="button"
                 variant="primary"
@@ -117,12 +125,19 @@ export function AutomationInspectorDrawer({
       <div className="space-y-5">
         {error ? <FeedbackNotice message={error} tone="danger" /> : null}
 
+        {rule.has_agent_action && !canManageUnattendedAgent ? (
+          <FeedbackNotice
+            tone="info"
+            message="Read-only: your role does not have the Unattended agent switch required to manage or run this automation."
+          />
+        ) : null}
+
         <div className="space-y-3 text-xs">
           <div>
             <label className="block font-medium text-body mb-1">Name</label>
             <input
               className="crm-input w-full px-3 py-2"
-              disabled={!canManage}
+              disabled={!effectiveCanManage}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -130,7 +145,7 @@ export function AutomationInspectorDrawer({
           <div className="flex items-center justify-between gap-3">
             <Switch
               checked={isActive}
-              disabled={!canManage}
+              disabled={!effectiveCanManage}
               onChange={setIsActive}
               label={isActive ? 'Switched on' : 'Switched off'}
             />
@@ -143,7 +158,7 @@ export function AutomationInspectorDrawer({
               <label className="block font-medium text-body mb-1">Sharing</label>
               <Select
                 value={visibility}
-                disabled={!canManage}
+                disabled={!effectiveCanManage}
                 options={[
                   { value: 'workspace', label: 'Whole workspace' },
                   { value: 'role', label: 'Specific role' },
@@ -157,7 +172,7 @@ export function AutomationInspectorDrawer({
                 <label className="block font-medium text-body mb-1">Shared role</label>
                 <Select
                   value={sharedRoleId}
-                  disabled={!canManage}
+                  disabled={!effectiveCanManage}
                   options={roles.map((r) => ({ value: String(r.id), label: r.name }))}
                   onChange={setSharedRoleId}
                 />
@@ -166,25 +181,48 @@ export function AutomationInspectorDrawer({
           </div>
         </div>
 
-        {canManage ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="primary"
-              disabled={running || !rule.is_active}
-              className="px-3 py-1.5 text-xs"
-              onClick={() => onRunOnce?.(rule)}
-            >
-              {running ? 'Running...' : 'Run once'}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className="px-3 py-1.5 text-xs"
-              onClick={() => onEditFull?.(rule)}
-            >
-              Edit trigger & branches
-            </Button>
+        {effectiveCanManage ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {targetRecords.length > 0 ? (
+                <div className="w-56">
+                  <Select
+                    value={selectedTargetRecordId}
+                    options={[
+                      { value: '', label: 'Latest record (default)' },
+                      ...targetRecords.map((tr) => ({
+                        value: String(tr.id),
+                        label: `${tr.label} (#${tr.id})`,
+                      })),
+                    ]}
+                    ariaLabel="Target record"
+                    onChange={setSelectedTargetRecordId}
+                  />
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                variant="primary"
+                disabled={running || !rule.is_active}
+                className="px-3 py-1.5 text-xs"
+                onClick={() =>
+                  onRunOnce?.(
+                    rule,
+                    selectedTargetRecordId ? Number(selectedTargetRecordId) : null
+                  )
+                }
+              >
+                {running ? 'Running...' : 'Run once'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="px-3 py-1.5 text-xs"
+                onClick={() => onEditFull?.(rule)}
+              >
+                Edit trigger & branches
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -244,15 +282,18 @@ export function AutomationInspectorDrawer({
                     ) : null}
                     {(ex.action_results || []).length > 0 ? (
                       <ul className="space-y-1 pt-1 border-t crm-border">
-                        {ex.action_results.map((ar, idx) => (
-                          <li key={idx} className="text-[11px] flex items-start justify-between gap-2">
-                            <span className="text-body">
-                              <strong className="text-main">{ar.action_type}</strong>: {ar.summary}
-                              {ar.error ? ` — ${ar.error}` : ''}
-                            </span>
-                            <span className="text-sub shrink-0">{ar.status}</span>
-                          </li>
-                        ))}
+                        {ex.action_results.map((ar, idx) => {
+                          const arBadge = getExecutionStatusBadge(ar.status)
+                          return (
+                            <li key={idx} className="text-[11px] flex items-start justify-between gap-2">
+                              <span className="text-body">
+                                <strong className="text-main">{ar.action_type}</strong>: {ar.summary}
+                                {ar.error && ar.error !== ar.refusal_reason ? ` — ${ar.error}` : ''}
+                              </span>
+                              <span className={`badge ${arBadge.cls} shrink-0`}>{arBadge.label}</span>
+                            </li>
+                          )
+                        })}
                       </ul>
                     ) : null}
                   </div>

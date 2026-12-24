@@ -12,6 +12,7 @@ import {
   createAutomation,
   deleteAutomation,
   fetchAutomationDetail,
+  fetchAutomationTargetRecords,
   fetchAutomations,
   getExecutionStatusBadge,
   getTriggerLabel,
@@ -39,12 +40,18 @@ export function AutomationsPane({
   const [saving, setSaving] = useState(false)
   const [inspectorRule, setInspectorRule] = useState(null)
   const [executions, setExecutions] = useState([])
+  const [targetRecords, setTargetRecords] = useState([])
   const [loadingExecutions, setLoadingExecutions] = useState(false)
   const [runningRuleId, setRunningRuleId] = useState(null)
   const [runningScheduled, setRunningScheduled] = useState(false)
 
   const slug = workspace?.slug || ''
   const canManage = Boolean(permissions?.switches?.automations || metadata?.can_manage)
+  const canManageUnattendedAgent = Boolean(
+    permissions?.is_owner ||
+      permissions?.switches?.unattended_agent ||
+      metadata?.can_manage_unattended_agent
+  )
 
   const loadRules = useCallback(async () => {
     if (!slug) return
@@ -102,11 +109,20 @@ export function AutomationsPane({
     async (rule) => {
       setInspectorRule(rule)
       setLoadingExecutions(true)
+      setTargetRecords([])
       try {
-        const { response, data } = await fetchAutomationDetail(slug, rule.id)
-        if (response.ok && data) {
-          setInspectorRule(data.rule || rule)
-          setExecutions(data.executions || [])
+        const [detailRes, targetsRes] = await Promise.all([
+          fetchAutomationDetail(slug, rule.id),
+          rule.trigger_object_key
+            ? fetchAutomationTargetRecords(slug, rule.id).catch(() => null)
+            : Promise.resolve(null),
+        ])
+        if (detailRes.response.ok && detailRes.data) {
+          setInspectorRule(detailRes.data.rule || rule)
+          setExecutions(detailRes.data.executions || [])
+        }
+        if (targetsRes?.response?.ok && targetsRes.data) {
+          setTargetRecords(targetsRes.data.records || [])
         }
       } catch {
         // ignore transient error
@@ -192,10 +208,11 @@ export function AutomationsPane({
     }
   }
 
-  async function handleRunOnce(rule) {
+  async function handleRunOnce(rule, targetRecordId = null) {
     setRunningRuleId(rule.id)
     try {
-      const { response, data } = await runAutomationOnce(slug, rule.id, {})
+      const payload = targetRecordId ? { record_id: targetRecordId } : {}
+      const { response, data } = await runAutomationOnce(slug, rule.id, payload)
       if (!response.ok) {
         showToast(data?.error || 'Could not run automation.', { tone: 'danger' })
         return
@@ -412,7 +429,7 @@ export function AutomationsPane({
                       >
                         <Switch
                           checked={rule.is_active}
-                          disabled={!canManage}
+                          disabled={!canManage || (rule.has_agent_action && !canManageUnattendedAgent)}
                           ariaLabel={`Toggle ${rule.name}`}
                           onChange={(nextVal) => handleQuickToggle(rule, nextVal)}
                         />
@@ -471,6 +488,8 @@ export function AutomationsPane({
         executions={executions}
         loadingExecutions={loadingExecutions}
         canManage={canManage}
+        canManageUnattendedAgent={canManageUnattendedAgent}
+        targetRecords={targetRecords}
         roles={metadata?.roles || []}
         running={runningRuleId === inspectorRule?.id}
         saving={saving}

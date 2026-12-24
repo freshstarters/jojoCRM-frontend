@@ -41,6 +41,17 @@ function makeEmptyAction(type = 'in_app_notification') {
       config: { table_key: '', script_field_key: '', record_id: '' },
     }
   }
+  if (type === 'run_agent') {
+    return {
+      type,
+      config: {
+        instruction: '',
+        allowed_objects: [],
+        allow_send_email: false,
+        email_sender_mode: 'connected_mailbox',
+      },
+    }
+  }
   return {
     type: 'in_app_notification',
     config: {
@@ -164,6 +175,12 @@ export function AutomationEditorModal({
   const users = metadata?.users || []
   const inventoryEnabled = Boolean(metadata?.inventory_enabled)
   const isOwner = Boolean(metadata?.is_owner)
+  const canManageAgent = Boolean(metadata?.can_manage_unattended_agent)
+  const agentAllowedObjects = useMemo(
+    () => metadata?.agent_allowed_objects || [],
+    [metadata?.agent_allowed_objects]
+  )
+  const aiConfigured = metadata?.ai_configured !== false
 
   const triggerOptions = useMemo(
     () =>
@@ -299,6 +316,7 @@ export function AutomationEditorModal({
 
   function renderBranchEditor(branchLabel, actions, setActions) {
     const scriptCount = actions.filter((a) => a.type === 'run_script').length
+    const agentCount = actions.filter((a) => a.type === 'run_agent').length
 
     function updateAction(idx, patch) {
       setActions((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)))
@@ -334,11 +352,24 @@ export function AutomationEditorModal({
           <p className="text-[11px] text-sub">No actions in this branch.</p>
         ) : null}
 
+        {agentCount > 1 ? (
+          <FeedbackNotice
+            tone="warn"
+            message="Only the first unattended agent step runs per automation run. Additional agent steps in the same run are skipped."
+          />
+        ) : null}
+
         {actions.map((act, idx) => {
           const cfg = act.config || {}
-          const availableTypes = ACTION_TYPE_OPTIONS.filter(
-            (opt) => opt.value !== 'run_script' || act.type === 'run_script' || scriptCount === 0
-          )
+          const availableTypes = ACTION_TYPE_OPTIONS.filter((opt) => {
+            if (opt.value === 'run_script') {
+              return act.type === 'run_script' || scriptCount === 0
+            }
+            if (opt.value === 'run_agent') {
+              return act.type === 'run_agent' || canManageAgent
+            }
+            return true
+          })
           return (
             <div key={idx} className="crm-card p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -573,6 +604,87 @@ export function AutomationEditorModal({
                       onChange={(e) => updateActionConfig(idx, { record_id: e.target.value })}
                       placeholder="Auto-targets triggering record"
                     />
+                  </div>
+                </div>
+              ) : null}
+
+              {act.type === 'run_agent' ? (
+                <div className="space-y-3 text-xs">
+                  {!aiConfigured ? (
+                    <FeedbackNotice
+                      tone="warn"
+                      message="AI provider credentials are not configured on the server. This step will fail closed until configured."
+                    />
+                  ) : null}
+                  <div>
+                    <label className="block text-[11px] text-sub mb-1">
+                      Instruction (supports {'{{record.*}}'} placeholders)
+                    </label>
+                    <textarea
+                      rows={3}
+                      className="crm-input w-full px-2.5 py-1.5 text-xs"
+                      value={cfg.instruction || ''}
+                      onChange={(e) => updateActionConfig(idx, { instruction: e.target.value })}
+                      placeholder="e.g. Summarize the issue, update the ticket priority, and create a follow-up task."
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] text-sub">
+                      Objects the agent may change
+                    </label>
+                    <p className="text-[11px] text-sub">
+                      Cannot change billing/commercial records (invoices, payments, subscriptions, contracts, policies), roles, scripts, or automations.
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1">
+                      {agentAllowedObjects.map((obj) => {
+                        const current = Array.isArray(cfg.allowed_objects)
+                          ? cfg.allowed_objects
+                          : []
+                        const checked = current.includes(obj.object_key)
+                        return (
+                          <label
+                            key={obj.object_key}
+                            className="flex items-center gap-1.5 text-[11px] text-body cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? [...current, obj.object_key]
+                                  : current.filter((k) => k !== obj.object_key)
+                                updateActionConfig(idx, { allowed_objects: next })
+                              }}
+                              className="rounded border crm-border"
+                            />
+                            <span className="truncate">
+                              {obj.label}
+                              {obj.is_custom ? ' (Custom)' : ''}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-center">
+                    <Switch
+                      checked={Boolean(cfg.allow_send_email)}
+                      onChange={(val) => updateActionConfig(idx, { allow_send_email: val })}
+                      label="Allow sending email (no confirmation)"
+                    />
+                    {cfg.allow_send_email ? (
+                      <div>
+                        <label className="block text-[11px] text-sub mb-1">Email sender mode</label>
+                        <Select
+                          value={cfg.email_sender_mode || 'connected_mailbox'}
+                          options={[
+                            { value: 'connected_mailbox', label: 'Connected Mailbox' },
+                            { value: 'transactional', label: 'Transactional SMTP' },
+                          ]}
+                          onChange={(val) => updateActionConfig(idx, { email_sender_mode: val })}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               ) : null}

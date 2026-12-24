@@ -31,6 +31,7 @@ export const ACTION_TYPE_OPTIONS = [
   { value: 'in_app_notification', label: 'In-app notification' },
   { value: 'webhook', label: 'Webhook (HTTPS)' },
   { value: 'run_script', label: 'Run S5.2 script' },
+  { value: 'run_agent', label: 'Unattended agent' },
 ]
 
 export const VISIBILITY_OPTIONS = [
@@ -48,6 +49,7 @@ export function getExecutionStatusBadge(status) {
   if (status === 'partial_error') return { label: 'Partial error', cls: 'badge-warn' }
   if (status === 'refused') return { label: 'Refused', cls: 'badge-danger' }
   if (status === 'failed') return { label: 'Failed', cls: 'badge-danger' }
+  if (status === 'skipped') return { label: 'Skipped', cls: 'badge-neutral' }
   return { label: status || 'Never run', cls: 'badge-neutral' }
 }
 
@@ -80,6 +82,10 @@ export function deleteAutomation(slug, ruleId) {
 
 export function runAutomationOnce(slug, ruleId, payload = {}) {
   return apiPost(`/api/v1/workspaces/${encodeURIComponent(slug)}/automations/${ruleId}/run/`, payload)
+}
+
+export function fetchAutomationTargetRecords(slug, ruleId) {
+  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/automations/${ruleId}/target-records/`)
 }
 
 export function runScheduledAutomationsNow(slug, payload = {}) {
