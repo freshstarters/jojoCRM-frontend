@@ -158,7 +158,7 @@ export function SettingsWhatsAppSection({
           </span>
         </div>
 
-        <FeedbackNotice message={error} tone="error" />
+        <FeedbackNotice message={error} tone="danger" />
         <FeedbackNotice message={notice} tone="success" />
 
         {loading ? (

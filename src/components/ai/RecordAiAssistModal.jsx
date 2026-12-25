@@ -56,14 +56,27 @@ export function RecordAiAssistModal({
     }
   }, [workspaceSlug, onSessionExpired])
 
+  const [wasOpenKey, setWasOpenKey] = useState('')
+  const openKey = open && record?.id ? `${workspaceSlug}:${objectKey}:${record.id}` : ''
+  if (openKey && openKey !== wasOpenKey) {
+    setWasOpenKey(openKey)
+    setActiveRun(null)
+    setNotice('')
+    setError('')
+    setInstruction('')
+    setPastedText('')
+  } else if (!open && wasOpenKey) {
+    setWasOpenKey('')
+  }
+
   useEffect(() => {
-    if (open) {
-      setActiveRun(null)
-      setNotice('')
-      setError('')
-      setInstruction('')
-      setPastedText('')
-      loadOverview()
+    if (!open) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOverview()
+    })
+    return () => {
+      cancelled = true
     }
   }, [open, loadOverview])
 
@@ -262,6 +275,7 @@ export function RecordAiAssistModal({
             />
 
             <AiConfirmationPanel
+              key={activeRun?.id}
               run={activeRun}
               busy={busy}
               onConfirm={handleConfirm}

@@ -1,13 +1,14 @@
 const CACHE_CHANNEL_NAME = 'jojocrm-cache-sync'
 
 export const WORKSPACE_CACHE_TTLS = {
-  dashboard: 15_000,
-  options: 30_000,
-  packs: 30_000,
-  pipelines: 30_000,
-  invoiceStatuses: 30_000,
-  ticketStatuses: 30_000,
-  smsWallet: 15_000,
+  dashboard: 120_000,
+  options: 300_000,
+  packs: 300_000,
+  pipelines: 300_000,
+  invoiceStatuses: 300_000,
+  ticketStatuses: 300_000,
+  smsWallet: 120_000,
+  crmLists: 120_000,
 }
 
 const ALL_LOOKUP_DOMAINS = [
@@ -18,6 +19,7 @@ const ALL_LOOKUP_DOMAINS = [
   'invoiceStatuses',
   'ticketStatuses',
   'smsWallet',
+  'crmLists',
 ]
 
 const tabInstanceId =
@@ -150,7 +152,7 @@ export function invalidateWorkspaceClientCache(
     const cacheKey = `${normalizedSlug}:${domain}`
     workspaceLookupCache.delete(cacheKey)
     inflightWorkspaceLookups.delete(cacheKey)
-    if (domain === 'dashboard') {
+    if (domain === 'dashboard' || domain === 'crmLists') {
       const prefix = `${cacheKey}:`
       for (const k of [...workspaceLookupCache.keys()]) {
         if (k.startsWith(prefix)) workspaceLookupCache.delete(k)
@@ -224,38 +226,40 @@ export function invalidateClientCachesForMutation(path, method) {
       subPath.includes('/create-invoice')
     const isTicketRelated = subPath.startsWith('/records/ticket')
     if (isLookupTarget) {
-      domains = ['dashboard', 'packs', 'options']
+      domains = ['dashboard', 'packs', 'options', 'crmLists']
     } else if (isInvoiceRelated) {
-      domains = ['dashboard', 'packs', 'invoiceStatuses']
+      domains = ['dashboard', 'packs', 'invoiceStatuses', 'crmLists']
     } else if (isTicketRelated) {
-      domains = ['dashboard', 'packs', 'ticketStatuses']
+      domains = ['dashboard', 'packs', 'ticketStatuses', 'crmLists']
     } else {
-      domains = ['dashboard', 'packs']
+      domains = ['dashboard', 'packs', 'crmLists']
     }
   } else if (subPath.startsWith('/packs/') || subPath.startsWith('/tables/')) {
-    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses']
+    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists']
   } else if (
     subPath.startsWith('/roles/') ||
     subPath.startsWith('/members/') ||
     subPath.startsWith('/invites/')
   ) {
-    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses']
+    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists']
   } else if (subPath.startsWith('/pipelines/')) {
-    domains = ['pipelines', 'options', 'dashboard']
+    domains = ['pipelines', 'options', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/invoice-statuses/')) {
-    domains = ['invoiceStatuses', 'options', 'dashboard']
+    domains = ['invoiceStatuses', 'options', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/ticket-statuses/')) {
-    domains = ['ticketStatuses', 'options', 'dashboard']
+    domains = ['ticketStatuses', 'options', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/warehouses/')) {
-    domains = ['options', 'packs', 'dashboard']
+    domains = ['options', 'packs', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/inventory/')) {
-    domains = ['packs', 'dashboard']
+    domains = ['packs', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/customer-subscriptions/')) {
-    domains = ['dashboard', 'packs', 'options', 'invoiceStatuses']
+    domains = ['dashboard', 'packs', 'options', 'invoiceStatuses', 'crmLists']
   } else if (subPath.startsWith('/sms-wallet/')) {
-    domains = ['smsWallet', 'dashboard']
+    domains = ['smsWallet', 'dashboard', 'crmLists']
+  } else if (subPath.startsWith('/duplicates/') || subPath.startsWith('/ai/') || subPath.startsWith('/tags/')) {
+    domains = ['crmLists', 'dashboard', 'options']
   } else if (subPath === '/' || subPath === '') {
-    domains = ['options', 'packs', 'dashboard']
+    domains = ['options', 'packs', 'dashboard', 'crmLists']
   }
 
   invalidateWorkspaceClientCache(slug, domains, { broadcast: true })
@@ -335,7 +339,7 @@ export function fetchWorkspaceLookupCached(
   slug,
   domain,
   fetcher,
-  { force = false, ttlMs } = {},
+  { force = false, ttlMs, subKey = '' } = {},
 ) {
   const normalizedSlug = String(slug || '').trim()
   if (!normalizedSlug) {
@@ -343,7 +347,7 @@ export function fetchWorkspaceLookupCached(
   }
   setActiveWorkspaceScope(normalizedSlug)
 
-  const cacheKey = `${normalizedSlug}:${domain}`
+  const cacheKey = subKey ? `${normalizedSlug}:${domain}:${subKey}` : `${normalizedSlug}:${domain}`
   const effectiveTtl = ttlMs ?? WORKSPACE_CACHE_TTLS[domain] ?? 15_000
   const now = Date.now()
 

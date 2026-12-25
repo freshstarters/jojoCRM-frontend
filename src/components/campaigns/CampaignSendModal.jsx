@@ -30,8 +30,10 @@ export function CampaignSendModal({
     setWasOpen(true)
     setError('')
     setPreview(null)
+    setLoadedKey('')
   } else if (!open && wasOpen) {
     setWasOpen(false)
+    setLoadedKey('')
   }
 
   const requestKey = open && workspaceSlug && campaign?.id ? `${workspaceSlug}:${campaign.id}` : ''

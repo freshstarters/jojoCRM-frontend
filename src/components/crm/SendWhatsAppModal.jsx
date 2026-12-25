@@ -191,7 +191,7 @@ export function SendWhatsAppModal({
       }
     >
       <form id="send-whatsapp-form" onSubmit={handleSubmit} className="space-y-3">
-        <FeedbackNotice message={error} tone="error" />
+        <FeedbackNotice message={error} tone="danger" />
 
         <div className="crm-subtle px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>

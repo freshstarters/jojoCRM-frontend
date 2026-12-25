@@ -447,7 +447,7 @@ export function useCrmRecordsPane({
         setSavingInspector(false)
       }
     },
-    [workspaceSlug, objectKey, displayedActiveRecord, onAuditRecorded, reload, onSessionExpired, showToast],
+    [workspaceSlug, objectKey, displayedActiveRecord, onAuditRecorded, reload, onSessionExpired, showToast, onInspectRecord],
   )
 
   const currentPageRecordCount = listData?.results?.length ?? 0

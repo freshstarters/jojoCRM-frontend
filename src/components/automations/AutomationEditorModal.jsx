@@ -6,6 +6,7 @@ import {
   VISIBILITY_OPTIONS,
 } from '../../service/automationService.js'
 import { Button } from '../Button.jsx'
+import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { Modal } from '../Modal.jsx'
 import { Select } from '../Select.jsx'
@@ -642,12 +643,8 @@ export function AutomationEditorModal({
                           : []
                         const checked = current.includes(obj.object_key)
                         return (
-                          <label
-                            key={obj.object_key}
-                            className="flex items-center gap-1.5 text-[11px] text-body cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
+                          <div key={obj.object_key} className="text-[11px] text-body">
+                            <Checkbox
                               checked={checked}
                               onChange={(e) => {
                                 const next = e.target.checked
@@ -655,13 +652,9 @@ export function AutomationEditorModal({
                                   : current.filter((k) => k !== obj.object_key)
                                 updateActionConfig(idx, { allowed_objects: next })
                               }}
-                              className="rounded border crm-border"
+                              label={`${obj.label}${obj.is_custom ? ' (Custom)' : ''}`}
                             />
-                            <span className="truncate">
-                              {obj.label}
-                              {obj.is_custom ? ' (Custom)' : ''}
-                            </span>
-                          </label>
+                          </div>
                         )
                       })}
                     </div>

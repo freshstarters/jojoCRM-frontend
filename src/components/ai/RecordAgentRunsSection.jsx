@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchRecordAgentRuns } from '../../service/aiService.js'
+import { ArrowRightIcon } from '../Icons.jsx'
 
 const STATUS_BADGES = {
   completed: { label: 'Completed', className: 'badge badge-success' },
@@ -188,9 +189,9 @@ export function RecordAgentRunsSection({
                             </span>
                           ) : null}
                         </div>
-                        <div className="text-[11px] text-sub break-words">
+                        <div className="text-[11px] text-sub break-words flex flex-wrap items-center gap-1.5">
                           <span>{ch.previous_value ?? 'None'}</span>
-                          <span className="mx-1.5 text-sub">-&gt;</span>
+                          <ArrowRightIcon className="w-3 h-3 shrink-0" />
                           <span className="font-medium text-main">
                             {ch.new_value ?? 'None'}
                           </span>

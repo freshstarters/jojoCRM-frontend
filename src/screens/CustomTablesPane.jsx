@@ -322,7 +322,7 @@ export function CustomTablesPane({
     async (recordId, { updateUrl = true } = {}) => {
       if (!workspaceSlug || !activeObjectKey || !recordId) return
       const reqId = ++inspectReqIdRef.current
-      lastOpenedIdRef.current = String(recordId)
+      lastOpenedIdRef.current = `${activeObjectKey}:${recordId}`
       setInspectorOpen(true)
       setInspectorLoading(true)
       setInspectorError('')
@@ -368,7 +368,7 @@ export function CustomTablesPane({
       lastOpenedIdRef.current = ''
       return undefined
     }
-    if (String(urlInspectRecordId) === lastOpenedIdRef.current) {
+    if (`${activeObjectKey}:${urlInspectRecordId}` === lastOpenedIdRef.current) {
       return undefined
     }
     let cancelled = false

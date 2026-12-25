@@ -187,7 +187,7 @@ export function fetchWorkspacePacks(slug, { force = false } = {}) {
   )
 }
 
-export function listCrmRecords(slug, objectKey, params = {}) {
+export function listCrmRecords(slug, objectKey, params = {}, { force = false } = {}) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
@@ -196,7 +196,13 @@ export function listCrmRecords(slug, objectKey, params = {}) {
   }
   const qs = search.toString()
   const basePath = `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/`
-  return apiGet(qs ? `${basePath}?${qs}` : basePath)
+  const url = qs ? `${basePath}?${qs}` : basePath
+  return fetchWorkspaceLookupCached(
+    slug,
+    'crmLists',
+    () => apiGet(url),
+    { force, subKey: `${objectKey}:${qs}` },
+  )
 }
 
 export function getCrmRecord(slug, objectKey, recordId) {

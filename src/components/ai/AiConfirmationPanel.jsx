@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
+import { ArrowRightIcon } from '../Icons.jsx'
 import { Select } from '../Select.jsx'
 
 export function AiConfirmationPanel({
@@ -72,9 +73,11 @@ export function AiConfirmationPanel({
               <button
                 type="button"
                 onClick={onOpenMailboxSettings}
-                className="underline font-medium text-main hover:opacity-80"
+                className="underline font-medium text-main hover:opacity-80 inline-flex items-center gap-1"
               >
-                Open Settings &rarr; Mailbox
+                <span>Open Settings</span>
+                <ArrowRightIcon />
+                <span>Mailbox</span>
               </button>
             ) : null}
           </div>

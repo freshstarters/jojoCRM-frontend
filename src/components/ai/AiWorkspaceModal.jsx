@@ -73,11 +73,23 @@ export function AiWorkspaceModal({
     }
   }, [workspaceSlug, onSessionExpired, dupObject])
 
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open && !wasOpen) {
+    setWasOpen(true)
+    setNotice('')
+    setError('')
+  } else if (!open && wasOpen) {
+    setWasOpen(false)
+  }
+
   useEffect(() => {
-    if (open) {
-      setNotice('')
-      setError('')
-      loadOverview()
+    if (!open) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOverview()
+    })
+    return () => {
+      cancelled = true
     }
   }, [open, loadOverview])
 
@@ -415,6 +427,7 @@ export function AiWorkspaceModal({
 
             <AiResultDisplay run={activeRun} />
             <AiConfirmationPanel
+              key={activeRun?.id}
               run={activeRun}
               busy={busy}
               onConfirm={handleConfirm}

@@ -81,11 +81,24 @@ export function DuplicateSuggestionsModal({
     [workspaceSlug, objectKey, tab, onSessionExpired],
   )
 
+  const [wasOpenKey, setWasOpenKey] = useState('')
+  const openKey = open ? `${workspaceSlug}:${objectKey || 'all'}:${tab}` : ''
+  if (openKey && openKey !== wasOpenKey) {
+    setWasOpenKey(openKey)
+    setNotice('')
+    setError('')
+  } else if (!open && wasOpenKey) {
+    setWasOpenKey('')
+  }
+
   useEffect(() => {
-    if (open) {
-      setNotice('')
-      setError('')
-      loadSuggestions(tab)
+    if (!open) return undefined
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadSuggestions(tab)
+    })
+    return () => {
+      cancelled = true
     }
   }, [open, tab, loadSuggestions])
 
@@ -209,7 +222,7 @@ export function DuplicateSuggestionsModal({
       onClose={onClose}
       title={`${objectLabel || 'Records'} duplicates`}
       subtitle="Exact email or phone matches merge automatically. Fuzzy matches wait here for review."
-      size="lg"
+      maxWidthClass="max-w-2xl"
       footer={
         <>
           <Button variant="secondary" onClick={handleScan} disabled={scanning || loading}>
@@ -222,10 +235,10 @@ export function DuplicateSuggestionsModal({
       }
     >
       <div className="space-y-4">
-        <Subtabs items={tabs} activeId={tab} onChange={setTab} />
+        <Subtabs tabs={tabs} activeId={tab} onChange={setTab} />
 
-        {error ? <FeedbackNotice tone="error">{error}</FeedbackNotice> : null}
-        {notice ? <FeedbackNotice tone="success">{notice}</FeedbackNotice> : null}
+        <FeedbackNotice message={error} tone="danger" />
+        <FeedbackNotice message={notice} tone="success" />
 
         {loading ? (
           <div className="text-xs text-sub py-6 text-center">Loading suggestions...</div>
