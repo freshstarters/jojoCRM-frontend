@@ -29,6 +29,17 @@ export function AiConfirmationPanel({
     return map
   })
 
+  const [enableTableKeys, setEnableTableKeys] = useState(() =>
+    Array.isArray(proposed.default_enable_table_keys)
+      ? [...proposed.default_enable_table_keys]
+      : [],
+  )
+  const [disableTableKeys, setDisableTableKeys] = useState(() =>
+    Array.isArray(proposed.default_disable_table_keys)
+      ? [...proposed.default_disable_table_keys]
+      : [],
+  )
+
   if (!run || run.status !== 'pending_confirmation' || !kind) {
     return null
   }
@@ -267,6 +278,112 @@ export function AiConfirmationPanel({
             className="px-3 py-1.5 text-xs"
           >
             {busy ? 'Applying...' : isCreate ? 'Confirm & Create' : 'Confirm & Apply'}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (kind === 'apply_workspace_setup') {
+    const canApply = run.result?.can_apply !== false
+    if (!canApply) {
+      return null
+    }
+    const recTables = Array.isArray(run.result?.recommended_tables)
+      ? run.result.recommended_tables
+      : []
+    const optOffTables = Array.isArray(run.result?.optional_tables_off)
+      ? run.result.optional_tables_off
+      : []
+    const candidateEnable = recTables.filter((t) => !t.currently_enabled)
+    const candidateDisable = optOffTables.filter((t) => t.currently_enabled && t.can_disable)
+
+    return (
+      <div className="p-3.5 rounded-xl border crm-border bg-[var(--bg-subtle)] space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-semibold text-main">Review &amp; apply workspace setup recommendations</div>
+          <span className="badge badge-warn">Awaiting confirmation</span>
+        </div>
+
+        {candidateEnable.length > 0 ? (
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-sub">
+              Tables to turn on
+            </div>
+            <div className="space-y-1">
+              {candidateEnable.map((t) => {
+                const checked = enableTableKeys.includes(t.key)
+                return (
+                  <Checkbox
+                    key={t.key}
+                    checked={checked}
+                    onChange={(nextChecked) =>
+                      setEnableTableKeys((prev) =>
+                        nextChecked
+                          ? Array.from(new Set([...prev, t.key]))
+                          : prev.filter((k) => k !== t.key),
+                      )
+                    }
+                    label={`${t.label}${t.reason ? ` — ${t.reason}` : ''}`}
+                  />
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {candidateDisable.length > 0 ? (
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-sub">
+              Empty tables to turn off
+            </div>
+            <div className="space-y-1">
+              {candidateDisable.map((t) => {
+                const checked = disableTableKeys.includes(t.key)
+                return (
+                  <Checkbox
+                    key={t.key}
+                    checked={checked}
+                    onChange={(nextChecked) =>
+                      setDisableTableKeys((prev) =>
+                        nextChecked
+                          ? Array.from(new Set([...prev, t.key]))
+                          : prev.filter((k) => k !== t.key),
+                      )
+                    }
+                    label={`${t.label}${t.reason ? ` — ${t.reason}` : ''}`}
+                  />
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={onDecline}
+            className="px-3 py-1.5 text-xs"
+          >
+            Decline
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy}
+            onClick={() =>
+              onConfirm({
+                switch_primary_business_type: Boolean(proposed.switch_primary_default),
+                apply_contact_label: Boolean(proposed.apply_contact_label_default),
+                enable_table_keys: enableTableKeys,
+                disable_table_keys: disableTableKeys,
+              })
+            }
+            className="px-3 py-1.5 text-xs"
+          >
+            {busy ? 'Applying...' : 'Confirm & Apply'}
           </Button>
         </div>
       </div>

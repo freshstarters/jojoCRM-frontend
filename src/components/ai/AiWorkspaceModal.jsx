@@ -575,52 +575,123 @@ export function AiWorkspaceModal({
               </Button>
             </div>
             {activeRun?.assist_type === 'workspace_setup_advisor' ? (
-              <AiResultDisplay run={activeRun} />
+              <div className="space-y-3">
+                <AiResultDisplay run={activeRun} />
+                <AiConfirmationPanel
+                  key={`${activeRun.id}:${activeRun.status}`}
+                  run={activeRun}
+                  busy={busy}
+                  onConfirm={handleConfirm}
+                  onDecline={handleDecline}
+                  onOpenMailboxSettings={onOpenMailboxSettings}
+                />
+              </div>
             ) : null}
           </div>
         ) : null}
 
         {currentTab === 'history' ? (
-          <div className="space-y-2 max-h-80 overflow-y-auto text-xs">
-            {(overview?.history || []).length === 0 ? (
-              <p className="text-sub">No Jojo assist history yet.</p>
-            ) : (
-              (overview?.history || []).map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2.5 rounded-xl crm-subtle border crm-border flex items-center justify-between gap-2"
-                >
+          <div className="space-y-3 text-xs">
+            {activeRun ? (
+              <div className="p-3 rounded-xl border crm-border bg-[var(--bg-subtle)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-medium text-main truncate">
-                      {formatAssistTypeLabel(item.assist_type)}
-                      {item.record_label ? ` · ${item.record_label}` : ''}
+                    <div className="font-semibold text-main truncate">
+                      {formatAssistTypeLabel(activeRun.assist_type)}
+                      {activeRun.record_label ? ` · ${activeRun.record_label}` : ''}
                     </div>
                     <div className="text-[11px] text-sub">
-                      {formatDateTime(item.created_at, userTimezone)}
+                      {formatDateTime(activeRun.created_at, userTimezone)}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={getAssistStatusBadgeClass(item.status)}>
-                      {item.status.replace(/_/g, ' ')}
+                    <span className={getAssistStatusBadgeClass(activeRun.status)}>
+                      {activeRun.status.replace(/_/g, ' ')}
                     </span>
+                    {activeRun.object_key &&
+                    activeRun.record_id &&
+                    activeRun.object_key !== 'workspace' &&
+                    onOpenRecord ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          onClose?.()
+                          onOpenRecord(activeRun.object_key, activeRun.record_id)
+                        }}
+                        className="px-2 py-0.5 text-[10px]"
+                      >
+                        Open record
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant="secondary"
-                      onClick={() => {
-                        setActiveRun(item)
-                        if (item.assist_type === 'workspace_question') setActiveTab('ask')
-                        else if (item.assist_type === 'duplicate_suggestions') setActiveTab('duplicates')
-                        else if (item.assist_type === 'paste_to_record') setActiveTab('paste')
-                        else if (item.assist_type === 'workspace_setup_advisor') setActiveTab('advisor')
-                      }}
+                      onClick={() => setActiveRun(null)}
                       className="px-2 py-0.5 text-[10px]"
                     >
-                      View
+                      Close preview
                     </Button>
                   </div>
                 </div>
-              ))
-            )}
+                <AiResultDisplay
+                  run={activeRun}
+                  duplicateBusyId={dupBusyId}
+                  onOpenRecord={(objKey, recId) => {
+                    onClose?.()
+                    onOpenRecord?.(objKey, recId)
+                  }}
+                />
+                <AiConfirmationPanel
+                  key={`${activeRun.id}:${activeRun.status}`}
+                  run={activeRun}
+                  busy={busy}
+                  onConfirm={handleConfirm}
+                  onDecline={handleDecline}
+                  onOpenMailboxSettings={onOpenMailboxSettings}
+                />
+              </div>
+            ) : null}
+
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {(overview?.history || []).length === 0 ? (
+                <p className="text-sub">No Jojo assist history yet.</p>
+              ) : (
+                (overview?.history || []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-2.5 rounded-xl crm-subtle border crm-border flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium text-main truncate">
+                        {formatAssistTypeLabel(item.assist_type)}
+                        {item.record_label ? ` · ${item.record_label}` : ''}
+                      </div>
+                      <div className="text-[11px] text-sub">
+                        {formatDateTime(item.created_at, userTimezone)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={getAssistStatusBadgeClass(item.status)}>
+                        {item.status.replace(/_/g, ' ')}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          setActiveRun(item)
+                          setError('')
+                          setNotice('')
+                        }}
+                        className="px-2 py-0.5 text-[10px]"
+                      >
+                        View
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         ) : null}
       </div>
