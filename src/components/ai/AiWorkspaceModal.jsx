@@ -21,6 +21,7 @@ import { RecordRelationPicker } from '../crm/RecordRelationPicker.jsx'
 import { AiConfirmationPanel } from './AiConfirmationPanel.jsx'
 import { AiResultDisplay } from './AiResultDisplay.jsx'
 import { JojoIcon } from './JojoIcon.jsx'
+import { WorkspaceSetupAdvisorModal } from './WorkspaceSetupAdvisorModal.jsx'
 
 export function AiWorkspaceModal({
   open,
@@ -40,6 +41,7 @@ export function AiWorkspaceModal({
   const [activeTab, setActiveTab] = useState('ask')
   const [activeRun, setActiveRun] = useState(null)
   const [dupBusyId, setDupBusyId] = useState(null)
+  const [advisorOpen, setAdvisorOpen] = useState(false)
 
   const [question, setQuestion] = useState('')
   const [pastedText, setPastedText] = useState('')
@@ -99,11 +101,13 @@ export function AiWorkspaceModal({
   const canAsk = (overview?.assists || []).some((a) => a.key === 'workspace_question')
   const canPaste = (overview?.assists || []).some((a) => a.key === 'paste_to_record')
   const canDuplicates = (overview?.assists || []).some((a) => a.key === 'duplicate_suggestions')
+  const canManagePacks = Boolean(overview?.can_manage_packs)
 
   const tabs = [
     ...(canAsk ? [{ id: 'ask', label: 'Ask Jojo' }] : []),
     ...(canPaste ? [{ id: 'paste', label: 'Paste to Record' }] : []),
     ...(canDuplicates ? [{ id: 'duplicates', label: 'Duplicates' }] : []),
+    { id: 'advisor', label: 'Setup Advisor' },
     { id: 'history', label: 'History' },
   ]
   const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : tabs[0]?.id || 'history'
@@ -551,6 +555,31 @@ export function AiWorkspaceModal({
           </div>
         ) : null}
 
+        {currentTab === 'advisor' ? (
+          <div className="space-y-3 text-xs">
+            <p className="text-sub leading-relaxed">
+              Describe your business operations in plain language to receive tailored starter business-type, catalog table, and Contact label recommendations. Nothing changes until you review and confirm.
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="badge badge-info">
+                {canManagePacks ? 'Can review & apply' : 'Read-only preview'}
+              </span>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={!providerConfigured}
+                onClick={() => setAdvisorOpen(true)}
+                className="px-3.5 py-1.5 text-xs font-semibold"
+              >
+                Launch Setup Advisor
+              </Button>
+            </div>
+            {activeRun?.assist_type === 'workspace_setup_advisor' ? (
+              <AiResultDisplay run={activeRun} />
+            ) : null}
+          </div>
+        ) : null}
+
         {currentTab === 'history' ? (
           <div className="space-y-2 max-h-80 overflow-y-auto text-xs">
             {(overview?.history || []).length === 0 ? (
@@ -582,6 +611,7 @@ export function AiWorkspaceModal({
                         if (item.assist_type === 'workspace_question') setActiveTab('ask')
                         else if (item.assist_type === 'duplicate_suggestions') setActiveTab('duplicates')
                         else if (item.assist_type === 'paste_to_record') setActiveTab('paste')
+                        else if (item.assist_type === 'workspace_setup_advisor') setActiveTab('advisor')
                       }}
                       className="px-2 py-0.5 text-[10px]"
                     >
@@ -594,6 +624,20 @@ export function AiWorkspaceModal({
           </div>
         ) : null}
       </div>
+
+      <WorkspaceSetupAdvisorModal
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        mode="workspace"
+        workspaceSlug={workspaceSlug}
+        canManagePacks={canManagePacks}
+        onWorkspaceApplied={(execResult) => {
+          setNotice(execResult?.message || 'Workspace setup recommendations applied.')
+          onMutated?.(execResult)
+          loadOverview()
+        }}
+        onSessionExpired={onSessionExpired}
+      />
     </Modal>
   )
 }

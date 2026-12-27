@@ -4,9 +4,12 @@ import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { RefreshButton } from '../components/RefreshButton.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
+import { JojoIcon } from '../components/ai/JojoIcon.jsx'
+import { WorkspaceSetupAdvisorModal } from '../components/ai/WorkspaceSetupAdvisorModal.jsx'
 import { DashboardLayoutEditorModal } from '../components/dashboard/DashboardLayoutEditorModal.jsx'
 import { DashboardWidgetCard } from '../components/dashboard/DashboardWidgetCard.jsx'
 import { createCrmRecord, fetchDashboardSummary, updateCrmRecord } from '../service/crmService.js'
+import { apiPatch } from '../utils/api.js'
 import {
   fetchDashboardLayout,
   resetUserDashboardLayout,
@@ -46,13 +49,20 @@ function getTimeOfDayGreeting(timeZone = 'Africa/Accra') {
 export function DashboardPane({
   workspace,
   user,
+  permissions,
   permissionsRevision = 0,
   onSelectPane,
   onOpenRecord,
   onOpenAuditLog,
   onAuditRecorded,
+  onWorkspaceUpdated,
   onSessionExpired,
 }) {
+  const canManagePacks = Boolean(permissions?.can_manage_packs ?? permissions?.is_owner)
+  const [advisorOpen, setAdvisorOpen] = useState(false)
+  const [dismissingAdvisor, setDismissingAdvisor] = useState(false)
+  const [advisorNotice, setAdvisorNotice] = useState('')
+  const showSetupBanner = canManagePacks && !workspace?.setup_advisor_dismissed_at
   const workspaceSlug = workspace?.slug
   const contactLabel = workspace?.contact_label || 'Contact'
   const contactPlural = workspace?.contact_plural_label || 'Contacts'
@@ -350,8 +360,70 @@ export function DashboardPane({
     return null
   })()
 
+  async function handleDismissSetupBanner() {
+    if (!workspaceSlug || dismissingAdvisor) return
+    setDismissingAdvisor(true)
+    try {
+      const { response, data } = await apiPatch(
+        `/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/`,
+        { dismiss_setup_advisor: true },
+      )
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        return
+      }
+      if (data?.workspace) {
+        onWorkspaceUpdated?.(data)
+      }
+    } finally {
+      setDismissingAdvisor(false)
+    }
+  }
+
   return (
     <section id="pane-dashboard" className="w-full space-y-6 my-4 sm:my-6 px-1 sm:px-2">
+      {advisorNotice ? <FeedbackNotice tone="success" message={advisorNotice} /> : null}
+
+      {showSetupBanner ? (
+        <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-[var(--brand-soft)] flex items-center justify-center shrink-0">
+              <JojoIcon className="w-4 h-4 text-[var(--brand-text)]" />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-sm font-semibold text-main">
+                Tailor your workspace with Jojo AI Setup Advisor
+              </div>
+              <p className="text-xs text-sub">
+                Describe how your team operates to review recommended starter business type, catalog tables, and Contact label. Nothing changes until you confirm.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={dismissingAdvisor}
+              onClick={handleDismissSetupBanner}
+              className="px-3 py-1.5 text-xs"
+            >
+              {dismissingAdvisor ? 'Dismissing...' : 'Dismiss'}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setAdvisorOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold"
+            >
+              Launch Setup Advisor
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
       {/* Top Action Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -496,6 +568,24 @@ export function DashboardPane({
           onSaveWorkspaceDefault={handleSaveWorkspaceDefault}
         />
       ) : null}
+      <WorkspaceSetupAdvisorModal
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        mode="workspace"
+        workspaceSlug={workspaceSlug || ''}
+        canManagePacks={canManagePacks}
+        initialBusinessType={workspace?.business_type || ''}
+        initialContactLabel={workspace?.contact_label || 'Contact'}
+        onWorkspaceApplied={(execResult) => {
+          setAdvisorNotice(execResult?.message || 'Workspace setup recommendations applied.')
+          if (execResult?.workspace) {
+            onWorkspaceUpdated?.({ workspace: execResult.workspace })
+          }
+          onAuditRecorded?.()
+          loadSummary()
+        }}
+        onSessionExpired={onSessionExpired}
+      />
     </section>
   )
 }

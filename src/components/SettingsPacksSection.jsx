@@ -6,6 +6,8 @@ import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
 import { Modal } from './Modal.jsx'
 import { RefreshButton } from './RefreshButton.jsx'
+import { JojoIcon } from './ai/JojoIcon.jsx'
+import { WorkspaceSetupAdvisorModal } from './ai/WorkspaceSetupAdvisorModal.jsx'
 
 export function SettingsPacksSection({
   workspace,
@@ -30,6 +32,7 @@ export function SettingsPacksSection({
 
   const [pendingDisableTable, setPendingDisableTable] = useState(null)
   const [togglingTableKey, setTogglingTableKey] = useState('')
+  const [advisorOpen, setAdvisorOpen] = useState(false)
 
   useEffect(() => {
     if (!workspaceSlug) return
@@ -189,6 +192,15 @@ export function SettingsPacksSection({
               {packsData.pack_table_count} pack)
             </span>
           ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setAdvisorOpen(true)}
+            className="px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+          >
+            <JojoIcon className="w-3.5 h-3.5 text-[var(--brand-text)]" />
+            <span>AI Setup Advisor</span>
+          </Button>
           <RefreshButton
             loading={loading}
             label="Refresh packs and tables"
@@ -545,6 +557,30 @@ export function SettingsPacksSection({
           </p>
         ) : null}
       </Modal>
+
+      <WorkspaceSetupAdvisorModal
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        mode="workspace"
+        workspaceSlug={workspaceSlug || ''}
+        canManagePacks={canManagePacks}
+        initialBusinessType={workspace?.business_type || ''}
+        initialContactLabel={workspace?.contact_label || 'Contact'}
+        onWorkspaceApplied={(execResult) => {
+          setActionError('')
+          setActionSuccess(execResult?.message || 'Workspace setup recommendations applied.')
+          if (execResult?.packs_detail) {
+            setPacksData(execResult.packs_detail)
+          } else {
+            handleRefresh()
+          }
+          if (execResult?.workspace) {
+            onWorkspaceUpdated?.({ workspace: execResult.workspace })
+          }
+          onAuditRecorded?.()
+        }}
+        onSessionExpired={onSessionExpired}
+      />
     </div>
   )
 }

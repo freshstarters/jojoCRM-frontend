@@ -978,6 +978,7 @@ export function WorkspaceShell({
               onOpenRecord={handleOpenLinkedRecord}
               onOpenAuditLog={() => setAuditDrawerOpen(true)}
               onAuditRecorded={handleAuditRecorded}
+              onWorkspaceUpdated={onWorkspaceUpdated}
               onSessionExpired={onSessionExpired}
             />
           ) : resolvedPane.status === 'active' &&

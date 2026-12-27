@@ -28,6 +28,10 @@ export function fetchRecordAgentRuns(slug, objectKey, recordId) {
   )
 }
 
+export function runPublicSetupAdvisor(payload) {
+  return apiPost('/api/v1/catalog/setup-advisor/', payload)
+}
+
 export const TICKET_SENTIMENT_OPTIONS = ['Positive', 'Neutral', 'Frustrated', 'Negative']
 export const SUBSCRIPTION_RISK_OPTIONS = ['Low', 'Medium', 'High']
 
@@ -109,6 +113,8 @@ export function formatAssistTypeLabel(assistType) {
       return 'Campaign draft'
     case 'contract_summary':
       return 'Contract summary'
+    case 'workspace_setup_advisor':
+      return 'Workspace setup advisor'
     default:
       return String(assistType || '').replace(/_/g, ' ')
   }

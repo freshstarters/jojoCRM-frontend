@@ -291,5 +291,45 @@ export function AiResultDisplay({
     )
   }
 
+  if (type === 'workspace_setup_advisor') {
+    const bt = r.recommended_business_type || {}
+    const cl = r.recommended_contact_label || {}
+    const recTables = Array.isArray(r.recommended_tables) ? r.recommended_tables : []
+    const offTables = Array.isArray(r.optional_tables_off) ? r.optional_tables_off : []
+    return (
+      <div className="p-3.5 rounded-xl crm-subtle border crm-border space-y-2.5 text-xs">
+        <p className="text-body leading-relaxed">{r.summary || 'Setup recommendation ready.'}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {bt.label ? <span className="badge badge-info">Business type: {bt.label}</span> : null}
+          {cl.label ? <span className="badge badge-info">Contact label: {cl.label}</span> : null}
+        </div>
+        {recTables.length > 0 ? (
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-sub">
+              Recommended tables
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {recTables.map((t) => (
+                <span key={t.key} className="badge badge-success">{t.label}</span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {offTables.length > 0 ? (
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-sub">
+              Optional tables off
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {offTables.map((t) => (
+                <span key={t.key} className="badge badge-neutral">{t.label}</span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
   return null
 }

@@ -4,6 +4,8 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Select } from '../components/Select.jsx'
+import { JojoIcon } from '../components/ai/JojoIcon.jsx'
+import { WorkspaceSetupAdvisorModal } from '../components/ai/WorkspaceSetupAdvisorModal.jsx'
 import {
   apiPost,
   fetchAuthSession,
@@ -31,6 +33,8 @@ export function SignupScreen({
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
   const [businessType, setBusinessType] = useState('')
+  const [advisorOpen, setAdvisorOpen] = useState(false)
+  const [advisorOverrides, setAdvisorOverrides] = useState(null)
   const [catalogData, setCatalogData] = useState(null)
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
@@ -189,6 +193,18 @@ export function SignupScreen({
         business_type: businessType,
         email,
         password,
+      }
+      if (advisorOverrides) {
+        if (advisorOverrides.contact_label) {
+          payload.contact_label = advisorOverrides.contact_label
+        }
+        if (advisorOverrides.enable_table_keys?.length) {
+          payload.enable_table_keys = advisorOverrides.enable_table_keys
+        }
+        if (advisorOverrides.disable_table_keys?.length) {
+          payload.disable_table_keys = advisorOverrides.disable_table_keys
+        }
+        payload.setup_advisor_applied = true
       }
       const trimmedSlug = effectiveSlug.replace(/^-+|-+$/g, '')
       if (trimmedSlug) {
@@ -419,17 +435,32 @@ export function SignupScreen({
         </div>
 
         <div>
-          <label
-            htmlFor="businessTypeSelect"
-            className="block font-medium text-body mb-1"
-          >
-            Business type
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label
+              htmlFor="businessTypeSelect"
+              className="block font-medium text-body"
+            >
+              Business type
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={submitting}
+              onClick={() => setAdvisorOpen(true)}
+              className="px-2.5 py-1 text-[11px] inline-flex items-center gap-1.5"
+            >
+              <JojoIcon className="w-3.5 h-3.5 text-[var(--brand-text)]" />
+              <span>Ask Jojo Setup Advisor</span>
+            </Button>
+          </div>
           <Select
             id="businessTypeSelect"
             ariaLabel="Business type"
             value={businessType}
-            onChange={setBusinessType}
+            onChange={(val) => {
+              setBusinessType(val)
+              setAdvisorOverrides(null)
+            }}
             options={businessTypeOptions}
             placeholder={
               catalogLoading
@@ -438,6 +469,35 @@ export function SignupScreen({
             }
             disabled={catalogLoading || businessTypeOptions.length === 0 || submitting}
           />
+          {advisorOverrides ? (
+            <Card variant="subtle" className="mt-2 p-3 space-y-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="badge badge-success">Advisor setup applied</span>
+                <button
+                  type="button"
+                  onClick={() => setAdvisorOverrides(null)}
+                  className="text-sub hover:text-main underline cursor-pointer"
+                >
+                  Reset to pack defaults
+                </button>
+              </div>
+              {advisorOverrides.contact_label ? (
+                <div className="text-body">
+                  Contact label: <span className="font-semibold text-main">{advisorOverrides.contact_label}</span>
+                </div>
+              ) : null}
+              {advisorOverrides.enable_table_keys?.length ? (
+                <div className="text-sub">
+                  Extra tables to turn on: {advisorOverrides.enable_table_keys.join(', ')}
+                </div>
+              ) : null}
+              {advisorOverrides.disable_table_keys?.length ? (
+                <div className="text-sub">
+                  Pack tables to keep off: {advisorOverrides.disable_table_keys.join(', ')}
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
           {catalogError ? (
             <p className="mt-1 text-[11px] text-sub">{catalogError}</p>
           ) : (
@@ -562,6 +622,25 @@ export function SignupScreen({
           Sign in
         </Button>
       </div>
+
+      <WorkspaceSetupAdvisorModal
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        mode="onboarding"
+        initialBusinessType={businessType}
+        onApplyOnboarding={(applied) => {
+          if (applied.business_type) {
+            setBusinessType(applied.business_type)
+          }
+          setAdvisorOverrides({
+            contact_label: applied.contact_label || '',
+            enable_table_keys: applied.enable_table_keys || [],
+            disable_table_keys: applied.disable_table_keys || [],
+            summary: applied.summary || '',
+          })
+          setErrorMessage('')
+        }}
+      />
     </AuthCardShell>
   )
 }
