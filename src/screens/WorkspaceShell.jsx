@@ -67,6 +67,27 @@ const PoliciesPane = lazy(() =>
 const ProductsPane = lazy(() =>
   import('./ProductsPane.jsx').then((m) => ({ default: m.ProductsPane })),
 )
+const SuppliersPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.SuppliersPane })),
+)
+const PurchasesPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.PurchasesPane })),
+)
+const ShipmentsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.ShipmentsPane })),
+)
+const ProgramsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.ProgramsPane })),
+)
+const EnrollmentsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.EnrollmentsPane })),
+)
+const MembershipsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.MembershipsPane })),
+)
+const BookingsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.BookingsPane })),
+)
 const SettingsPane = lazy(() =>
   import('./SettingsPane.jsx').then((m) => ({ default: m.SettingsPane })),
 )
@@ -332,6 +353,12 @@ export function WorkspaceShell({
   const [policyPrefillNonce, setPolicyPrefillNonce] = useState(0)
   const [ticketPrefill, setTicketPrefill] = useState(null)
   const [ticketPrefillNonce, setTicketPrefillNonce] = useState(0)
+  const [purchasePrefill, setPurchasePrefill] = useState(null)
+  const [purchasePrefillNonce, setPurchasePrefillNonce] = useState(0)
+  const [shipmentPrefill, setShipmentPrefill] = useState(null)
+  const [shipmentPrefillNonce, setShipmentPrefillNonce] = useState(0)
+  const [enrollmentPrefill, setEnrollmentPrefill] = useState(null)
+  const [enrollmentPrefillNonce, setEnrollmentPrefillNonce] = useState(0)
   const [quickCreateRequest, setQuickCreateRequest] = useState(null)
   const [smsWalletSummary, setSmsWalletSummary] = useState(null)
   const workspaceSlug = workspace?.slug || ''
@@ -419,6 +446,48 @@ export function WorkspaceShell({
     },
     [onNavigatePane],
   )
+
+  const handleStartCreatePurchase = useCallback(
+    (prefill) => {
+      setMobileSidebarOpen(false)
+      setPurchasePrefill(prefill || {})
+      setPurchasePrefillNonce((prev) => prev + 1)
+      onNavigatePane?.('purchases', '')
+    },
+    [onNavigatePane],
+  )
+
+  const handleClearPurchasePrefill = useCallback(() => {
+    setPurchasePrefill(null)
+  }, [])
+
+  const handleStartCreateShipment = useCallback(
+    (prefill) => {
+      setMobileSidebarOpen(false)
+      setShipmentPrefill(prefill || {})
+      setShipmentPrefillNonce((prev) => prev + 1)
+      onNavigatePane?.('shipments', '')
+    },
+    [onNavigatePane],
+  )
+
+  const handleClearShipmentPrefill = useCallback(() => {
+    setShipmentPrefill(null)
+  }, [])
+
+  const handleStartCreateEnrollment = useCallback(
+    (prefill) => {
+      setMobileSidebarOpen(false)
+      setEnrollmentPrefill(prefill || {})
+      setEnrollmentPrefillNonce((prev) => prev + 1)
+      onNavigatePane?.('enrollments', '')
+    },
+    [onNavigatePane],
+  )
+
+  const handleClearEnrollmentPrefill = useCallback(() => {
+    setEnrollmentPrefill(null)
+  }, [])
 
   const handleStartCreateTicket = useCallback(
     (prefill) => {
@@ -997,6 +1066,13 @@ export function WorkspaceShell({
               'visits',
               'tickets',
               'campaigns',
+              'suppliers',
+              'purchases',
+              'shipments',
+              'programs',
+              'enrollments',
+              'memberships',
+              'bookings',
             ].includes(resolvedPane.paneId) ? (
             (() => {
               const crmProps = {
@@ -1118,6 +1194,65 @@ export function WorkspaceShell({
               }
               if (resolvedPane.paneId === 'campaigns') {
                 return <CampaignsPane {...crmProps} />
+              }
+              if (resolvedPane.paneId === 'suppliers') {
+                return (
+                  <SuppliersPane
+                    {...crmProps}
+                    onStartCreatePurchase={handleStartCreatePurchase}
+                  />
+                )
+              }
+              if (resolvedPane.paneId === 'purchases') {
+                return (
+                  <PurchasesPane
+                    key={purchasePrefillNonce}
+                    {...crmProps}
+                    prefillCreate={purchasePrefill}
+                    onClearPrefillCreate={handleClearPurchasePrefill}
+                    onStartCreateShipment={handleStartCreateShipment}
+                  />
+                )
+              }
+              if (resolvedPane.paneId === 'shipments') {
+                return (
+                  <ShipmentsPane
+                    key={shipmentPrefillNonce}
+                    {...crmProps}
+                    prefillCreate={shipmentPrefill}
+                    onClearPrefillCreate={handleClearShipmentPrefill}
+                  />
+                )
+              }
+              if (resolvedPane.paneId === 'programs') {
+                return (
+                  <ProgramsPane
+                    {...crmProps}
+                    onStartCreateEnrollment={handleStartCreateEnrollment}
+                  />
+                )
+              }
+              if (resolvedPane.paneId === 'enrollments') {
+                return (
+                  <EnrollmentsPane
+                    key={enrollmentPrefillNonce}
+                    {...crmProps}
+                    prefillCreate={enrollmentPrefill}
+                    onClearPrefillCreate={handleClearEnrollmentPrefill}
+                  />
+                )
+              }
+              if (resolvedPane.paneId === 'memberships') {
+                return <MembershipsPane {...crmProps} />
+              }
+              if (resolvedPane.paneId === 'bookings') {
+                return (
+                  <BookingsPane
+                    {...crmProps}
+                    activeSubtab={resolvedPane.subtab}
+                    onSubtabChange={(nextTab) => selectPane('bookings', nextTab)}
+                  />
+                )
               }
               return (
                 <TicketsPane

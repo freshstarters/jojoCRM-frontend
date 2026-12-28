@@ -15,6 +15,7 @@ const PARENT_ID_KEYS = {
   deal: 'deal_id',
   invoice: 'invoice_id',
   contract: 'contract_id',
+  purchase: 'purchase_id',
 }
 
 function calcLineTotal(qty, unitPrice) {

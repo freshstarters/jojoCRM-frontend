@@ -299,6 +299,156 @@ export function RecordLinksSection({
     }
   }
 
+  if (linkedRecords.supplier) {
+    groups.push({
+      title: 'Supplier',
+      items: [
+        {
+          paneId: 'suppliers',
+          recordId: linkedRecords.supplier.id,
+          label: linkedRecords.supplier.name,
+          meta: linkedRecords.supplier.city || linkedRecords.supplier.supplies || 'Supplier',
+        },
+      ],
+    })
+  }
+
+  if (linkedRecords.purchase) {
+    groups.push({
+      title: 'Purchase',
+      items: [
+        {
+          paneId: 'purchases',
+          recordId: linkedRecords.purchase.id,
+          label: linkedRecords.purchase.title,
+          meta: linkedRecords.purchase.status || 'Purchase',
+        },
+      ],
+    })
+  }
+
+  if (linkedRecords.invoice) {
+    groups.push({
+      title: 'Invoice',
+      items: [
+        {
+          paneId: 'invoicing',
+          recordId: linkedRecords.invoice.id,
+          label: linkedRecords.invoice.invoice_number,
+          meta: linkedRecords.invoice.status || 'Invoice',
+          subtabId: 'invoices',
+        },
+      ],
+    })
+  }
+
+  if (Array.isArray(linkedRecords.purchases) && linkedRecords.purchases.length > 0) {
+    groups.push({
+      title: 'Purchases',
+      items: linkedRecords.purchases.map((p) => ({
+        paneId: 'purchases',
+        recordId: p.id,
+        label: p.title,
+        meta: [
+          p.status,
+          p.total_amount !== undefined && p.total_amount !== null
+            ? formatGhs(p.total_amount)
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    })
+  }
+
+  if (Array.isArray(linkedRecords.shipments) && linkedRecords.shipments.length > 0) {
+    groups.push({
+      title: 'Shipments',
+      items: linkedRecords.shipments.map((s) => ({
+        paneId: 'shipments',
+        recordId: s.id,
+        label: s.reference,
+        meta: [s.status, s.destination].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (linkedRecords.program) {
+    groups.push({
+      title: 'Program',
+      items: [
+        {
+          paneId: 'programs',
+          recordId: linkedRecords.program.id,
+          label: linkedRecords.program.name,
+          meta: [linkedRecords.program.code, linkedRecords.program.status].filter(Boolean).join(' · '),
+        },
+      ],
+    })
+  }
+
+  if (Array.isArray(linkedRecords.enrollments) && linkedRecords.enrollments.length > 0) {
+    groups.push({
+      title: 'Enrollments',
+      items: linkedRecords.enrollments.map((e) => ({
+        paneId: 'enrollments',
+        recordId: e.id,
+        label: e.label || `ENR-${e.id}`,
+        meta: [e.status, e.start_date].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (linkedRecords.renewed_from) {
+    groups.push({
+      title: 'Renewed from',
+      items: [
+        {
+          paneId: 'memberships',
+          recordId: linkedRecords.renewed_from.id,
+          label: linkedRecords.renewed_from.plan_name,
+          meta: linkedRecords.renewed_from.status || 'Membership',
+        },
+      ],
+    })
+  }
+
+  if (Array.isArray(linkedRecords.renewals) && linkedRecords.renewals.length > 0) {
+    groups.push({
+      title: 'Renewals',
+      items: linkedRecords.renewals.map((r) => ({
+        paneId: 'memberships',
+        recordId: r.id,
+        label: r.plan_name,
+        meta: [r.status, r.start_date].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (Array.isArray(linkedRecords.memberships) && linkedRecords.memberships.length > 0) {
+    groups.push({
+      title: 'Memberships',
+      items: linkedRecords.memberships.map((m) => ({
+        paneId: 'memberships',
+        recordId: m.id,
+        label: m.plan_name,
+        meta: [m.status, m.end_date].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (Array.isArray(linkedRecords.bookings) && linkedRecords.bookings.length > 0) {
+    groups.push({
+      title: 'Bookings',
+      items: linkedRecords.bookings.map((b) => ({
+        paneId: 'bookings',
+        recordId: b.id,
+        label: b.title,
+        meta: [b.status, b.start_date].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
   if (groups.length === 0) {
     return null
   }

@@ -71,6 +71,13 @@ const OBJECT_TYPE_LABELS = {
   inventory: 'Inventory',
   warehouse: 'Warehouse',
   stock_transfer: 'Stock transfer',
+  supplier: 'Supplier',
+  purchase: 'Purchase',
+  shipment: 'Shipment',
+  program: 'Program',
+  enrollment: 'Enrollment',
+  membership: 'Membership',
+  booking: 'Booking',
   sms_wallet: 'SMS wallet',
   sms_sender_id: 'SMS sender ID',
 }

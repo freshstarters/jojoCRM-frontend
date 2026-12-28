@@ -26,6 +26,29 @@ function formatTimeOnly(isoString, timeZone) {
   }
 }
 
+function formatShortDate(dateKey) {
+  if (!dateKey) return ''
+  try {
+    const [y, m, d] = dateKey.split('-').map(Number)
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'short',
+    }).format(dt)
+  } catch {
+    return dateKey
+  }
+}
+
+function bookingStatusBadge(status) {
+  if (status === 'Checked In') return 'badge badge-success'
+  if (status === 'Confirmed') return 'badge badge-info'
+  if (status === 'Pending') return 'badge badge-warn'
+  if (status === 'Cancelled') return 'badge badge-danger'
+  return 'badge badge-neutral'
+}
+
 export function ScheduleAgendaView({
   records = [],
   loading = false,
@@ -38,41 +61,72 @@ export function ScheduleAgendaView({
   contactLabel = 'Contact',
   onInspect,
 }) {
+  const isBooking = objectKey === 'booking'
   const range = useMemo(
     () => getAgendaRange(referenceDate, mode, userTimezone),
     [referenceDate, mode, userTimezone],
   )
 
-  const hideAssignee = isFieldHidden(fieldRights, 'assignee')
+  const hideAssignee = isBooking || isFieldHidden(fieldRights, 'assignee')
   const hideContact = isFieldHidden(fieldRights, 'contact')
-  const hideStatus = objectKey === 'appointment' && isFieldHidden(fieldRights, 'status')
-  const hideTitle = objectKey === 'appointment' && isFieldHidden(fieldRights, 'title')
+  const hideStatus = (objectKey === 'appointment' || isBooking) && isFieldHidden(fieldRights, 'status')
+  const hideTitle = (objectKey === 'appointment' || isBooking) && isFieldHidden(fieldRights, 'title')
   const hideReason = objectKey === 'visit' && isFieldHidden(fieldRights, 'reason')
   const hideFollowUp = objectKey === 'visit' && isFieldHidden(fieldRights, 'follow_up')
   const hideDateTime =
     objectKey === 'appointment'
       ? isFieldHidden(fieldRights, 'scheduled_at')
-      : isFieldHidden(fieldRights, 'date')
+      : isBooking
+        ? isFieldHidden(fieldRights, 'start_date')
+        : isFieldHidden(fieldRights, 'date')
 
   const sortedRecords = useMemo(() => {
-    const field = objectKey === 'appointment' ? 'scheduled_at' : 'date'
+    const field = objectKey === 'appointment' ? 'scheduled_at' : isBooking ? 'start_date' : 'date'
     return [...records].sort((a, b) => {
       const ta = a[field] ? new Date(a[field]).getTime() : Number.MAX_SAFE_INTEGER
       const tb = b[field] ? new Date(b[field]).getTime() : Number.MAX_SAFE_INTEGER
       return ta - tb
     })
-  }, [records, objectKey])
+  }, [records, objectKey, isBooking])
 
   const groupedDays = useMemo(() => {
-    const field = objectKey === 'appointment' ? 'scheduled_at' : 'date'
     const map = new Map()
+    if (isBooking) {
+      const rangeStart = range.from
+      const rangeEnd = range.to
+      for (const rec of sortedRecords) {
+        const start = rec.start_date
+        if (!start) {
+          if (!map.has('unscheduled')) map.set('unscheduled', [])
+          map.get('unscheduled').push(rec)
+          continue
+        }
+        const end = rec.end_date && rec.end_date >= start ? rec.end_date : start
+        const effStart = start < rangeStart ? rangeStart : start
+        const effEnd = end > rangeEnd ? rangeEnd : end
+        if (effEnd < effStart) continue
+        const [sy, sm, sd] = effStart.split('-').map(Number)
+        const [ey, em, ed] = effEnd.split('-').map(Number)
+        const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0))
+        const last = new Date(Date.UTC(ey, em - 1, ed, 12, 0, 0))
+        while (cur <= last) {
+          const dayKey = cur.toISOString().slice(0, 10)
+          if (!map.has(dayKey)) map.set(dayKey, [])
+          map.get(dayKey).push(rec)
+          cur.setUTCDate(cur.getUTCDate() + 1)
+        }
+      }
+      return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]))
+    }
+
+    const field = objectKey === 'appointment' ? 'scheduled_at' : 'date'
     for (const rec of sortedRecords) {
       const key = toDateKeyInTimezone(rec[field], userTimezone)
       if (!map.has(key)) map.set(key, [])
       map.get(key).push(rec)
     }
     return Array.from(map.entries())
-  }, [sortedRecords, objectKey, userTimezone])
+  }, [sortedRecords, objectKey, isBooking, range.from, range.to, userTimezone])
 
   const assigneeBusyCounts = useMemo(() => {
     if (hideAssignee) return []
@@ -151,7 +205,7 @@ export function ScheduleAgendaView({
             <Card key={dayKey} className="p-4 space-y-2.5">
               <div className="flex items-center justify-between border-b crm-border pb-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-main">
-                  {formatDayHeading(dayKey, userTimezone)}
+                  {formatDayHeading(dayKey, isBooking ? 'UTC' : userTimezone)}
                 </h3>
                 <span className="badge badge-neutral num-tabular">
                   {items.length}
@@ -161,9 +215,22 @@ export function ScheduleAgendaView({
                 {items.map((item) => {
                   const dtValue =
                     objectKey === 'appointment' ? item.scheduled_at : item.date
-                  const timeStr = !hideDateTime ? formatTimeOnly(dtValue, userTimezone) : ''
-                  const primaryTitle =
-                    objectKey === 'appointment'
+                  const timeStr = isBooking
+                    ? ''
+                    : !hideDateTime
+                      ? formatTimeOnly(dtValue, userTimezone)
+                      : ''
+                  const spanStr =
+                    isBooking && !hideDateTime && item.start_date
+                      ? item.end_date && item.end_date > item.start_date
+                        ? `${formatShortDate(item.start_date)} - ${formatShortDate(item.end_date)}`
+                        : formatShortDate(item.start_date)
+                      : ''
+                  const primaryTitle = isBooking
+                    ? !hideTitle
+                      ? item.title || item.display_label || 'Booking'
+                      : item.record_code || 'Booking'
+                    : objectKey === 'appointment'
                       ? !hideTitle
                         ? item.title || item.display_label || 'Appointment'
                         : item.record_code || 'Appointment'
@@ -173,15 +240,15 @@ export function ScheduleAgendaView({
 
                   return (
                     <button
-                      key={item.id}
+                      key={`${dayKey}-${item.id}`}
                       type="button"
                       onClick={() => onInspect?.(item.id)}
                       className="w-full text-left py-2.5 px-2 rounded-lg crm-hover transition flex flex-wrap items-center justify-between gap-2 cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {!hideDateTime ? (
-                          <span className="text-xs font-semibold text-main num-tabular w-14 shrink-0">
-                            {timeStr || '—'}
+                          <span className="text-xs font-semibold text-main num-tabular shrink-0 min-w-14">
+                            {isBooking ? spanStr || '—' : timeStr || '—'}
                           </span>
                         ) : null}
                         <div className="min-w-0">
@@ -189,6 +256,9 @@ export function ScheduleAgendaView({
                             {primaryTitle}
                           </div>
                           <div className="flex flex-wrap items-center gap-2 text-[11px] text-sub">
+                            {isBooking && item.resource_name ? (
+                              <span>{item.resource_name}</span>
+                            ) : null}
                             {!hideContact && item.contact?.name ? (
                               <span>
                                 {contactLabel}: {item.contact.name}
@@ -207,7 +277,9 @@ export function ScheduleAgendaView({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {!hideStatus && item.status ? (
-                          <span className="badge badge-info">{item.status}</span>
+                          <span className={isBooking ? bookingStatusBadge(item.status) : 'badge badge-info'}>
+                            {item.status}
+                          </span>
                         ) : null}
                         {!hideFollowUp && item.follow_up ? (
                           <span className="badge badge-warn">Follow-up</span>

@@ -349,6 +349,20 @@ export function deleteWorkspacePipeline(slug, pipelineId, payload = null) {
   return payload ? apiDelete(path, payload) : apiDelete(path)
 }
 
+export function receivePurchaseToInventory(slug, recordId) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/purchase/${recordId}/receive/`,
+    {},
+  )
+}
+
+export function renewMembership(slug, recordId, payload = {}) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/membership/${recordId}/renew/`,
+    payload,
+  )
+}
+
 export function createPipelineStage(slug, pipelineId, payload) {
   return apiPost(
     `/api/v1/workspaces/${encodeURIComponent(slug)}/pipelines/${pipelineId}/stages/`,
