@@ -34,6 +34,7 @@ export function SelectRowCell({ checked, onChange, ariaLabel = 'Select row' }) {
 export function CrmListPage({
   id,
   title,
+  titleIcon = null,
   subtitle,
   roleName = 'Staff',
   canRead = true,
@@ -204,8 +205,9 @@ export function CrmListPage({
     <section id={id} className="space-y-5 w-full">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b crm-border">
         <div>
-          <h1 className="text-xl font-semibold text-main tracking-tight">
-            {title}
+          <h1 className="text-xl font-semibold text-main tracking-tight flex items-center gap-2">
+            {titleIcon ? <span className="shrink-0 text-sub flex items-center">{titleIcon}</span> : null}
+            <span>{title}</span>
           </h1>
           <p className="text-xs text-sub mt-0.5">{subtitle}</p>
         </div>

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-25
+
+### Added
+- **Jojo On-Demand AI Assists UI (S7.1)**: Added `aiService.js`, `AiWorkspaceModal` (Ask Jojo Q&A and Paste-to-Record), `RecordAiAssistModal`, `AiConfirmationPanel`, `AiResultDisplay`, `JojoIcon`, topbar/inspector AI entry points, and persistent AI badges/fields (`lead_score`, `sentiment`, `cancellation_risk`) across `LeadsPane`, `TicketsPane`, `CustomerSubscriptionsSection`, `CustomerSubscriptionFields`, `RecordInspectorDrawer`, and `WorkspaceShell` (`2fcc020`; `src/service/aiService.js`, `src/components/ai/`, `src/screens/LeadsPane.jsx`, `src/screens/TicketsPane.jsx`, `src/components/invoicing/CustomerSubscription*.jsx`, `src/screens/WorkspaceShell.jsx`).
+- **Duplicate Suggestions and Merge Review UI (S7.2)**: Added `duplicateService.js`, `DuplicateSuggestionsModal` (Pending/Dismissed/Merged tabs, primary survivor picker, Confirm & Merge, Dismiss, Reopen, and manual Scan), and wiring across `AccountsPane`, `ContactsPane`, `CsvImportModal`, `AuditLogDrawer`, and `RecordAuditHistory` (`4dec656`; `src/service/duplicateService.js`, `src/components/crm/DuplicateSuggestionsModal.jsx`, `src/screens/AccountsPane.jsx`, `src/screens/ContactsPane.jsx`, `src/components/crm/CsvImportModal.jsx`).
+- **Unattended Agent Automation Controls and Record Run History (S7.3)**: Added `run_agent` step configuration and warning/read-only governance in `AutomationEditorModal`, `AutomationInspectorDrawer`, and `AutomationsPane`, plus `RecordAgentRunsSection` inside `RecordInspectorDrawer` displaying per-record unattended agent runs and refusals (`ff61f43`; `src/components/ai/RecordAgentRunsSection.jsx`, `src/components/automations/AutomationEditorModal.jsx`, `src/components/automations/AutomationInspectorDrawer.jsx`, `src/screens/AutomationsPane.jsx`, `src/components/crm/RecordInspectorDrawer.jsx`, `src/service/automationService.js`).
+- **CRM List Caching (`crmLists`)**: Added the `crmLists` client cache domain with extended workspace TTLs (`120s`–`300s`) and automatic invalidation on CRM, duplicate, AI, and tag mutations (`8aa68d7`; `src/utils/clientCache.js`, `src/service/crmService.js`).
+
+### Fixed
+- **AI, Duplicate, and WhatsApp Modal Polish**: Refined state handling, confirmation UX, and cache invalidation across AI assist modals, `RecordAgentRunsSection`, `AutomationEditorModal`, `DuplicateSuggestionsModal`, `SendWhatsAppModal`, `SettingsWhatsAppSection`, `CampaignSendModal`, and `CustomTablesPane` (`8aa68d7`).
+
+### Documentation & Maintenance
+- **Product specifications and UI template sync**: Updated `docs/BACKLOG.md`, `docs/PRD.md`, `docs/SCOPE.md`, and `UI-template/jojocrm_workspace_ui.html` (`2fcc020`, `44ae1d7`).
+
 ## [2.0.0] - 2026-11-30
 
 ### Breaking Changes

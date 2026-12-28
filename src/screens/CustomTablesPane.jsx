@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
+import { CustomTableIcon } from '../components/Icons.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
@@ -675,6 +676,7 @@ export function CustomTablesPane({
   const subtabs = customTables.map((tbl) => ({
     id: tbl.object_key,
     label: tbl.plural_name,
+    icon: <CustomTableIcon iconKey={tbl.icon_key || 'table'} className="w-3.5 h-3.5" />,
   }))
 
   const pagination = recordsData?.pagination || {}
@@ -733,6 +735,11 @@ export function CustomTablesPane({
       <CrmListPage
         id={`custom-table-${activeObjectKey}`}
         title={activeTable?.plural_name || 'Custom Tables'}
+        titleIcon={
+          activeTable ? (
+            <CustomTableIcon iconKey={activeTable.icon_key || 'table'} className="w-5 h-5" />
+          ) : null
+        }
         subtitle={
           activeTable?.description ||
           'Custom table rows inherit role permissions, sharing, search, files, tags, saved views, bulk actions, and CSV.'

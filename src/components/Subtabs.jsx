@@ -86,14 +86,40 @@ export function Subtabs({
       stopHoverAutoScroll()
       hoverTimerRef.current = window.setTimeout(() => {
         scrollIntervalRef.current = window.setInterval(() => {
-          if (!barRef.current) return
-          barRef.current.scrollLeft += direction * 6
+          const el = barRef.current
+          if (!el) {
+            stopHoverAutoScroll()
+            return
+          }
+          const prevLeft = el.scrollLeft
+          el.scrollLeft += direction * 4
           updateScrollArrows()
+          if (el.scrollLeft === prevLeft) {
+            stopHoverAutoScroll()
+          }
         }, 16)
       }, 2000)
     },
     [stopHoverAutoScroll, updateScrollArrows],
   )
+
+  useEffect(() => {
+    if (!scrollable || !barRef.current || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+    const observer = new ResizeObserver(() => {
+      updateGlide()
+      updateScrollArrows()
+    })
+    observer.observe(barRef.current)
+    return () => observer.disconnect()
+  }, [scrollable, updateGlide, updateScrollArrows])
+
+  useEffect(() => {
+    if (!canScrollLeft && !canScrollRight) {
+      stopHoverAutoScroll()
+    }
+  }, [canScrollLeft, canScrollRight, stopHoverAutoScroll])
 
   useEffect(() => () => stopHoverAutoScroll(), [stopHoverAutoScroll])
 
@@ -136,11 +162,12 @@ export function Subtabs({
             aria-selected={isActive}
             data-subtab={tab.id}
             onClick={() => onChange(tab.id)}
-            className={`subtab ${scrollable ? 'shrink-0 whitespace-nowrap' : ''} ${
+            className={`subtab inline-flex items-center gap-1.5 ${scrollable ? 'shrink-0 whitespace-nowrap' : ''} ${
               isActive ? 'is-active' : ''
             }`.trim()}
           >
-            {tab.label}
+            {tab.icon ? <span className="shrink-0 flex items-center">{tab.icon}</span> : null}
+            <span>{tab.label}</span>
           </button>
         )
       })}
@@ -157,6 +184,7 @@ export function Subtabs({
         <button
           type="button"
           aria-label="Scroll tabs left"
+          data-tooltip="Scroll left (hover 2s)"
           onClick={() => barRef.current?.scrollBy({ left: -220, behavior: 'smooth' })}
           onMouseEnter={() => startHoverAutoScroll(-1)}
           onMouseLeave={stopHoverAutoScroll}
@@ -170,6 +198,7 @@ export function Subtabs({
         <button
           type="button"
           aria-label="Scroll tabs right"
+          data-tooltip="Scroll right (hover 2s)"
           onClick={() => barRef.current?.scrollBy({ left: 220, behavior: 'smooth' })}
           onMouseEnter={() => startHoverAutoScroll(1)}
           onMouseLeave={stopHoverAutoScroll}
