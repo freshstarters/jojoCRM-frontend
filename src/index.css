@@ -979,6 +979,7 @@ td {
   color: var(--text-primary);
 }
 
+#themePopover,
 #globalSearchResults {
   position: fixed;
   z-index: 60;
@@ -992,6 +993,10 @@ td {
   box-shadow: var(--shadow-modal);
   color: var(--text-primary);
   animation: dropdownFadeIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#themePopover {
+  z-index: 50;
+  width: 18rem;
 }
 #globalSearchResultsList {
   max-height: 20rem;

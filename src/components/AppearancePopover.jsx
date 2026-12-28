@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import { updatePersonalAppearance } from '../service/themeService.js'
 import {
-  ACCENT_PRESET_OPTIONS,
   FONT_OPTIONS,
   applyEffectiveTheme,
   readCurrentAccent,
@@ -10,6 +9,7 @@ import {
   readCurrentTheme,
   subscribeThemeChange,
 } from '../utils/theme.js'
+import { AccentOrbPicker } from './AccentOrbPicker.jsx'
 import { Button } from './Button.jsx'
 import { Select } from './Select.jsx'
 
@@ -140,6 +140,7 @@ export function AppearancePopover({
         ? createPortal(
             <div
               ref={portalRef}
+              id="themePopover"
               className="fixed w-72 crm-card p-4 shadow-xl space-y-4 z-50"
               style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
               role="dialog"
@@ -195,28 +196,13 @@ export function AppearancePopover({
                 <label className="block text-[11px] font-medium text-sub mb-2">
                   Personal Accent Color
                 </label>
-                <div className="grid grid-cols-5 gap-2.5 justify-items-center">
-                  {ACCENT_PRESET_OPTIONS.map((opt) => {
-                    const selected = accent === opt.id
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={saving}
-                        data-tooltip={opt.label}
-                        aria-label={opt.label}
-                        aria-pressed={selected}
-                        onClick={() => savePersonalPatch({ accent_preset: opt.id })}
-                        className={`w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none ${
-                          selected
-                            ? 'ring-2 ring-offset-2 ring-[var(--brand-primary)] ring-offset-[var(--bg-canvas)] scale-110'
-                            : 'ring-1 ring-black/10 dark:ring-white/15'
-                        }`}
-                        style={{ backgroundColor: opt.swatch }}
-                      />
-                    )
-                  })}
-                </div>
+                <AccentOrbPicker
+                  value={accent}
+                  disabled={saving}
+                  layout="grid"
+                  ariaLabel="Personal accent color"
+                  onChange={(accentId) => savePersonalPatch({ accent_preset: accentId })}
+                />
               </div>
 
               <div>

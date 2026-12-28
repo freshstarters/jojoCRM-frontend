@@ -7,11 +7,11 @@ import {
   uploadWorkspaceLogo,
 } from '../service/themeService.js'
 import {
-  ACCENT_PRESET_OPTIONS,
   FONT_OPTIONS,
   applyEffectiveTheme,
   isValidHexColor,
 } from '../utils/theme.js'
+import { AccentOrbPicker } from './AccentOrbPicker.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -424,27 +424,12 @@ export function SettingsAppearanceSection({
                   Workspace default
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {ACCENT_PRESET_OPTIONS.map((opt) => {
-                  const selected = personalAccent === opt.id
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-tooltip={opt.label}
-                      aria-label={opt.label}
-                      aria-pressed={selected}
-                      onClick={() => setPersonalAccent(opt.id)}
-                      className={`w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none ${
-                        selected
-                          ? 'ring-2 ring-offset-2 ring-[var(--brand-primary)] ring-offset-[var(--bg-canvas)] scale-110'
-                          : 'ring-1 ring-black/10 dark:ring-white/15'
-                      }`}
-                      style={{ backgroundColor: opt.swatch }}
-                    />
-                  )
-                })}
-              </div>
+              <AccentOrbPicker
+                value={personalAccent}
+                onChange={(accentId) => setPersonalAccent(accentId)}
+                layout="wrap"
+                ariaLabel="Personal accent preset"
+              />
             </div>
 
             <div className="space-y-1">
@@ -604,18 +589,22 @@ export function SettingsAppearanceSection({
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <label className="block text-xs font-medium text-main">
                 Default Accent Preset
               </label>
-              <Select
+              <AccentOrbPicker
                 value={wsAccentPreset}
-                onChange={setWsAccentPreset}
-                disabled={!canManageTheme}
-                options={ACCENT_PRESET_OPTIONS.map((o) => ({
-                  value: o.id,
-                  label: o.label,
-                }))}
+                disabled={!canManageTheme || savingWs}
+                layout="wrap"
+                ariaLabel="Workspace default accent preset"
+                onChange={(accentId, opt) => {
+                  setWsAccentPreset(accentId)
+                  if (opt?.swatch) {
+                    setPrimaryColor(opt.swatch.toUpperCase())
+                  }
+                  setPresetKey('custom')
+                }}
               />
             </div>
 
