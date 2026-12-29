@@ -1,3 +1,7 @@
+/**
+ * Spinner animation used strictly inside buttons during delayed submit/loading states.
+ * For panes, drawers, tables, and popovers use LoadingSkeleton components instead.
+ */
 export function LoadingSpinner({ size = 'sm', className = '', label = '' }) {
   const sizeClass =
     size === 'lg'
@@ -29,18 +33,5 @@ export function LoadingSpinner({ size = 'sm', className = '', label = '' }) {
         d="M4 12a8 8 0 0 1 8-8V1C5.925 1 1 5.925 1 12h3z"
       />
     </svg>
-  )
-}
-
-export function LoadingState({ label = 'Loading', size = 'sm', className = '' }) {
-  return (
-    <div
-      className={`inline-flex items-center justify-center gap-2 text-xs text-sub ${className}`.trim()}
-      role="status"
-      aria-live="polite"
-    >
-      <LoadingSpinner size={size} />
-      {label ? <span>{label}</span> : null}
-    </div>
   )
 }

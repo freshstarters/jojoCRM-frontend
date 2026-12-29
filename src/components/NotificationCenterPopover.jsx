@@ -9,7 +9,7 @@ import {
 } from '../service/notificationService.js'
 import { Button } from './Button.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
-import { LoadingState } from './LoadingSpinner.jsx'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Subtabs } from './Subtabs.jsx'
 
 function formatRelativeTime(isoString) {
@@ -344,9 +344,7 @@ export function NotificationCenterPopover({
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {error ? <FeedbackNotice message={error} tone="danger" /> : null}
             {loading && notifications.length === 0 && reminders.length === 0 ? (
-              <div className="py-4 text-center">
-                <LoadingState label="Loading notifications" />
-              </div>
+              <CardListSkeleton count={3} label="Loading notifications" />
             ) : null}
 
             {tab === 'inbox' ? (

@@ -1228,10 +1228,21 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    /* Button-only loading spinner (shown after 1s delay) */
     .crm-spinner {
       animation: crmSpin 0.75s linear infinite;
       display: inline-block;
       flex-shrink: 0;
+    }
+    /* Content loading skeleton pulse (panes, tables, drawers, popovers) */
+    @keyframes crmSkeletonPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .crm-skeleton {
+      animation: crmSkeletonPulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      background-color: var(--bg-subtle);
+      border-radius: 0.5rem;
     }
     .crm-toast-dot {
       width: 0.5rem;

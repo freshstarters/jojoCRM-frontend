@@ -8,7 +8,7 @@ import { getObjectRights } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
-import { LoadingState } from '../LoadingSpinner.jsx'
+import { DrawerSkeleton } from '../LoadingSkeleton.jsx'
 import { Modal } from '../Modal.jsx'
 import { JojoIcon } from '../ai/JojoIcon.jsx'
 import { RecordAgentRunsSection } from '../ai/RecordAgentRunsSection.jsx'
@@ -334,9 +334,7 @@ export function RecordInspectorDrawer({
           <FeedbackNotice tone="success" message={notice} />
 
           {loading && !record ? (
-            <div className="py-4">
-              <LoadingState label="Loading record details" />
-            </div>
+            <DrawerSkeleton rows={6} label="Loading record details" />
           ) : record ? (
             <>
               <div className="space-y-3 text-xs">

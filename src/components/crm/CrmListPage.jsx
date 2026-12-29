@@ -5,7 +5,7 @@ import { Card } from '../Card.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { ClearFilterIcon } from '../Icons.jsx'
-import { LoadingState } from '../LoadingSpinner.jsx'
+import { TableSkeleton } from '../LoadingSkeleton.jsx'
 import {
   canUserExport,
   canUserImport,
@@ -334,9 +334,7 @@ export function CrmListPage({
               {toolbarBar}
 
               {loading && records.length === 0 ? (
-                <div className="p-5">
-                  <LoadingState label={`Loading ${pluralLabel}`} />
-                </div>
+                <TableSkeleton rows={6} label={`Loading ${pluralLabel}`} />
               ) : records.length === 0 && totalCount > 0 && page > totalPages ? (
                 <div className="p-5 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-sub">
