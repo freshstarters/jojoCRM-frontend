@@ -88,6 +88,15 @@ const MembershipsPane = lazy(() =>
 const BookingsPane = lazy(() =>
   import('./CatalogPackPanes.jsx').then((m) => ({ default: m.BookingsPane })),
 )
+const VehiclesPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.VehiclesPane })),
+)
+const PropertiesPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.PropertiesPane })),
+)
+const AssetsPane = lazy(() =>
+  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.AssetsPane })),
+)
 const SettingsPane = lazy(() =>
   import('./SettingsPane.jsx').then((m) => ({ default: m.SettingsPane })),
 )
@@ -1073,6 +1082,9 @@ export function WorkspaceShell({
               'enrollments',
               'memberships',
               'bookings',
+              'vehicles',
+              'properties',
+              'assets',
             ].includes(resolvedPane.paneId) ? (
             (() => {
               const crmProps = {
@@ -1254,6 +1266,15 @@ export function WorkspaceShell({
                   />
                 )
               }
+              if (resolvedPane.paneId === 'vehicles') {
+                return <VehiclesPane {...crmProps} />
+              }
+              if (resolvedPane.paneId === 'properties') {
+                return <PropertiesPane {...crmProps} />
+              }
+              if (resolvedPane.paneId === 'assets') {
+                return <AssetsPane {...crmProps} />
+              }
               return (
                 <TicketsPane
                   key={ticketPrefillNonce}
@@ -1266,7 +1287,7 @@ export function WorkspaceShell({
                 />
               )
             })()
-          ) : resolvedPane.status === 'disabled' || resolvedPane.status === 'unknown' ? (
+          ) : (
             <section id="pane-unavailable" className="max-w-4xl mx-auto my-6">
               <Card className="p-6 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b crm-border pb-4">
@@ -1302,76 +1323,6 @@ export function WorkspaceShell({
                     </Button>
                   </div>
                 </div>
-              </Card>
-            </section>
-          ) : (
-            <section id="pane-directory-preview" className="max-w-4xl mx-auto my-6">
-              <Card className="p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b crm-border pb-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="badge badge-info">
-                        {workspace?.business_type_label || 'CRM Directory'}
-                      </span>
-                      <span className="badge badge-neutral num-tabular">
-                        {workspace?.active_table_count ?? 17} tables (
-                        {workspace?.core_table_count ?? 5} core +{' '}
-                        {workspace?.pack_table_count ?? 12} pack)
-                      </span>
-                      {workspace?.contact_label && workspace.contact_label !== 'Contact' ? (
-                        <span className="badge badge-info">
-                          Contact: {workspace.contact_label}
-                        </span>
-                      ) : null}
-                    </div>
-                    <h1 className="text-xl font-semibold text-main tracking-tight mt-2">
-                      {activeEntryLabel}
-                    </h1>
-                    <p className="text-xs text-sub mt-0.5">
-                      Select an active module from the sidebar or manage workspace packs and labels in Settings.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 shrink-0">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => selectPane('settings', 'packs')}
-                      className="px-3 py-1.5 text-xs"
-                    >
-                      Packs &amp; Tables
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => selectPane('settings', 'workspace')}
-                      className="px-3 py-1.5 text-xs"
-                    >
-                      Workspace Settings
-                    </Button>
-                  </div>
-                </div>
-
-                {resolvedPane.item?.subtabs?.length > 0 ? (
-                  <Subtabs
-                    tabs={resolvedPane.item.subtabs}
-                    activeId={resolvedPane.subtab}
-                    onChange={(nextSubtab) => selectPane(resolvedPane.paneId, nextSubtab)}
-                    ariaLabel={`${activeEntryLabel} views`}
-                  />
-                ) : null}
-
-                <FeedbackNotice message={errorMessage} tone="danger" />
-
-                <Card variant="subtle" className="p-4 space-y-1.5">
-                  <div className="text-xs font-semibold text-main">
-                    {activeSubtabObj
-                      ? `${activeEntryLabel} · ${activeSubtabObj.label}`
-                      : activeEntryLabel}
-                  </div>
-                  <p className="text-xs text-sub">
-                    This module preview will light up in a future sprint.
-                  </p>
-                </Card>
               </Card>
             </section>
           )}

@@ -78,6 +78,9 @@ const OBJECT_TYPE_LABELS = {
   enrollment: 'Enrollment',
   membership: 'Membership',
   booking: 'Booking',
+  vehicle: 'Vehicle',
+  property: 'Property',
+  asset: 'Asset',
   sms_wallet: 'SMS wallet',
   sms_sender_id: 'SMS sender ID',
 }

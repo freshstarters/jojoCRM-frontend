@@ -24,6 +24,9 @@ const BASE_SEARCH_OBJECTS = [
   { key: 'enrollment', label: 'Enrollment', plural: 'Enrollments' },
   { key: 'membership', label: 'Membership', plural: 'Memberships' },
   { key: 'booking', label: 'Booking', plural: 'Bookings' },
+  { key: 'vehicle', label: 'Vehicle', plural: 'Vehicles' },
+  { key: 'property', label: 'Property', plural: 'Properties' },
+  { key: 'asset', label: 'Asset', plural: 'Assets' },
   { key: 'activity', label: 'Activity', plural: 'Activities' },
 ]
 

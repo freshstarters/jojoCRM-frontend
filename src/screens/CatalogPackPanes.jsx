@@ -27,3 +27,15 @@ export function MembershipsPane(props) {
 export function BookingsPane(props) {
   return <CatalogPackPane {...props} objectKey="booking" />
 }
+
+export function VehiclesPane(props) {
+  return <CatalogPackPane {...props} objectKey="vehicle" />
+}
+
+export function PropertiesPane(props) {
+  return <CatalogPackPane {...props} objectKey="property" />
+}
+
+export function AssetsPane(props) {
+  return <CatalogPackPane {...props} objectKey="asset" />
+}

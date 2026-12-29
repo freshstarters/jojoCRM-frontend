@@ -491,6 +491,12 @@ export const INSPECTABLE_OBJECT_PANES = {
   memberships: 'memberships',
   booking: 'bookings',
   bookings: 'bookings',
+  vehicle: 'vehicles',
+  vehicles: 'vehicles',
+  property: 'properties',
+  properties: 'properties',
+  asset: 'assets',
+  assets: 'assets',
   customer_subscription: 'invoicing',
 }
 

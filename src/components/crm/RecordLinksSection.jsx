@@ -449,6 +449,42 @@ export function RecordLinksSection({
     })
   }
 
+  if (Array.isArray(linkedRecords.vehicles) && linkedRecords.vehicles.length > 0) {
+    groups.push({
+      title: 'Vehicles',
+      items: linkedRecords.vehicles.map((v) => ({
+        paneId: 'vehicles',
+        recordId: v.id,
+        label: v.name,
+        meta: [v.registration_number, v.status].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (Array.isArray(linkedRecords.properties) && linkedRecords.properties.length > 0) {
+    groups.push({
+      title: 'Properties',
+      items: linkedRecords.properties.map((p) => ({
+        paneId: 'properties',
+        recordId: p.id,
+        label: p.name,
+        meta: [p.city, p.status].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  if (Array.isArray(linkedRecords.assets) && linkedRecords.assets.length > 0) {
+    groups.push({
+      title: 'Assets',
+      items: linkedRecords.assets.map((a) => ({
+        paneId: 'assets',
+        recordId: a.id,
+        label: a.name,
+        meta: [a.serial_number, a.status].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
   if (groups.length === 0) {
     return null
   }

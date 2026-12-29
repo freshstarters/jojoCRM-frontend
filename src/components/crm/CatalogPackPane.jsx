@@ -77,17 +77,19 @@ function renderRelationSelect({
           ? 'invoices'
           : field.relationKey === 'program'
             ? 'programs'
-            : field.relationKey === 'account'
-              ? 'accounts'
-              : field.relationKey === 'contact'
-                ? 'contacts'
-                : ''
+            : field.relationKey === 'assignee'
+              ? 'assignees'
+              : field.relationKey === 'account'
+                ? 'accounts'
+                : field.relationKey === 'contact'
+                  ? 'contacts'
+                  : ''
   const rawList = Array.isArray(optionsData?.[listKey]) ? optionsData[listKey] : []
   const selectOptions = [
     ...(field.required ? [] : [{ value: '', label: 'None' }]),
     ...rawList.map((item) => ({
       value: String(item.id),
-      label: item.name || item.title || item.invoice_number || `${item.code || item.id}`,
+      label: item.display_name || item.name || item.title || item.invoice_number || item.email || `${item.code || item.id}`,
     })),
   ]
   const resolvedLabel = field.usesContactLabel ? contactLabel : field.label
@@ -668,6 +670,14 @@ export function CatalogPackPane({
                     ) : (
                       <span className="text-sub">{activeCount}</span>
                     )}
+                  </td>
+                )
+              }
+              if (col.type === 'assignee') {
+                const asg = row[col.key]
+                return (
+                  <td key={col.key} className="px-4 py-3 text-xs text-sub">
+                    {asg ? asg.display_name || asg.email : 'Unassigned'}
                   </td>
                 )
               }
