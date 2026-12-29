@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  acknowledgeReminder,
   dismissNotification,
   fetchNotificationCenter,
   markAllNotificationsRead,
@@ -8,6 +9,7 @@ import {
 } from '../service/notificationService.js'
 import { Button } from './Button.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
+import { LoadingState } from './LoadingSpinner.jsx'
 import { Subtabs } from './Subtabs.jsx'
 
 function formatRelativeTime(isoString) {
@@ -206,6 +208,43 @@ export function NotificationCenterPopover({
     onOpenLinkedRecord?.(objectType, objectId)
   }
 
+  async function handleAckReminder(rem, action = 'dismiss', snoozeDays = 1) {
+    if (!rem?.id) return
+    setPayload((prev) => {
+      const nextReminders = (prev.reminders || []).filter((item) => item.id !== rem.id)
+      return {
+        ...prev,
+        reminders: nextReminders,
+        reminders_count: nextReminders.length,
+      }
+    })
+    try {
+      const { response, data } = await acknowledgeReminder(workspaceSlug, {
+        reminder_id: rem.id,
+        due_date: rem.due_date || '',
+        action,
+        snooze_days: snoozeDays,
+      })
+      if (!response.ok) {
+        if (response.status === 401) {
+          onSessionExpired?.(data?.error || data?.detail)
+          return
+        }
+        await loadNotifications()
+      }
+    } catch {
+      await loadNotifications()
+    }
+  }
+
+  function handleOpenReminder(rem) {
+    if (!rem) return
+    void handleAckReminder(rem, 'dismiss')
+    if (rem.object_type && rem.object_id) {
+      handleOpenRecord(rem.object_type, rem.object_id)
+    }
+  }
+
   const unreadCount = Number(payload.unread_count || 0)
   const remindersCount = Number(payload.reminders_count || 0)
   const mailboxAlerts = payload.mailbox_alerts || []
@@ -305,7 +344,9 @@ export function NotificationCenterPopover({
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {error ? <FeedbackNotice message={error} tone="danger" /> : null}
             {loading && notifications.length === 0 && reminders.length === 0 ? (
-              <p className="text-xs text-sub py-4 text-center">Loading notifications...</p>
+              <div className="py-4 text-center">
+                <LoadingState label="Loading notifications" />
+              </div>
             ) : null}
 
             {tab === 'inbox' ? (
@@ -408,13 +449,13 @@ export function NotificationCenterPopover({
                   </p>
                 ) : null}
                 {reminders.map((rem) => (
-                  <div key={rem.id} className="crm-subtle p-3 rounded-xl space-y-1">
+                  <div key={rem.id} className="crm-subtle p-3 rounded-xl space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="badge badge-warn">{rem.category_label}</span>
                       {rem.object_type && rem.object_id ? (
                         <button
                           type="button"
-                          onClick={() => handleOpenRecord(rem.object_type, rem.object_id)}
+                          onClick={() => handleOpenReminder(rem)}
                           className="text-[11px] font-medium text-brand hover:underline"
                         >
                           Open
@@ -423,6 +464,22 @@ export function NotificationCenterPopover({
                     </div>
                     <p className="text-xs font-medium text-main">{rem.title}</p>
                     {rem.subtitle ? <p className="text-[11px] text-sub">{rem.subtitle}</p> : null}
+                    <div className="flex items-center justify-end gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleAckReminder(rem, 'snooze', 1)}
+                        className="text-[11px] text-sub hover:text-main"
+                      >
+                        Snooze 1d
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAckReminder(rem, 'dismiss')}
+                        className="text-[11px] text-rose-600 hover:underline"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
                 ))}
               </>

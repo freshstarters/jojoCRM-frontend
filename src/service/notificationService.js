@@ -35,6 +35,18 @@ export function dismissNotification(slug, notificationId) {
   )
 }
 
+export function acknowledgeReminder(slug, { reminder_id, due_date = '', action = 'dismiss', snooze_days = 1 }) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/notifications/reminders/ack/`,
+    {
+      reminder_id,
+      due_date,
+      action,
+      snooze_days,
+    }
+  )
+}
+
 export function fetchNotificationPreferences(slug) {
   return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/notifications/preferences/`)
 }
