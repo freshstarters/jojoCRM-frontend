@@ -8,6 +8,7 @@ import { getObjectRights } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { LoadingState } from '../LoadingSpinner.jsx'
 import { Modal } from '../Modal.jsx'
 import { JojoIcon } from '../ai/JojoIcon.jsx'
 import { RecordAgentRunsSection } from '../ai/RecordAgentRunsSection.jsx'
@@ -82,6 +83,16 @@ export function RecordInspectorDrawer({
         'campaign',
         'contract',
         'customer_subscription',
+        'supplier',
+        'purchase',
+        'shipment',
+        'program',
+        'enrollment',
+        'membership',
+        'booking',
+        'vehicle',
+        'property',
+        'asset',
       ].includes(objectKey))
   const canSendRecordEmail =
     Boolean(record?.id) &&
@@ -323,7 +334,9 @@ export function RecordInspectorDrawer({
           <FeedbackNotice tone="success" message={notice} />
 
           {loading && !record ? (
-            <p className="text-xs text-sub py-4">Loading record details...</p>
+            <div className="py-4">
+              <LoadingState label="Loading record details" />
+            </div>
           ) : record ? (
             <>
               <div className="space-y-3 text-xs">

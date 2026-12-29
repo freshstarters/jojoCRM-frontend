@@ -5,12 +5,11 @@ import { AiWorkspaceModal } from '../components/ai/AiWorkspaceModal.jsx'
 import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
-import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
 import { CustomTableIcon } from '../components/Icons.jsx'
+import { LoadingState } from '../components/LoadingSpinner.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
-import { Subtabs } from '../components/Subtabs.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
@@ -344,7 +343,6 @@ export function WorkspaceShell({
   onWorkspaceUpdated,
   themeData = null,
   onThemeUpdated,
-  errorMessage,
   onLogout,
   onUserUpdated,
   onSessionExpired,
@@ -996,7 +994,7 @@ export function WorkspaceShell({
             fallback={
               <section className="max-w-4xl mx-auto my-6">
                 <Card className="p-5">
-                  <p className="text-xs text-sub">Loading view...</p>
+                  <LoadingState label="Loading view" />
                 </Card>
               </section>
             }
@@ -1353,7 +1351,12 @@ export function WorkspaceShell({
           handleOpenLinkedRecord(objKey, recId, subtab)
         }}
         onOpenMailboxSettings={() => selectPane('settings', 'mailbox')}
-        onMutated={() => setAuditRefreshKey((k) => k + 1)}
+        onMutated={(execResult) => {
+          setAuditRefreshKey((k) => k + 1)
+          if (execResult?.workspace) {
+            onWorkspaceUpdated?.(execResult.workspace)
+          }
+        }}
         onSessionExpired={onSessionExpired}
       />
 

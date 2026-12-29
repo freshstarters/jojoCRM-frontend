@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   confirmAiAssist,
   declineAiAssist,
@@ -65,11 +65,18 @@ export function WorkspaceSetupAdvisorModal({
   const [selectedEnableKeys, setSelectedEnableKeys] = useState({})
   const [selectedDisableKeys, setSelectedDisableKeys] = useState({})
 
-  useEffect(() => {
-    if (!open) return
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open && !wasOpen) {
+    setWasOpen(true)
     setError('')
     setNotice('')
-  }, [open])
+    if (!latestRunId && recommendation) {
+      setRecommendation(null)
+      setMessages([])
+    }
+  } else if (!open && wasOpen) {
+    setWasOpen(false)
+  }
 
   function seedReviewSelections(rec) {
     if (!rec) return
@@ -421,7 +428,7 @@ export function WorkspaceSetupAdvisorModal({
                         <div className="pt-1 border-t crm-border">
                           <Checkbox
                             checked={switchPrimary}
-                            onChange={setSwitchPrimary}
+                            onChange={(e) => setSwitchPrimary(Boolean(e?.target?.checked))}
                             label={
                               isOnboarding
                                 ? `Select ${recBt.label} on signup`
@@ -456,7 +463,7 @@ export function WorkspaceSetupAdvisorModal({
                         <div className="pt-1 border-t crm-border space-y-2">
                           <Checkbox
                             checked={applyContactLabel}
-                            onChange={setApplyContactLabel}
+                            onChange={(e) => setApplyContactLabel(Boolean(e?.target?.checked))}
                             label="Apply Contact label"
                           />
                           {applyContactLabel ? (
@@ -506,9 +513,10 @@ export function WorkspaceSetupAdvisorModal({
                             <div className="shrink-0 pt-0.5">
                               <Checkbox
                                 checked={Boolean(selectedEnableKeys[tbl.key])}
-                                onChange={(checked) =>
+                                onChange={(e) => {
+                                  const checked = Boolean(e?.target?.checked)
                                   setSelectedEnableKeys((prev) => ({ ...prev, [tbl.key]: checked }))
-                                }
+                                }}
                                 label={isOnboarding ? 'Include' : 'Turn on'}
                               />
                             </div>
@@ -556,9 +564,10 @@ export function WorkspaceSetupAdvisorModal({
                               <div className="shrink-0 pt-0.5">
                                 <Checkbox
                                   checked={Boolean(selectedDisableKeys[tbl.key])}
-                                  onChange={(checked) =>
+                                  onChange={(e) => {
+                                    const checked = Boolean(e?.target?.checked)
                                     setSelectedDisableKeys((prev) => ({ ...prev, [tbl.key]: checked }))
-                                  }
+                                  }}
                                   label="Turn off"
                                 />
                               </div>

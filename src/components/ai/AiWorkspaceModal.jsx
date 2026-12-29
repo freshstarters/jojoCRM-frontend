@@ -199,7 +199,8 @@ export function AiWorkspaceModal({
   }
 
   return (
-    <Modal
+    <>
+      <Modal
       open={open}
       onClose={onClose}
       title="Jojo"
@@ -695,20 +696,21 @@ export function AiWorkspaceModal({
           </div>
         ) : null}
       </div>
-
-      <WorkspaceSetupAdvisorModal
-        open={advisorOpen}
-        onClose={() => setAdvisorOpen(false)}
-        mode="workspace"
-        workspaceSlug={workspaceSlug}
-        canManagePacks={canManagePacks}
-        onWorkspaceApplied={(execResult) => {
-          setNotice(execResult?.message || 'Workspace setup recommendations applied.')
-          onMutated?.(execResult)
-          loadOverview()
-        }}
-        onSessionExpired={onSessionExpired}
-      />
     </Modal>
+
+    <WorkspaceSetupAdvisorModal
+      open={advisorOpen}
+      onClose={() => setAdvisorOpen(false)}
+      mode="workspace"
+      workspaceSlug={workspaceSlug}
+      canManagePacks={canManagePacks}
+      onWorkspaceApplied={(execResult) => {
+        setNotice(execResult?.message || 'Workspace setup recommendations applied.')
+        onMutated?.(execResult)
+        loadOverview()
+      }}
+      onSessionExpired={onSessionExpired}
+    />
+    </>
   )
 }

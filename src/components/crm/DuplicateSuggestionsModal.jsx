@@ -8,6 +8,7 @@ import {
 } from '../../service/duplicateService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { LoadingState } from '../LoadingSpinner.jsx'
 import { Modal } from '../Modal.jsx'
 import { Subtabs } from '../Subtabs.jsx'
 
@@ -241,7 +242,9 @@ export function DuplicateSuggestionsModal({
         <FeedbackNotice message={notice} tone="success" />
 
         {loading ? (
-          <div className="text-xs text-sub py-6 text-center">Loading suggestions...</div>
+          <div className="py-6 text-center">
+            <LoadingState label="Loading suggestions" />
+          </div>
         ) : results.length === 0 ? (
           <div className="p-6 rounded-xl crm-subtle border crm-border text-center text-xs text-sub">
             {tab === 'pending'

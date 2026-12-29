@@ -47,7 +47,8 @@ export function InvoiceLineItemsEditor({
 }) {
   const isDraftMode = typeof onDraftItemsChange === 'function' && !parentId
   const productRequired = productEnabled && lineItemEnabled
-  const requireWarehouse = parentObjectKey === 'invoice' && inventoryEnabled
+  const requireWarehouse =
+    (parentObjectKey === 'invoice' || parentObjectKey === 'purchase') && inventoryEnabled
 
   const [addingProductId, setAddingProductId] = useState('')
   const [addingProductObj, setAddingProductObj] = useState(null)

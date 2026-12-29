@@ -11,6 +11,7 @@ import {
 } from '../utils/theme.js'
 import { AccentOrbPicker } from './AccentOrbPicker.jsx'
 import { Button } from './Button.jsx'
+import { FeedbackNotice } from './FeedbackNotice.jsx'
 import { Select } from './Select.jsx'
 
 export function AppearancePopover({
@@ -151,16 +152,17 @@ export function AppearancePopover({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="text-xs text-sub hover:text-main"
+                  className="btn-secondary p-1 inline-flex items-center justify-center text-sub hover:text-main"
                   aria-label="Close appearance menu"
                 >
-                  Close
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
                 </button>
               </div>
 
-              {error ? (
-                <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
-              ) : null}
+              <FeedbackNotice message={error} tone="danger" />
 
               <div>
                 <label className="block text-[11px] font-medium text-sub mb-1.5">

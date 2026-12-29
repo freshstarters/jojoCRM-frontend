@@ -317,13 +317,14 @@ export function AiConfirmationPanel({
                   <Checkbox
                     key={t.key}
                     checked={checked}
-                    onChange={(nextChecked) =>
+                    onChange={(e) => {
+                      const nextChecked = Boolean(e?.target?.checked)
                       setEnableTableKeys((prev) =>
                         nextChecked
                           ? Array.from(new Set([...prev, t.key]))
                           : prev.filter((k) => k !== t.key),
                       )
-                    }
+                    }}
                     label={`${t.label}${t.reason ? ` — ${t.reason}` : ''}`}
                   />
                 )
@@ -344,13 +345,14 @@ export function AiConfirmationPanel({
                   <Checkbox
                     key={t.key}
                     checked={checked}
-                    onChange={(nextChecked) =>
+                    onChange={(e) => {
+                      const nextChecked = Boolean(e?.target?.checked)
                       setDisableTableKeys((prev) =>
                         nextChecked
                           ? Array.from(new Set([...prev, t.key]))
                           : prev.filter((k) => k !== t.key),
                       )
-                    }
+                    }}
                     label={`${t.label}${t.reason ? ` — ${t.reason}` : ''}`}
                   />
                 )

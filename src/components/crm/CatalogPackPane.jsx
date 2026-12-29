@@ -135,9 +135,10 @@ export function CatalogPackPane({
   const contactLabel = workspace?.contact_label || 'Contact'
   const userTimezone = user?.timezone || 'Africa/Accra'
   const roleName = permissions?.role_name || (permissions?.is_owner ? 'Owner' : 'Staff')
+  const rawEnabledKeys = workspace?.enabled_object_keys
   const enabledKeys = useMemo(
-    () => new Set(Array.isArray(workspace?.enabled_object_keys) ? workspace.enabled_object_keys : []),
-    [workspace?.enabled_object_keys],
+    () => new Set(Array.isArray(rawEnabledKeys) ? rawEnabledKeys : []),
+    [rawEnabledKeys],
   )
   const agendaMode =
     config.supportsAgenda && (activeSubtab === 'day' || activeSubtab === 'week')
@@ -213,18 +214,18 @@ export function CatalogPackPane({
     }
   }, [handledQuickCreate, quickCreateRequest, onClearQuickCreate])
 
-  const activeRecordId = pane.selectedRecord?.id || null
+  const activeRecordId = pane.activeRecord?.id || null
   const [syncedRecordId, setSyncedRecordId] = useState(null)
-  if (pane.selectedRecord && syncedRecordId !== activeRecordId) {
+  if (pane.activeRecord && syncedRecordId !== activeRecordId) {
     setSyncedRecordId(activeRecordId)
-    setInspectDraft(buildDraftFromRecord(config, pane.selectedRecord))
+    setInspectDraft(buildDraftFromRecord(config, pane.activeRecord))
     setSharingDraft({
-      visibility: pane.selectedRecord.visibility || 'workspace',
-      shared_role_id: pane.selectedRecord.shared_role_id ?? null,
+      visibility: pane.activeRecord.visibility || 'workspace',
+      shared_role_id: pane.activeRecord.shared_role_id ?? null,
     })
     setActionNotice('')
     setActionError('')
-  } else if (!pane.selectedRecord && syncedRecordId !== null) {
+  } else if (!pane.activeRecord && syncedRecordId !== null) {
     setSyncedRecordId(null)
     setInspectDraft(null)
     setSharingDraft(null)
@@ -279,19 +280,19 @@ export function CatalogPackPane({
       payload.line_items = createLineItems
     }
     setCreating(true)
-    const ok = await pane.handleCreate(payload)
+    const res = await pane.createRecord(payload)
     setCreating(false)
-    if (ok) {
+    if (res?.ok) {
       setCreateOpen(false)
       setCreateDraft(buildInitialDraft(config))
       setCreateLineItems([])
-    } else if (pane.actionError) {
-      setCreateError(pane.actionError)
+    } else if (res?.error) {
+      setCreateError(res.error)
     }
   }
 
   async function handleInspectSave() {
-    if (!pane.selectedRecord || !inspectDraft) return
+    if (!pane.activeRecord || !inspectDraft) return
     setActionNotice('')
     setActionError('')
     const payload = {}
@@ -300,32 +301,31 @@ export function CatalogPackPane({
       if (isFieldHidden(fr, rKey) || isFieldReadOnly(fr, rKey)) continue
       payload[field.key] = inspectDraft[field.key] ?? ''
     }
-    if (sharingDraft && pane.detailPermissions?.can_manage_sharing) {
+    if (sharingDraft && pane.activeRecordPermissions?.can_manage_sharing) {
       payload.visibility = sharingDraft.visibility
       payload.shared_role_id =
         sharingDraft.visibility === 'role' ? sharingDraft.shared_role_id : null
     }
     if (
       objectKey === 'purchase' &&
-      Array.isArray(pane.selectedRecord.line_items) &&
-      pane.selectedRecord.line_items.length > 0
+      Array.isArray(pane.activeRecord.line_items) &&
+      pane.activeRecord.line_items.length > 0
     ) {
       delete payload.total_amount
     }
-    const ok = await pane.handleSave(payload)
+    const ok = await pane.saveInspectorRecord(payload)
     if (ok) {
       setActionNotice(`${config.singularLabel} saved.`)
     }
   }
 
   async function handleReceivePurchase() {
-    if (!pane.selectedRecord) return
+    if (!pane.activeRecord) return
     setActionBusy(true)
     setActionNotice('')
     setActionError('')
     try {
-      const res = await receivePurchaseToInventory(workspaceSlug, pane.selectedRecord.id)
-      pane.setSelectedRecord?.(res.record)
+      const res = await receivePurchaseToInventory(workspaceSlug, pane.activeRecord.id)
       setInspectDraft(buildDraftFromRecord(config, res.record))
       setActionNotice(
         res.inventory_updated
@@ -333,6 +333,7 @@ export function CatalogPackPane({
           : 'Purchase marked as Received.',
       )
       onAuditRecorded?.()
+      await pane.refreshActiveRecord()
       await pane.reload()
     } catch (err) {
       setActionError(err?.message || 'Could not receive purchase.')
@@ -342,11 +343,11 @@ export function CatalogPackPane({
   }
 
   function openRenewMembershipModal() {
-    if (!pane.selectedRecord) return
-    const rec = pane.selectedRecord
+    if (!pane.activeRecord) return
+    const rec = pane.activeRecord
     const todayStr = new Date().toISOString().slice(0, 10)
     const startStr = rec.end_date || todayStr
-    let endStr = ''
+    let endStr
     if (rec.start_date && rec.end_date && rec.end_date > rec.start_date) {
       const spanMs = new Date(rec.end_date).getTime() - new Date(rec.start_date).getTime()
       endStr = new Date(new Date(startStr).getTime() + spanMs).toISOString().slice(0, 10)
@@ -391,13 +392,13 @@ export function CatalogPackPane({
 
   function applyAgendaRange(nextDate, nextMode) {
     if (nextMode === 'list') {
-      pane.setFilter('date_from', '')
-      pane.setFilter('date_to', '')
+      pane.updateFilter('date_from', '')
+      pane.updateFilter('date_to', '')
       return
     }
     const range = getAgendaRange(nextDate, nextMode, userTimezone)
-    pane.setFilter('date_from', range.from)
-    pane.setFilter('date_to', range.to)
+    pane.updateFilter('date_from', range.from)
+    pane.updateFilter('date_to', range.to)
   }
 
   function handleAgendaModeChange(nextMode) {
@@ -427,12 +428,12 @@ export function CatalogPackPane({
     const isPurchaseTotalAuto =
       objectKey === 'purchase' &&
       field.key === 'total_amount' &&
-      ((readOnly && (pane.selectedRecord?.line_items?.length || 0) > 0) ||
-        (!readOnly && createLineItems.length > 0))
+      ((Boolean(pane.activeRecord) && (pane.activeRecord?.line_items?.length || 0) > 0) ||
+        (!pane.activeRecord && createLineItems.length > 0))
     const disabled = readOnly || isFieldReadOnly(fr, rKey) || isPurchaseTotalAuto
     const val = draft[field.key] ?? ''
 
-    let inputNode = null
+    let inputNode
     if (field.type === 'select') {
       inputNode = (
         <Select
@@ -535,10 +536,23 @@ export function CatalogPackPane({
     return map
   }, [config.fields])
 
-  const selectedRecord = pane.selectedRecord
+  const selectedRecord = pane.activeRecord
   const purchaseLocked = objectKey === 'purchase' && Boolean(selectedRecord?.inventory_received)
-  const canUpdate = Boolean(pane.detailPermissions?.can_update)
-  const canDelete = Boolean(pane.detailPermissions?.can_delete)
+  const canUpdate = Boolean(pane.activeRecordPermissions?.can_update ?? pane.rights.canUpdate)
+  const canDelete = Boolean(pane.activeRecordPermissions?.can_delete ?? pane.rights.canDelete)
+
+  const visibleColumns = useMemo(() => {
+    const keys = listViewProps.visibleColumnKeys
+    if (!Array.isArray(keys) || keys.length === 0) return columns
+    const byKey = new Map(columns.map((c) => [c.key, c]))
+    const ordered = keys.map((k) => byKey.get(k)).filter(Boolean)
+    return ordered.length > 0 ? ordered : columns
+  }, [columns, listViewProps.visibleColumnKeys])
+
+  const selectedIdSet = useMemo(
+    () => new Set(listViewProps.selectedIds || []),
+    [listViewProps.selectedIds],
+  )
 
   return (
     <>
@@ -550,7 +564,7 @@ export function CatalogPackPane({
         canRead={pane.rights.canRead}
         canCreate={pane.rights.canCreate}
         createLabel={config.createLabel}
-        onCreate={() => {
+        onCreateClick={() => {
           setCreateDraft(buildInitialDraft(config))
           setCreateLineItems([])
           setCreateError('')
@@ -564,8 +578,8 @@ export function CatalogPackPane({
           onImported: pane.reload,
           onSessionExpired,
         }}
-        statCards={statCards}
-        headerExtra={
+        stats={statCards}
+        headerActions={
           config.supportsAgenda ? (
             <Subtabs
               tabs={AGENDA_SUBTABS}
@@ -578,7 +592,7 @@ export function CatalogPackPane({
         extraContent={
           config.supportsAgenda && agendaMode !== 'list' ? (
             <ScheduleAgendaView
-              records={pane.rows}
+              records={pane.records}
               loading={pane.loading}
               userTimezone={userTimezone}
               mode={agendaMode}
@@ -587,7 +601,7 @@ export function CatalogPackPane({
               objectKey="booking"
               fieldRights={fr}
               contactLabel={contactLabel}
-              onInspect={(id) => pane.openRecord(id)}
+              onInspect={(id) => pane.openInspector(id)}
             />
           ) : null
         }
@@ -600,7 +614,7 @@ export function CatalogPackPane({
               <div className="w-40">
                 <Select
                   value={pane.filters.status || ''}
-                  onChange={(val) => pane.setFilter('status', val)}
+                  onChange={(val) => pane.updateFilter('status', val)}
                   options={statusFilterOptions}
                   placeholder="All statuses"
                 />
@@ -609,44 +623,49 @@ export function CatalogPackPane({
             <div className="w-44">
               <Select
                 value={pane.filters.visibility || ''}
-                onChange={(val) => pane.setFilter('visibility', val)}
+                onChange={(val) => pane.updateFilter('visibility', val)}
                 options={VISIBILITY_FILTER_OPTIONS}
                 placeholder="All visibility"
               />
             </div>
           </div>
         }
+        tagFilterWorkspaceSlug={workspaceSlug}
+        selectedTagIds={pane.filters.tag_ids || []}
+        onTagFilterChange={(nextIds) => pane.updateFilter('tag_ids', nextIds)}
         savedViewBar={<SavedViewBar {...savedViewBarProps} />}
-        bulkActionBar={<BulkActionBar {...bulkActionBarProps} />}
-        columns={listViewProps.visibleColumns}
-        sortBy={pane.sortBy}
-        sortDir={pane.sortDir}
-        onSortChange={pane.handleSortChange}
+        bulkActionBar={
+          <BulkActionBar
+            {...bulkActionBarProps}
+            statusOptions={statuses.map((s) => ({ value: s, label: s }))}
+          />
+        }
+        {...listViewProps}
         loading={pane.loading}
-        error={pane.error}
-        rows={pane.rows}
+        error={pane.loadError}
+        records={pane.records}
         emptyMessage={config.emptyText}
         page={pane.page}
         totalPages={pane.totalPages}
         totalCount={pane.totalCount}
+        hasPrevious={pane.hasPrevious}
+        hasNext={pane.hasNext}
+        itemLabel={config.singularLabel.toLowerCase()}
+        pluralLabel={config.pluralLabel.toLowerCase()}
         onPageChange={pane.setPage}
-        onRetry={pane.reload}
-        selectableRows={listViewProps.selectable}
-        allSelected={listViewProps.allSelected}
-        onToggleAll={listViewProps.onToggleAll}
         renderRow={(row) => (
           <tr
             key={row.id}
             className="border-t crm-border hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer"
-            onClick={() => pane.openRecord(row.id)}
+            onClick={() => pane.openInspector(row.id)}
           >
             {listViewProps.selectable ? (
               <SelectRowCell
-                checked={listViewProps.selectedIds.has(row.id)}
-                onToggle={() => listViewProps.onToggleRow(row.id)}
+                checked={selectedIdSet.has(row.id)}
+                onChange={() => pane.toggleSelected(row.id)}
               />
             ) : null}
-            {listViewProps.visibleColumns.map((col) => {
+            {visibleColumns.map((col) => {
               if (col.type === 'primary') {
                 return (
                   <td key={col.key} className="px-4 py-3 text-xs">
@@ -730,7 +749,7 @@ export function CatalogPackPane({
                       type="button"
                       variant="secondary"
                       className="px-2.5 py-1 text-[11px]"
-                      onClick={() => pane.openRecord(row.id)}
+                      onClick={() => pane.openInspector(row.id)}
                     >
                       Open
                     </Button>
@@ -779,7 +798,7 @@ export function CatalogPackPane({
         }
       >
         <form id={`create-${objectKey}-form`} onSubmit={handleCreateSubmit} className="space-y-3">
-          {createError ? <FeedbackNotice tone="error">{createError}</FeedbackNotice> : null}
+          <FeedbackNotice tone="danger" message={createError} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {config.fields.map((field) => {
               const node = renderFieldInput(field, createDraft, setCreateDraft)
@@ -817,7 +836,7 @@ export function CatalogPackPane({
       </Modal>
 
       <RecordInspectorDrawer
-        open={Boolean(pane.inspectingId)}
+        open={Boolean(pane.inspectorOpen)}
         onClose={pane.closeInspector}
         objectKey={objectKey}
         objectLabel={config.singularLabel}
@@ -828,20 +847,20 @@ export function CatalogPackPane({
         userTimezone={user?.timezone || 'Africa/Accra'}
         assignees={pane.optionsData?.assignees || []}
         roles={pane.optionsData?.roles || []}
-        permissions={pane.detailPermissions || permissions}
+        permissions={pane.activeRecordPermissions || permissions}
         record={selectedRecord}
-        loading={pane.detailLoading}
-        saving={pane.saving}
-        deleting={pane.deleting}
-        error={actionError || pane.detailError || pane.actionError}
+        loading={pane.inspectorLoading}
+        saving={pane.savingInspector}
+        deleting={pane.deletingInspector}
+        error={actionError || pane.inspectorError}
         notice={actionNotice}
         canUpdate={canUpdate}
         canDelete={canDelete}
         sharingValue={sharingDraft}
         onSharingChange={setSharingDraft}
         onSave={handleInspectSave}
-        onDelete={pane.handleDelete}
-        onActivityChanged={pane.reloadDetail}
+        onDelete={pane.deleteActiveRecord}
+        onActivityChanged={pane.refreshActiveRecord}
         onOpenLinkedRecord={onOpenLinkedRecord}
         onSessionExpired={onSessionExpired}
         badgeText={selectedRecord?.status || ''}
@@ -946,7 +965,7 @@ export function CatalogPackPane({
               locked={purchaseLocked}
               lockMessage="Line items are locked after stock is received into Inventory. Cancel the purchase to reverse stock."
               onChanged={async () => {
-                await pane.reloadDetail()
+                await pane.refreshActiveRecord()
                 await pane.reload()
               }}
               onSessionExpired={onSessionExpired}
@@ -988,7 +1007,7 @@ export function CatalogPackPane({
           }
         >
           <form id="renew-membership-form" onSubmit={handleRenewSubmit} className="space-y-3">
-            {renewError ? <FeedbackNotice tone="error">{renewError}</FeedbackNotice> : null}
+            <FeedbackNotice tone="danger" message={renewError} />
             <label className="block space-y-1">
               <span className="text-[11px] font-medium text-sub">Plan Name *</span>
               <input

@@ -16,9 +16,28 @@ const STATUS_OBJECTS = new Set([
   'contract',
   'policy',
   'customer_subscription',
+  'supplier',
+  'purchase',
+  'shipment',
+  'program',
+  'enrollment',
+  'membership',
+  'booking',
+  'vehicle',
+  'property',
+  'asset',
 ])
 
-const ASSIGNEE_OBJECTS = new Set(['job', 'appointment', 'visit', 'ticket', 'activity'])
+const ASSIGNEE_OBJECTS = new Set([
+  'job',
+  'appointment',
+  'visit',
+  'ticket',
+  'activity',
+  'vehicle',
+  'property',
+  'asset',
+])
 
 export function BulkActionBar({
   workspaceSlug,

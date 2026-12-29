@@ -116,9 +116,12 @@ export function Subtabs({
   }, [scrollable, updateGlide, updateScrollArrows])
 
   useEffect(() => {
-    if (!canScrollLeft && !canScrollRight) {
-      stopHoverAutoScroll()
+    if (!canScrollLeft || !canScrollRight) {
+      if (!canScrollLeft && !canScrollRight) {
+        stopHoverAutoScroll()
+      }
     }
+    return () => stopHoverAutoScroll()
   }, [canScrollLeft, canScrollRight, stopHoverAutoScroll])
 
   useEffect(() => () => stopHoverAutoScroll(), [stopHoverAutoScroll])
