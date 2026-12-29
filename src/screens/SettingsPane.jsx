@@ -14,6 +14,7 @@ import { SettingsRolesSection } from '../components/SettingsRolesSection.jsx'
 import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx'
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
+import { SettingsBillingSection } from '../components/settings/SettingsBillingSection.jsx'
 import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
 import { SettingsNotificationsSection } from '../components/settings/SettingsNotificationsSection.jsx'
 import { SettingsSmsWalletSection } from '../components/settings/SettingsSmsWalletSection.jsx'
@@ -57,6 +58,7 @@ export function SettingsPane({
   user,
   permissions,
   permissionsRevision = 0,
+  seatBillingSummary = null,
   activeTab: controlledTab,
   onTabChange,
   onWorkspaceUpdated,
@@ -67,7 +69,14 @@ export function SettingsPane({
   onNotificationsChanged,
   onSessionExpired,
 }) {
-  const settingsTabs = useMemo(() => getSettingsTabs(workspace), [workspace])
+  const isOwner = Boolean(permissions?.is_owner || permissions?.can_manage_seat_plan)
+  const canViewBilling =
+    isOwner ||
+    !(seatBillingSummary?.hide_billing_from_non_owners === true)
+  const settingsTabs = useMemo(
+    () => getSettingsTabs(workspace, { canViewBilling }),
+    [workspace, canViewBilling],
+  )
   const validTabIds = useMemo(
     () => new Set(settingsTabs.map((tab) => tab.id)),
     [settingsTabs],
@@ -1081,6 +1090,16 @@ export function SettingsPane({
         <SettingsScriptsSection
           workspace={workspace}
           permissions={permissions}
+          onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'billing' && (
+        <SettingsBillingSection
+          workspace={workspace}
+          permissions={permissions}
+          userTimezone={user?.timezone || 'Africa/Accra'}
           onAuditRecorded={onAuditRecorded}
           onSessionExpired={onSessionExpired}
         />

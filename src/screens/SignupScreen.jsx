@@ -6,6 +6,8 @@ import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
 import { Select } from '../components/Select.jsx'
 import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { WorkspaceSetupAdvisorModal } from '../components/ai/WorkspaceSetupAdvisorModal.jsx'
+import { fetchPublicSeatPricing } from '../service/seatBillingService.js'
+import { formatGhs } from '../service/smsWalletService.js'
 import {
   apiPost,
   fetchAuthSession,
@@ -33,6 +35,9 @@ export function SignupScreen({
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
   const [businessType, setBusinessType] = useState('')
+  const [billingInterval, setBillingInterval] = useState('monthly')
+  const [seatCount, setSeatCount] = useState(5)
+  const [seatPricing, setSeatPricing] = useState(null)
   const [advisorOpen, setAdvisorOpen] = useState(false)
   const [advisorOverrides, setAdvisorOverrides] = useState(null)
   const [catalogData, setCatalogData] = useState(null)
@@ -60,6 +65,19 @@ export function SignupScreen({
     initialSessionInfo?.authenticated ? initialSessionInfo : null,
   )
   const [signingOut, setSigningOut] = useState(false)
+
+  const minSeats = Math.max(1, Number(seatPricing?.minimum_billable_seats || 5))
+  const effectiveSeatCount = Math.max(minSeats, Number(seatCount) || minSeats)
+  const monthlyUnitPrice =
+    seatPricing?.monthly_price_ghs != null ? Number(seatPricing.monthly_price_ghs) : null
+  const yearlyUnitPrice =
+    seatPricing?.yearly_price_ghs != null ? Number(seatPricing.yearly_price_ghs) : null
+  const monthlyTotal =
+    monthlyUnitPrice != null ? monthlyUnitPrice * effectiveSeatCount : null
+  const yearlyTotal =
+    yearlyUnitPrice != null ? yearlyUnitPrice * effectiveSeatCount : null
+  const activeTotal = billingInterval === 'yearly' ? yearlyTotal : monthlyTotal
+  const activeUnitPrice = billingInterval === 'yearly' ? yearlyUnitPrice : monthlyUnitPrice
 
   const effectiveSlug = slugEdited ? slug : slugifyWorkspaceName(workspaceName)
 
@@ -100,6 +118,17 @@ export function SignupScreen({
       }
     }
     loadCatalog()
+    fetchPublicSeatPricing()
+      .then(({ response, data }) => {
+        if (!cancelled && response.ok && data) {
+          setSeatPricing(data)
+          const minSeatsFromApi = Number(data.minimum_billable_seats || 5)
+          if (Number.isFinite(minSeatsFromApi) && minSeatsFromApi >= 1) {
+            setSeatCount((prev) => Math.max(prev, minSeatsFromApi))
+          }
+        }
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -191,6 +220,8 @@ export function SignupScreen({
       const payload = {
         workspace_name: workspaceName,
         business_type: businessType,
+        billing_interval: billingInterval,
+        seat_count: effectiveSeatCount,
         email,
         password,
       }
@@ -535,6 +566,122 @@ export function SignupScreen({
               </div>
             </Card>
           ) : null}
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <label className="block font-medium text-body">
+              Plan &amp; Seats
+            </label>
+            <span className="text-[11px] text-sub">
+              {seatPricing?.trial_days || 60}-day card trial · One per email
+            </span>
+          </div>
+
+          <div className="rounded-lg border crm-border p-2.5 flex items-center justify-between gap-3">
+            <div className="text-xs">
+              <div className="font-medium text-main">Number of seats</div>
+              <div className="text-[11px] text-sub">
+                Minimum {minSeats} seats included per workspace
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Decrease seats"
+                disabled={effectiveSeatCount <= minSeats}
+                onClick={() =>
+                  setSeatCount((prev) => Math.max(minSeats, (Number(prev) || minSeats) - 1))
+                }
+                className="btn-secondary w-8 h-8 flex items-center justify-center text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                -
+              </button>
+              <input
+                id="seatCountInput"
+                type="number"
+                min={minSeats}
+                max={10000}
+                step={1}
+                aria-label="Number of seats"
+                value={effectiveSeatCount}
+                onChange={(event) => {
+                  const parsed = parseInt(event.target.value, 10)
+                  if (Number.isNaN(parsed)) {
+                    setSeatCount(minSeats)
+                  } else {
+                    setSeatCount(Math.min(10000, Math.max(minSeats, parsed)))
+                  }
+                }}
+                className="crm-input w-16 h-8 text-center text-xs font-semibold num-tabular px-1"
+              />
+              <button
+                type="button"
+                aria-label="Increase seats"
+                disabled={effectiveSeatCount >= 10000}
+                onClick={() =>
+                  setSeatCount((prev) => Math.min(10000, (Number(prev) || minSeats) + 1))
+                }
+                className="btn-secondary w-8 h-8 flex items-center justify-center text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setBillingInterval('monthly')}
+              className={`rounded-lg border p-2.5 text-left text-xs transition-colors cursor-pointer ${
+                billingInterval === 'monthly'
+                  ? 'brand-soft border-current text-main font-semibold'
+                  : 'crm-border text-body'
+              }`}
+            >
+              <div>Monthly</div>
+              <div className="text-[11px] text-sub num-tabular mt-0.5">
+                {monthlyTotal != null
+                  ? `${formatGhs(monthlyTotal)} / mo (${effectiveSeatCount} seats)`
+                  : 'Configured in GHS'}
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingInterval('yearly')}
+              className={`rounded-lg border p-2.5 text-left text-xs transition-colors cursor-pointer ${
+                billingInterval === 'yearly'
+                  ? 'brand-soft border-current text-main font-semibold'
+                  : 'crm-border text-body'
+              }`}
+            >
+              <div>Yearly</div>
+              <div className="text-[11px] text-sub num-tabular mt-0.5">
+                {yearlyTotal != null
+                  ? `${formatGhs(yearlyTotal)} / yr (${effectiveSeatCount} seats)`
+                  : 'Configured in GHS'}
+              </div>
+            </button>
+          </div>
+
+          <Card variant="subtle" className="p-2.5 text-[11px] space-y-0.5">
+            <div className="flex items-center justify-between gap-2 text-main font-medium">
+              <span>Due after {seatPricing?.trial_days || 60}-day trial</span>
+              <span className="num-tabular">
+                {activeTotal != null
+                  ? `${formatGhs(activeTotal)} / ${billingInterval === 'yearly' ? 'year' : 'month'}`
+                  : 'Configured in GHS'}
+              </span>
+            </div>
+            <div className="text-sub num-tabular">
+              {activeUnitPrice != null
+                ? `${effectiveSeatCount} seats x ${formatGhs(activeUnitPrice)} per seat · Every feature included`
+                : 'Every feature is included.'}
+            </div>
+            <div className="text-sub">
+              After email verification, authorize a card in Settings &gt; Billing to start your trial. First charge runs on day {seatPricing?.trial_days || 60}.
+            </div>
+          </Card>
         </div>
 
         <div>

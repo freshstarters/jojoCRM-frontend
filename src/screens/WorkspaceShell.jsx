@@ -7,13 +7,17 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { GlobalSearchBar } from '../components/GlobalSearchBar.jsx'
 import { CustomTableIcon } from '../components/Icons.jsx'
-import { LoadingState } from '../components/LoadingSpinner.jsx'
+import { ViewSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import { useMailboxAutoSync } from '../hooks/useMailboxAutoSync.js'
+import {
+  fetchSeatBillingOverview,
+  formatBillingStatusBadge,
+} from '../service/seatBillingService.js'
 import { fetchSmsWalletOverview, formatGhs } from '../service/smsWalletService.js'
 import {
   buildSidebarGroups,
@@ -381,6 +385,7 @@ export function WorkspaceShell({
   const [enrollmentPrefillNonce, setEnrollmentPrefillNonce] = useState(0)
   const [quickCreateRequest, setQuickCreateRequest] = useState(null)
   const [smsWalletSummary, setSmsWalletSummary] = useState(null)
+  const [seatBillingSummary, setSeatBillingSummary] = useState(null)
   const workspaceSlug = workspace?.slug || ''
 
   const loadSmsWalletSummary = useCallback(() => {
@@ -394,19 +399,47 @@ export function WorkspaceShell({
       .catch(() => {})
   }, [workspaceSlug])
 
+  const loadSeatBillingSummary = useCallback(() => {
+    if (!workspaceSlug) return
+    fetchSeatBillingOverview(workspaceSlug)
+      .then(({ response, data }) => {
+        if (response.status === 403) {
+          setSeatBillingSummary({ hide_billing_from_non_owners: true })
+          return
+        }
+        if (response.ok && data?.subscription) {
+          setSeatBillingSummary({
+            ...data.subscription,
+            active_seat_count: data.seats?.active_seat_count ?? 0,
+          })
+        }
+      })
+      .catch(() => {})
+  }, [workspaceSlug])
+
   useEffect(() => {
     loadSmsWalletSummary()
-  }, [loadSmsWalletSummary, permissionsRevision])
+    loadSeatBillingSummary()
+  }, [loadSmsWalletSummary, loadSeatBillingSummary, permissionsRevision])
 
   useEffect(() => {
     function handleWalletEvent() {
       loadSmsWalletSummary()
     }
+    function handleBillingEvent(event) {
+      if (event?.detail && typeof event.detail === 'object') {
+        setSeatBillingSummary((prev) => ({ ...(prev || {}), ...event.detail }))
+      } else {
+        loadSeatBillingSummary()
+      }
+    }
     window.addEventListener('jojocrm:sms-wallet-updated', handleWalletEvent)
+    window.addEventListener('jojocrm:seat-billing-updated', handleBillingEvent)
     return () => {
       window.removeEventListener('jojocrm:sms-wallet-updated', handleWalletEvent)
+      window.removeEventListener('jojocrm:seat-billing-updated', handleBillingEvent)
     }
-  }, [loadSmsWalletSummary])
+  }, [loadSmsWalletSummary, loadSeatBillingSummary])
 
   const [notificationRefreshKey, setNotificationRefreshKey] = useState(0)
 
@@ -798,6 +831,30 @@ export function WorkspaceShell({
               </div>
             </div>
             <div className="sb-collapse-hide space-y-2.5">
+              {permissions?.is_owner && seatBillingSummary ? (
+                <div className="p-2.5 rounded-lg crm-card space-y-1">
+                  <div className="flex items-center justify-between text-xs gap-1.5">
+                    <span className="font-medium text-body">Seat Plan</span>
+                    <span className={`${formatBillingStatusBadge(seatBillingSummary.status).className} text-[10px] py-0 px-1.5`}>
+                      {formatBillingStatusBadge(seatBillingSummary.status).label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-sub num-tabular">
+                      {seatBillingSummary.active_seat_count ?? 1} seat(s) active
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => selectPane('settings', 'billing')}
+                      className="text-xs font-medium hover:underline cursor-pointer"
+                      style={{ color: 'var(--brand-text)' }}
+                    >
+                      Manage
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               <div className="p-2.5 rounded-lg crm-card space-y-1.5">
                 <div className="flex items-center justify-between text-xs gap-1.5">
                   <span className="font-medium text-body">SMS Wallet</span>
@@ -986,6 +1043,24 @@ export function WorkspaceShell({
 
         {/* Main Content */}
         <main className="flex-1 pt-3 pb-6 px-3 sm:px-4 w-full">
+          {permissions?.is_owner &&
+          seatBillingSummary?.status === 'pending_setup' &&
+          !(resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing') ? (
+            <div className="mb-3 rounded-xl border crm-border brand-soft px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="text-body">
+                <span className="font-semibold text-main">Start your 60-day trial:</span>{' '}
+                Authorize a card in Settings &gt; Billing to begin your trial. Your first seat charge runs on day 60.
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                className="px-3 py-1 text-xs font-medium shrink-0"
+                onClick={() => selectPane('settings', 'billing')}
+              >
+                Open Billing
+              </Button>
+            </div>
+          ) : null}
           {permissionsToast ? (
             <div
               role="status"
@@ -1003,21 +1078,14 @@ export function WorkspaceShell({
               </button>
             </div>
           ) : null}
-          <Suspense
-            fallback={
-              <section className="max-w-4xl mx-auto my-6">
-                <Card className="p-5">
-                  <LoadingState label="Loading view" />
-                </Card>
-              </section>
-            }
-          >
+          <Suspense fallback={<ViewSkeleton className="my-2" label="Loading view" />}>
             {resolvedPane.status === 'active' && resolvedPane.paneId === 'settings' ? (
             <SettingsPane
               workspace={workspace}
               user={user}
               permissions={permissions}
               permissionsRevision={permissionsRevision}
+              seatBillingSummary={seatBillingSummary}
               activeTab={resolvedPane.subtab}
               onTabChange={(nextTab) => selectPane('settings', nextTab)}
               onWorkspaceUpdated={onWorkspaceUpdated}

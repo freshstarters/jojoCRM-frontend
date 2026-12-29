@@ -70,7 +70,8 @@ export const BASE_SETTINGS_TABS = [
 
 export const SETTINGS_TABS = BASE_SETTINGS_TABS
 
-export function getSettingsTabs(workspace) {
+export function getSettingsTabs(workspace, options = {}) {
+  const { canViewBilling = true } = options
   const enabledList = Array.isArray(workspace?.enabled_object_keys)
     ? workspace.enabled_object_keys
     : []
@@ -95,6 +96,9 @@ export function getSettingsTabs(workspace) {
   tabs.push({ id: 'layouts', label: 'Layouts' })
   tabs.push({ id: 'appearance', label: 'Appearance' })
   tabs.push({ id: 'scripts', label: 'Scripts' })
+  if (canViewBilling) {
+    tabs.push({ id: 'billing', label: 'Billing' })
+  }
   tabs.push({ id: 'sms-wallet', label: 'SMS Wallet' })
   tabs.push({ id: 'whatsapp', label: 'WhatsApp' })
   tabs.push({ id: 'notifications', label: 'Notifications' })
