@@ -35,6 +35,7 @@ export function JojoChatDrawer({
   workspaceSlug,
   activePane = 'dashboard',
   initialRecordContext = null,
+  workspaceReadOnly = false,
   onClearInitialRecordContext,
   userTimezone = 'Africa/Accra',
   onOpenRecord,
@@ -583,7 +584,12 @@ export function JojoChatDrawer({
             <textarea
               rows={2}
               value={inputText}
-              disabled={!providerConfigured || busy}
+              disabled={workspaceReadOnly || !providerConfigured || busy}
+              title={
+                workspaceReadOnly
+                  ? 'Workspace is unpaid (read-only). Complete payment in Settings > Billing to chat with Jojo.'
+                  : undefined
+              }
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -592,16 +598,18 @@ export function JojoChatDrawer({
                 }
               }}
               placeholder={
-                pinnedContext
-                  ? `Ask about ${pinnedContext.label} or your workspace...`
-                  : 'Ask Jojo, paste text, or request a draft...'
+                workspaceReadOnly
+                  ? 'Jojo is paused while the workspace is unpaid (read-only).'
+                  : pinnedContext
+                    ? `Ask about ${pinnedContext.label} or your workspace...`
+                    : 'Ask Jojo, paste text, or request a draft...'
               }
               className="crm-input flex-1 px-3 py-2 text-xs resize-none"
             />
             <Button
               type="button"
               variant="primary"
-              disabled={busy || !providerConfigured || !inputText.trim()}
+              disabled={workspaceReadOnly || busy || !providerConfigured || !inputText.trim()}
               onClick={handleSubmitComposer}
               className="px-3 py-2 text-xs shrink-0"
             >

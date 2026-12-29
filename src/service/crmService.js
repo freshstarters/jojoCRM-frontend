@@ -53,19 +53,14 @@ export function getStageColor(tone, stageName = '') {
   return STAGE_TONE_COLORS[resolved] || '#3b82f6'
 }
 
-export function canUserManageSalesSettings(permissions) {
-  if (!permissions) return false
-  if (permissions.can_manage_sales_settings !== undefined) {
-    return Boolean(permissions.can_manage_sales_settings)
-  }
-  return Boolean(
-    permissions.is_owner ||
-      permissions.switches?.theme_and_layouts ||
-      permissions.switches?.users_and_roles,
-  )
+export const WORKSPACE_UNPAID_TOOLTIP =
+  'Workspace is unpaid (read-only). Complete payment in Settings > Billing to make changes.'
+
+export function isWorkspaceReadOnly(permissions) {
+  return Boolean(permissions?.workspace_read_only)
 }
 
-export function getObjectRights(permissions, objectKey) {
+export function getRawObjectRights(permissions, objectKey) {
   if (permissions?.is_owner) {
     return {
       canCreate: true,
@@ -89,6 +84,31 @@ export function getObjectRights(permissions, objectKey) {
     canUpdate: Boolean(entry.update),
     canDelete: Boolean(entry.delete),
   }
+}
+
+export function canUserManageSalesSettings(permissions) {
+  if (!permissions || isWorkspaceReadOnly(permissions)) return false
+  if (permissions.can_manage_sales_settings !== undefined) {
+    return Boolean(permissions.can_manage_sales_settings)
+  }
+  return Boolean(
+    permissions.is_owner ||
+      permissions.switches?.theme_and_layouts ||
+      permissions.switches?.users_and_roles,
+  )
+}
+
+export function getObjectRights(permissions, objectKey) {
+  const raw = getRawObjectRights(permissions, objectKey)
+  if (isWorkspaceReadOnly(permissions)) {
+    return {
+      canCreate: false,
+      canRead: raw.canRead,
+      canUpdate: false,
+      canDelete: false,
+    }
+  }
+  return raw
 }
 
 export function getFieldRights(permissions, objectKey) {

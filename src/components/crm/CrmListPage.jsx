@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react'
-import { isFieldHidden } from '../../service/crmService.js'
+import {
+  WORKSPACE_UNPAID_TOOLTIP,
+  isFieldHidden,
+  isWorkspaceReadOnly,
+} from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { Checkbox } from '../Checkbox.jsx'
@@ -93,6 +97,7 @@ export function CrmListPage({
   const csvWorkspaceSlug = csvConfig?.workspaceSlug || ''
   const csvObjectKey = csvConfig?.objectKey || ''
   const csvEnabled = Boolean(csvWorkspaceSlug && csvObjectKey)
+  const workspaceReadOnly = isWorkspaceReadOnly(csvConfig?.permissions)
   const canImportCsv =
     csvEnabled &&
     csvConfig?.allowImport !== false &&
@@ -250,7 +255,9 @@ export function CrmListPage({
               data-tooltip={
                 canCreate
                   ? undefined
-                  : `Your ${roleName} role does not have create permission`
+                  : workspaceReadOnly
+                    ? WORKSPACE_UNPAID_TOOLTIP
+                    : `Your ${roleName} role does not have create permission`
               }
               onClick={onCreateClick}
               className="px-3 py-1.5 text-xs flex items-center space-x-1.5"

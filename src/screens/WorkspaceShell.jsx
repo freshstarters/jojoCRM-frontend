@@ -11,6 +11,7 @@ import { ViewSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
+import { UnpaidWorkspaceBanner } from '../components/UnpaidWorkspaceBanner.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import { useMailboxAutoSync } from '../hooks/useMailboxAutoSync.js'
@@ -331,6 +332,7 @@ export function WorkspaceShell({
   workspace,
   user,
   permissions,
+  seatBilling = null,
   permissionsRevision = 0,
   permissionsToast = '',
   onDismissPermissionsToast,
@@ -385,8 +387,28 @@ export function WorkspaceShell({
   const [enrollmentPrefillNonce, setEnrollmentPrefillNonce] = useState(0)
   const [quickCreateRequest, setQuickCreateRequest] = useState(null)
   const [smsWalletSummary, setSmsWalletSummary] = useState(null)
-  const [seatBillingSummary, setSeatBillingSummary] = useState(null)
+  const [seatBillingSummary, setSeatBillingSummary] = useState(() => seatBilling || null)
   const workspaceSlug = workspace?.slug || ''
+
+  useEffect(() => {
+    if (seatBilling && typeof seatBilling === 'object') {
+      setSeatBillingSummary((prev) => ({ ...(prev || {}), ...seatBilling }))
+    }
+  }, [seatBilling])
+
+  const isWorkspaceUnpaid = Boolean(
+    permissions?.workspace_read_only ||
+      seatBillingSummary?.is_unpaid ||
+      seatBillingSummary?.status === 'unpaid' ||
+      seatBilling?.is_unpaid ||
+      seatBilling?.status === 'unpaid',
+  )
+  const canViewBillingTab = Boolean(
+    permissions?.is_owner ||
+      (seatBillingSummary?.can_view_billing_tab ??
+        seatBilling?.can_view_billing_tab ??
+        !seatBillingSummary?.hide_billing_from_non_owners),
+  )
 
   const loadSmsWalletSummary = useCallback(() => {
     if (!workspaceSlug) return
@@ -1043,7 +1065,16 @@ export function WorkspaceShell({
 
         {/* Main Content */}
         <main className="flex-1 pt-3 pb-6 px-3 sm:px-4 w-full">
-          {permissions?.is_owner &&
+          {isWorkspaceUnpaid ? (
+            <UnpaidWorkspaceBanner
+              isOwner={Boolean(permissions?.is_owner)}
+              canViewBillingTab={canViewBillingTab}
+              onBillingPage={resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing'}
+              onOpenBilling={() => selectPane('settings', 'billing')}
+            />
+          ) : null}
+          {!isWorkspaceUnpaid &&
+          permissions?.is_owner &&
           seatBillingSummary?.status === 'pending_setup' &&
           !(resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing') ? (
             <div className="mb-3 rounded-xl border crm-border brand-soft px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -1428,6 +1459,7 @@ export function WorkspaceShell({
         workspaceSlug={workspace?.slug || ''}
         activePane={activePane}
         initialRecordContext={jojoInitialContext}
+        workspaceReadOnly={isWorkspaceUnpaid}
         onClearInitialRecordContext={() => setJojoInitialContext(null)}
         userTimezone={user?.timezone || 'Africa/Accra'}
         onOpenRecord={(objKey, recId) => {

@@ -78,6 +78,9 @@ async function requestJson(path, { method = 'GET', payload, includeCsrf = false 
     invalidateClientCachesForMutation(path, method)
   }
   const data = await response.json().catch(() => ({}))
+  if (response.status === 402 && data?.code === 'workspace_unpaid') {
+    window.dispatchEvent(new CustomEvent('jojocrm:workspace-unpaid', { detail: data }))
+  }
   return { response, data }
 }
 

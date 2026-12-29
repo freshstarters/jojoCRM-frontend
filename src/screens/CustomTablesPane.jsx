@@ -17,6 +17,7 @@ import {
   fetchCrmOptions,
   getCrmRecord,
   isFieldHidden,
+  isWorkspaceReadOnly,
   listCrmRecords,
   updateCrmRecord,
 } from '../service/crmService.js'
@@ -59,11 +60,12 @@ export function CustomTablesPane({
   onSessionExpired,
 }) {
   const workspaceSlug = workspace?.slug || ''
+  const workspaceReadOnly = isWorkspaceReadOnly(permissions)
   const isOwner = Boolean(permissions?.is_owner)
   const schemaRights = permissions?.object_rights?.custom_table || {}
-  const canCreateTable = isOwner || Boolean(schemaRights.create)
-  const canEditTable = isOwner || Boolean(schemaRights.update)
-  const canDeleteTable = isOwner || Boolean(schemaRights.delete)
+  const canCreateTable = !workspaceReadOnly && (isOwner || Boolean(schemaRights.create))
+  const canEditTable = !workspaceReadOnly && (isOwner || Boolean(schemaRights.update))
+  const canDeleteTable = !workspaceReadOnly && (isOwner || Boolean(schemaRights.delete))
 
   const [tablesData, setTablesData] = useState(null)
   const [tablesLoading, setTablesLoading] = useState(true)
@@ -178,9 +180,9 @@ export function CustomTablesPane({
 
   const activeObjRights = permissions?.object_rights?.[activeObjectKey] || {}
   const canReadRows = isOwner || activeObjRights.read !== false
-  const canCreateRows = isOwner || Boolean(activeObjRights.create)
-  const canUpdateRows = isOwner || Boolean(activeObjRights.update)
-  const canDeleteRows = isOwner || Boolean(activeObjRights.delete)
+  const canCreateRows = !workspaceReadOnly && (isOwner || Boolean(activeObjRights.create))
+  const canUpdateRows = !workspaceReadOnly && (isOwner || Boolean(activeObjRights.update))
+  const canDeleteRows = !workspaceReadOnly && (isOwner || Boolean(activeObjRights.delete))
 
   const columns = useMemo(() => {
     const fields = activeTable?.fields || []

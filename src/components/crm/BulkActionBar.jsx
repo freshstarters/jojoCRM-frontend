@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCampaignChannelLabel } from '../../service/campaignService.js'
-import { isFieldEditable, listCrmRecords } from '../../service/crmService.js'
+import {
+  WORKSPACE_UNPAID_TOOLTIP,
+  isFieldEditable,
+  listCrmRecords,
+} from '../../service/crmService.js'
 import { fetchWorkspaceTags } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -52,6 +56,7 @@ export function BulkActionBar({
   error = '',
   notice = '',
   canAddToCampaign = false,
+  workspaceReadOnly = false,
   onClearSelection,
   onRunBulkAction,
 }) {
@@ -62,8 +67,9 @@ export function BulkActionBar({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const count = selectedIds.length
-  const canUpdate = Boolean(rights?.canUpdate)
-  const canDelete = Boolean(rights?.canDelete)
+  const canUpdate = !workspaceReadOnly && Boolean(rights?.canUpdate)
+  const canDelete = !workspaceReadOnly && Boolean(rights?.canDelete)
+  const disabledTooltip = workspaceReadOnly ? WORKSPACE_UNPAID_TOOLTIP : undefined
 
   const canStage =
     objectKey === 'deal' &&
@@ -184,6 +190,11 @@ export function BulkActionBar({
           <span className="text-xs font-semibold text-main num-tabular">
             {count} selected
           </span>
+          {workspaceReadOnly ? (
+            <span className="badge badge-danger text-[10px] py-0 px-1.5" data-tooltip={disabledTooltip}>
+              Bulk actions disabled (unpaid)
+            </span>
+          ) : null}
           <Button
             type="button"
             variant="secondary"

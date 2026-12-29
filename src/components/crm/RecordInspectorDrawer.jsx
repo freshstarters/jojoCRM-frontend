@@ -4,7 +4,11 @@ import {
   resetRecordLayout,
   saveRecordLayout,
 } from '../../service/layoutService.js'
-import { getObjectRights } from '../../service/crmService.js'
+import {
+  WORKSPACE_UNPAID_TOOLTIP,
+  getObjectRights,
+  isWorkspaceReadOnly,
+} from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -100,6 +104,7 @@ export function RecordInspectorDrawer({
     !String(objectKey || '').startsWith('custom_') &&
     getObjectRights(permissions, 'activity').canCreate
   const canSendRecordSms =
+    !isWorkspaceReadOnly(permissions) &&
     Boolean(record?.id) &&
     (objectKey === 'contact' || objectKey === 'lead') &&
     (Boolean(permissions?.is_owner) || getObjectRights(permissions, 'activity').canCreate)
@@ -189,11 +194,12 @@ export function RecordInspectorDrawer({
         footer={
           <div className="flex items-center justify-between gap-2">
             <div>
-              {record && canDelete ? (
+              {record && (canDelete || isWorkspaceReadOnly(permissions)) ? (
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={saving || deleting}
+                  disabled={isWorkspaceReadOnly(permissions) || saving || deleting}
+                  data-tooltip={isWorkspaceReadOnly(permissions) ? WORKSPACE_UNPAID_TOOLTIP : undefined}
                   onClick={() => setDeleteModalOpen(true)}
                   className="px-3 py-1.5 text-xs text-rose-600"
                 >
@@ -211,11 +217,12 @@ export function RecordInspectorDrawer({
               >
                 Close
               </Button>
-              {record && canUpdate ? (
+              {record && (canUpdate || isWorkspaceReadOnly(permissions)) ? (
                 <Button
                   type="button"
                   variant="primary"
-                  disabled={saving || deleting || loading}
+                  disabled={isWorkspaceReadOnly(permissions) || saving || deleting || loading}
+                  data-tooltip={isWorkspaceReadOnly(permissions) ? WORKSPACE_UNPAID_TOOLTIP : undefined}
                   onClick={onSave}
                   className="px-3 py-1.5 text-xs font-medium"
                 >

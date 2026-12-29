@@ -9,6 +9,10 @@ import { AutomationEditorModal } from '../components/automations/AutomationEdito
 import { AutomationInspectorDrawer } from '../components/automations/AutomationInspectorDrawer.jsx'
 import { useToast } from '../hooks/useToast.js'
 import {
+  WORKSPACE_UNPAID_TOOLTIP,
+  isWorkspaceReadOnly,
+} from '../service/crmService.js'
+import {
   createAutomation,
   deleteAutomation,
   fetchAutomationDetail,
@@ -46,7 +50,13 @@ export function AutomationsPane({
   const [runningScheduled, setRunningScheduled] = useState(false)
 
   const slug = workspace?.slug || ''
-  const canManage = Boolean(permissions?.switches?.automations || metadata?.can_manage)
+  const workspaceReadOnly = isWorkspaceReadOnly(permissions)
+  const canManage =
+    !workspaceReadOnly &&
+    Boolean(permissions?.switches?.automations || metadata?.can_manage)
+  const canManageRaw = Boolean(
+    permissions?.switches?.automations || metadata?.can_manage,
+  )
   const canManageUnattendedAgent = Boolean(
     permissions?.is_owner ||
       permissions?.switches?.unattended_agent ||
@@ -294,12 +304,13 @@ export function AutomationsPane({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RefreshButton onClick={loadRules} loading={loading} />
-          {canManage ? (
+          {canManage || (workspaceReadOnly && canManageRaw) ? (
             <>
               <Button
                 type="button"
                 variant="secondary"
-                disabled={runningScheduled}
+                disabled={workspaceReadOnly || runningScheduled}
+                data-tooltip={workspaceReadOnly ? WORKSPACE_UNPAID_TOOLTIP : undefined}
                 onClick={handleRunScheduled}
                 className="px-3 py-1.5 text-xs"
               >
@@ -308,6 +319,8 @@ export function AutomationsPane({
               <Button
                 type="button"
                 variant="primary"
+                disabled={workspaceReadOnly}
+                data-tooltip={workspaceReadOnly ? WORKSPACE_UNPAID_TOOLTIP : undefined}
                 onClick={() => {
                   setEditingRule(null)
                   setEditorOpen(true)

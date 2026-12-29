@@ -300,6 +300,7 @@ function App() {
         ...(nextData.permissions ? { permissions: nextData.permissions } : {}),
         ...(nextPermVer ? { permissions_version: nextPermVer } : {}),
         ...(nextData.user ? { user: { ...prev.user, ...nextData.user } } : {}),
+        ...(nextData.seat_billing ? { seat_billing: { ...(prev.seat_billing || {}), ...nextData.seat_billing } } : {}),
       }
     })
   }
@@ -568,6 +569,7 @@ function App() {
                   role: data.role || prev.role,
                   permissions: data.permissions,
                   permissions_version: nextVersion,
+                  ...(data.seat_billing ? { seat_billing: data.seat_billing } : {}),
                   ...(data.user ? { user: { ...prev.user, ...data.user } } : {}),
                 }
               : data,
@@ -607,6 +609,63 @@ function App() {
       }
     })
 
+    function handleWorkspaceUnpaidEvent(event) {
+      const detail = event?.detail || {}
+      setWorkspaceData((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          permissions: {
+            ...(prev.permissions || {}),
+            workspace_read_only: true,
+          },
+          seat_billing: {
+            ...(prev.seat_billing || {}),
+            status: 'unpaid',
+            is_unpaid: true,
+            read_only: true,
+          },
+        }
+      })
+      if (detail?.error) {
+        showPermissionsToast(detail.error)
+      }
+    }
+
+    function handleSeatBillingUpdatedEvent(event) {
+      const sub = event?.detail
+      if (sub && typeof sub === 'object' && typeof sub.status === 'string') {
+        const nextUnpaid = Boolean(sub.is_unpaid || sub.status === 'unpaid')
+        setWorkspaceData((prev) => {
+          if (!prev) return prev
+          const prevUnpaid = Boolean(
+            prev.permissions?.workspace_read_only ||
+              prev.seat_billing?.is_unpaid ||
+              prev.seat_billing?.status === 'unpaid',
+          )
+          if (prevUnpaid !== nextUnpaid) {
+            setPermissionsRevision((r) => r + 1)
+          }
+          return {
+            ...prev,
+            permissions: {
+              ...(prev.permissions || {}),
+              workspace_read_only: nextUnpaid,
+            },
+            seat_billing: {
+              ...(prev.seat_billing || {}),
+              ...sub,
+              is_unpaid: nextUnpaid,
+              read_only: nextUnpaid,
+            },
+          }
+        })
+      }
+    }
+
+    window.addEventListener('jojocrm:workspace-unpaid', handleWorkspaceUnpaidEvent)
+    window.addEventListener('jojocrm:seat-billing-updated', handleSeatBillingUpdatedEvent)
+
     let lastFocusSyncAt = 0
     function handleFocusOrVisible() {
       if (document.visibilityState === 'visible') {
@@ -627,6 +686,8 @@ function App() {
 
     return () => {
       unsubscribe()
+      window.removeEventListener('jojocrm:workspace-unpaid', handleWorkspaceUnpaidEvent)
+      window.removeEventListener('jojocrm:seat-billing-updated', handleSeatBillingUpdatedEvent)
       window.removeEventListener('focus', handleFocusOrVisible)
       document.removeEventListener('visibilitychange', handleFocusOrVisible)
       window.clearInterval(intervalId)
@@ -822,6 +883,7 @@ function App() {
         }
         user={workspaceData?.user}
         permissions={workspaceData?.permissions}
+        seatBilling={workspaceData?.seat_billing || null}
         permissionsRevision={permissionsRevision}
         permissionsToast={permissionsToast}
         onDismissPermissionsToast={() => setPermissionsToast('')}

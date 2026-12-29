@@ -95,6 +95,7 @@ export function usePaneViewProps({
       error: pane?.bulkError || '',
       notice: pane?.bulkNotice || '',
       canAddToCampaign: Boolean(canAddToCampaign),
+      workspaceReadOnly: Boolean(pane?.rights && !pane.rights.canUpdate && !pane.rights.canDelete && pane.permissions?.workspace_read_only),
       onClearSelection: pane?.clearSelection,
       onRunBulkAction: pane?.runBulkAction,
     }),

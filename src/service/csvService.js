@@ -1,9 +1,14 @@
 import { ensureCsrfToken } from '../utils/api.js'
 import { invalidateClientCachesForMutation } from '../utils/clientCache.js'
-import { getObjectRights } from './crmService.js'
+import {
+  WORKSPACE_UNPAID_TOOLTIP,
+  getObjectRights,
+  isWorkspaceReadOnly,
+} from './crmService.js'
 
 export function canUserImport(permissions, objectKey) {
   if (!permissions || !objectKey) return false
+  if (isWorkspaceReadOnly(permissions)) return false
   const rights = getObjectRights(permissions, objectKey)
   if (!rights.canCreate) return false
   if (permissions.is_owner) return true
@@ -20,6 +25,9 @@ export function canUserExport(permissions, objectKey) {
 
 export function getImportDisabledTooltip(permissions, objectKey, roleName = 'Staff') {
   if (!permissions) return ''
+  if (isWorkspaceReadOnly(permissions)) {
+    return WORKSPACE_UNPAID_TOOLTIP
+  }
   const rights = getObjectRights(permissions, objectKey)
   if (!permissions.is_owner && !permissions.switches?.import) {
     return `Your ${roleName} role does not have the Import switch enabled`
