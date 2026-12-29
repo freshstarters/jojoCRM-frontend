@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPut } from '../utils/api.js'
-import { invalidateWorkspaceClientCache } from '../utils/clientCache.js'
+import { fetchWorkspaceLookupCached, invalidateWorkspaceClientCache } from '../utils/clientCache.js'
 
 const inflightDashboardLayouts = new Map()
 
@@ -49,9 +49,15 @@ export async function saveWorkspaceDashboardLayout(slug, widgets) {
   return result
 }
 
-export function fetchRecordLayout(slug, objectKey) {
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/layouts/records/${encodeURIComponent(objectKey)}/`,
+export function fetchRecordLayout(slug, objectKey, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'recordLayouts',
+    () =>
+      apiGet(
+        `/api/v1/workspaces/${encodeURIComponent(slug)}/layouts/records/${encodeURIComponent(objectKey)}/`,
+      ),
+    { force, subKey: String(objectKey || '') },
   )
 }
 

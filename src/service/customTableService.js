@@ -1,7 +1,13 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
-export function listCustomTables(slug) {
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/custom-tables/`)
+export function listCustomTables(slug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'customTables',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/custom-tables/`),
+    { force, subKey: 'list' },
+  )
 }
 
 export function getCustomTableDetail(slug, tableKey) {

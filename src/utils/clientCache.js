@@ -9,6 +9,12 @@ export const WORKSPACE_CACHE_TTLS = {
   ticketStatuses: 300_000,
   smsWallet: 120_000,
   crmLists: 120_000,
+  crmDetails: 120_000,
+  recordLayouts: 300_000,
+  customTables: 180_000,
+  savedViews: 180_000,
+  automations: 120_000,
+  invoicing: 120_000,
 }
 
 const ALL_LOOKUP_DOMAINS = [
@@ -20,7 +26,24 @@ const ALL_LOOKUP_DOMAINS = [
   'ticketStatuses',
   'smsWallet',
   'crmLists',
+  'crmDetails',
+  'recordLayouts',
+  'customTables',
+  'savedViews',
+  'automations',
+  'invoicing',
 ]
+
+const PREFIX_DOMAINS = new Set([
+  'dashboard',
+  'crmLists',
+  'crmDetails',
+  'recordLayouts',
+  'customTables',
+  'savedViews',
+  'automations',
+  'invoicing',
+])
 
 const tabInstanceId =
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -152,7 +175,7 @@ export function invalidateWorkspaceClientCache(
     const cacheKey = `${normalizedSlug}:${domain}`
     workspaceLookupCache.delete(cacheKey)
     inflightWorkspaceLookups.delete(cacheKey)
-    if (domain === 'dashboard' || domain === 'crmLists') {
+    if (PREFIX_DOMAINS.has(domain)) {
       const prefix = `${cacheKey}:`
       for (const k of [...workspaceLookupCache.keys()]) {
         if (k.startsWith(prefix)) workspaceLookupCache.delete(k)
@@ -226,40 +249,48 @@ export function invalidateClientCachesForMutation(path, method) {
       subPath.includes('/create-invoice')
     const isTicketRelated = subPath.startsWith('/records/ticket')
     if (isLookupTarget) {
-      domains = ['dashboard', 'packs', 'options', 'crmLists']
+      domains = ['dashboard', 'packs', 'options', 'crmLists', 'crmDetails']
     } else if (isInvoiceRelated) {
-      domains = ['dashboard', 'packs', 'invoiceStatuses', 'crmLists']
+      domains = ['dashboard', 'packs', 'invoiceStatuses', 'crmLists', 'crmDetails', 'invoicing']
     } else if (isTicketRelated) {
-      domains = ['dashboard', 'packs', 'ticketStatuses', 'crmLists']
+      domains = ['dashboard', 'packs', 'ticketStatuses', 'crmLists', 'crmDetails']
     } else {
-      domains = ['dashboard', 'packs', 'crmLists']
+      domains = ['dashboard', 'packs', 'crmLists', 'crmDetails']
     }
   } else if (subPath.startsWith('/packs/') || subPath.startsWith('/tables/')) {
-    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists']
+    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists', 'crmDetails', 'customTables', 'recordLayouts']
+  } else if (subPath.startsWith('/custom-tables/')) {
+    domains = ['customTables', 'recordLayouts', 'packs', 'options', 'crmLists', 'crmDetails']
+  } else if (subPath.startsWith('/layouts/')) {
+    domains = ['recordLayouts', 'dashboard']
+  } else if (subPath.startsWith('/saved-views/')) {
+    domains = ['savedViews']
+  } else if (subPath.startsWith('/automations/')) {
+    domains = ['automations']
   } else if (
     subPath.startsWith('/roles/') ||
     subPath.startsWith('/members/') ||
     subPath.startsWith('/invites/')
   ) {
-    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists']
+    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists', 'crmDetails', 'recordLayouts']
   } else if (subPath.startsWith('/pipelines/')) {
-    domains = ['pipelines', 'options', 'dashboard', 'crmLists']
+    domains = ['pipelines', 'options', 'dashboard', 'crmLists', 'crmDetails']
   } else if (subPath.startsWith('/invoice-statuses/')) {
-    domains = ['invoiceStatuses', 'options', 'dashboard', 'crmLists']
+    domains = ['invoiceStatuses', 'options', 'dashboard', 'crmLists', 'crmDetails', 'invoicing']
   } else if (subPath.startsWith('/ticket-statuses/')) {
-    domains = ['ticketStatuses', 'options', 'dashboard', 'crmLists']
+    domains = ['ticketStatuses', 'options', 'dashboard', 'crmLists', 'crmDetails']
   } else if (subPath.startsWith('/warehouses/')) {
-    domains = ['options', 'packs', 'dashboard', 'crmLists']
+    domains = ['options', 'packs', 'dashboard', 'crmLists', 'crmDetails']
   } else if (subPath.startsWith('/inventory/')) {
-    domains = ['packs', 'dashboard', 'crmLists']
+    domains = ['packs', 'dashboard', 'crmLists', 'crmDetails']
   } else if (subPath.startsWith('/customer-subscriptions/')) {
-    domains = ['dashboard', 'packs', 'options', 'invoiceStatuses', 'crmLists']
+    domains = ['dashboard', 'packs', 'options', 'invoiceStatuses', 'crmLists', 'crmDetails', 'invoicing']
   } else if (subPath.startsWith('/sms-wallet/')) {
     domains = ['smsWallet', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/duplicates/') || subPath.startsWith('/ai/') || subPath.startsWith('/tags/')) {
-    domains = ['crmLists', 'dashboard', 'options']
+    domains = ['crmLists', 'crmDetails', 'dashboard', 'options']
   } else if (subPath === '/' || subPath === '') {
-    domains = ['options', 'packs', 'dashboard', 'crmLists']
+    domains = ['options', 'packs', 'dashboard', 'crmLists', 'crmDetails']
   }
 
   invalidateWorkspaceClientCache(slug, domains, { broadcast: true })

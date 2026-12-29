@@ -205,9 +205,15 @@ export function listCrmRecords(slug, objectKey, params = {}, { force = false } =
   )
 }
 
-export function getCrmRecord(slug, objectKey, recordId) {
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/`,
+export function getCrmRecord(slug, objectKey, recordId, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'crmDetails',
+    () =>
+      apiGet(
+        `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/`,
+      ),
+    { force, subKey: `${objectKey}:${recordId}` },
   )
 }
 
