@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-29
+
+### Breaking Changes
+- **Replaced `AiWorkspaceModal` with `JojoChatDrawer` (S7.8)**: Removed `src/components/ai/AiWorkspaceModal.jsx` and replaced it with the frosted right-sidebar `JojoChatDrawer` (`Chat`, `Threads`, `History` subtabs) and `JojoMessageBubble` components wired into `WorkspaceShell.jsx` and `RecordAiAssistModal.jsx` (`936fa63`; `src/components/ai/JojoChatDrawer.jsx`, `src/components/ai/JojoMessageBubble.jsx`, `src/service/aiService.js`, `src/screens/WorkspaceShell.jsx`).
+
+### Added
+- **Workspace Setup Advisor Modal and Onboarding Integration (S7.4)**: Added `WorkspaceSetupAdvisorModal` and `runPublicSetupAdvisor`, wired into `SignupScreen`, `DashboardPane`, `SettingsPacksSection`, and Jojo's setup flows (`6dfbefb`, `a6e7694`; `src/components/ai/WorkspaceSetupAdvisorModal.jsx`, `src/screens/SignupScreen.jsx`, `src/screens/DashboardPane.jsx`, `src/components/SettingsPacksSection.jsx`, `src/service/aiService.js`).
+- **Live Catalog Pack Panes for All 10 Remaining Pack Objects (S7.7)**: Added `CatalogPackPane`, `CatalogPackPanes`, and `catalogPackConfigs.js` delivering live API-backed screens, record links, and schedule agenda views for Suppliers, Purchases (with Receive into Inventory & Create Shipment actions), Shipments, Programs, Enrollments, Memberships (with Renew action), Bookings, Properties, Vehicles, and Assets (`cbfd87e`, `8b934ba`; `src/components/crm/CatalogPackPane.jsx`, `src/screens/CatalogPackPanes.jsx`, `src/utils/catalogPackConfigs.js`, `src/components/crm/RecordLinksSection.jsx`, `src/components/crm/ScheduleAgendaView.jsx`, `src/screens/WorkspaceShell.jsx`, `src/utils/catalog.js`).
+- **AccentOrbPicker, Custom Table Icons, LoadingSpinner, and Reminder Dismissal**: Added `AccentOrbPicker` in `AppearancePopover` and `SettingsAppearanceSection`, custom table icon rendering across `GlobalSearchBar`, `Subtabs`, and `CustomTablesPane`, reusable `LoadingSpinner` with improved `Button` loading states, and `acknowledgeReminder` dismiss/snooze actions in `NotificationCenterPopover` (`a1a263d`, `87e5b12`, `29e4e03`, `d07f639`; `src/components/AccentOrbPicker.jsx`, `src/components/LoadingSpinner.jsx`, `src/components/NotificationCenterPopover.jsx`, `src/service/notificationService.js`).
+
+### Fixed
+- **Expanded Client Cache Domains and Invalidation**: Added `crmDetails`, `recordLayouts`, `customTables`, `savedViews`, `automations`, and `invoicing` client cache domains with prefix invalidation across `clientCache.js`, `crmService.js`, `customTableService.js`, and `layoutService.js` (`48b566e`).
+
+### Documentation & Maintenance
+- **Product specifications, UI template, and changelog sync**: Updated `CHANGELOG.md`, `docs/BACKLOG.md`, `docs/PRD.md`, `docs/SCOPE.md`, and `UI-template/jojocrm_workspace_ui.html` (`cc73af5`, `936fa63`).
+
 ## [2.1.0] - 2026-12-25
 
 ### Added
