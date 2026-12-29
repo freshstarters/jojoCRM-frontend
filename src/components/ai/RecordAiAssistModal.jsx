@@ -183,7 +183,29 @@ export function RecordAiAssistModal({
       subtitle={record.record_code ? `${record.record_code} · Scoped to your permissions` : 'Scoped to your permissions'}
       maxWidthClass="max-w-xl"
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-between gap-2 w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent('jojocrm:open-jojo-chat', {
+                  detail: {
+                    object_key: objectKey,
+                    object_label: objectLabel,
+                    record_id: record.id,
+                    record_code: record.record_code || '',
+                    label: record.display_label || objectLabel,
+                  },
+                }),
+              )
+              onClose?.()
+            }}
+            className="px-3 py-1.5 text-xs flex items-center gap-1.5"
+          >
+            <JojoIcon className="w-3.5 h-3.5" />
+            <span>Continue in Jojo Chat</span>
+          </Button>
           <Button type="button" variant="secondary" onClick={onClose} className="px-4 py-1.5 text-xs">
             Close
           </Button>

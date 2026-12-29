@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '../utils/api.js'
+import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
 
 export function fetchAiAssists(slug) {
   return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/ai/assists/`)
@@ -30,6 +30,44 @@ export function fetchRecordAgentRuns(slug, objectKey, recordId) {
 
 export function runPublicSetupAdvisor(payload) {
   return apiPost('/api/v1/catalog/setup-advisor/', payload)
+}
+
+export function fetchAiConversations(slug) {
+  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/`)
+}
+
+export function createAiConversation(slug, payload = {}) {
+  return apiPost(`/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/`, payload)
+}
+
+export function fetchAiConversationDetail(slug, conversationId) {
+  return apiGet(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/${conversationId}/`,
+  )
+}
+
+export function deleteAiConversation(slug, conversationId) {
+  return apiDelete(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/${conversationId}/`,
+  )
+}
+
+export function updateAiConversationContext(slug, conversationId, payload) {
+  return apiPatch(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/${conversationId}/context/`,
+    payload,
+  )
+}
+
+export function sendAiChatMessage(slug, conversationId, payload) {
+  return apiPost(
+    `/api/v1/workspaces/${encodeURIComponent(slug)}/ai/conversations/${conversationId}/messages/`,
+    payload,
+  )
+}
+
+export function startAiChat(slug, payload) {
+  return apiPost(`/api/v1/workspaces/${encodeURIComponent(slug)}/ai/chat/`, payload)
 }
 
 export const TICKET_SENTIMENT_OPTIONS = ['Positive', 'Neutral', 'Frustrated', 'Negative']

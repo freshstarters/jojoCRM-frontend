@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppearancePopover } from '../components/AppearancePopover.jsx'
 import { AuditLogDrawer } from '../components/AuditLogDrawer.jsx'
-import { AiWorkspaceModal } from '../components/ai/AiWorkspaceModal.jsx'
+import { JojoChatDrawer } from '../components/ai/JojoChatDrawer.jsx'
 import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -350,7 +350,20 @@ export function WorkspaceShell({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [customTablesDropdownOpen, setCustomTablesDropdownOpen] = useState(false)
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false)
-  const [jojoModalOpen, setJojoModalOpen] = useState(false)
+  const [jojoDrawerOpen, setJojoDrawerOpen] = useState(false)
+  const [jojoInitialContext, setJojoInitialContext] = useState(null)
+
+  useEffect(() => {
+    function handleOpenJojoChat(event) {
+      const detail = event?.detail || null
+      if (detail?.object_key && detail?.record_id) {
+        setJojoInitialContext(detail)
+      }
+      setJojoDrawerOpen(true)
+    }
+    window.addEventListener('jojocrm:open-jojo-chat', handleOpenJojoChat)
+    return () => window.removeEventListener('jojocrm:open-jojo-chat', handleOpenJojoChat)
+  }, [])
   const [auditRefreshKey, setAuditRefreshKey] = useState(0)
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -896,7 +909,7 @@ export function WorkspaceShell({
             <Button
               type="button"
               variant="icon"
-              onClick={() => setJojoModalOpen(true)}
+              onClick={() => setJojoDrawerOpen(true)}
               data-tooltip="Jojo"
               aria-label="Jojo"
             >
@@ -1341,10 +1354,13 @@ export function WorkspaceShell({
         onSessionExpired={onSessionExpired}
       />
 
-      <AiWorkspaceModal
-        open={jojoModalOpen}
-        onClose={() => setJojoModalOpen(false)}
+      <JojoChatDrawer
+        open={jojoDrawerOpen}
+        onClose={() => setJojoDrawerOpen(false)}
         workspaceSlug={workspace?.slug || ''}
+        activePane={activePane}
+        initialRecordContext={jojoInitialContext}
+        onClearInitialRecordContext={() => setJojoInitialContext(null)}
         userTimezone={user?.timezone || 'Africa/Accra'}
         onOpenRecord={(objKey, recId) => {
           const subtab = objKey === 'customer_subscription' ? 'subscriptions' : ''
