@@ -1194,4 +1194,206 @@ input[type="number"].crm-input::-webkit-outer-spin-button {
   background-color: #ffffff;
 }
 
+/* ==========================================================================
+   Public Marketing Website — Motion, 3D Depth, Spotlights & View Transitions
+   Strictly anchored to existing light/dark theme tokens (zero sci-fi neon)
+   ========================================================================== */
+
+.mkt-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-text));
+  z-index: 60;
+  transform-origin: left center;
+  transition: width 0.08s linear;
+  pointer-events: none;
+}
+
+.mkt-floating-nav {
+  background-color: var(--bg-sidebar);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+  border-radius: 1.25rem !important;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+[data-theme="dark"] .mkt-floating-nav {
+  box-shadow: 0 18px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Scroll-driven reveal choreography */
+.mkt-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.mkt-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Pointer-tracked spotlight Bento cards */
+.mkt-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+  border-radius: 1.15rem !important;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.28s ease;
+}
+.mkt-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--grad-glow-1),
+    transparent 68%
+  );
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+.mkt-spotlight-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.mkt-spotlight-card:hover::before {
+  opacity: 0.9;
+}
+.mkt-spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Interactive 3D perspective stage */
+.mkt-tilt-stage {
+  perspective: 1300px;
+}
+.mkt-tilt-surface {
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  will-change: transform;
+}
+.mkt-tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    540px circle at var(--gx, 50%) var(--gy, 25%),
+    rgba(255, 255, 255, 0.22),
+    transparent 62%
+  );
+  transition: opacity 0.25s ease;
+}
+[data-theme="dark"] .mkt-tilt-glare {
+  background: radial-gradient(
+    540px circle at var(--gx, 50%) var(--gy, 25%),
+    rgba(255, 255, 255, 0.09),
+    transparent 62%
+  );
+}
+.mkt-tilt-surface:hover .mkt-tilt-glare {
+  opacity: 1;
+}
+.mkt-depth-float {
+  transform: translateZ(24px);
+}
+
+/* Kinetic typography highlight */
+.mkt-kinetic-accent {
+  background: linear-gradient(110deg, var(--brand-primary) 0%, var(--brand-text) 55%, var(--brand-primary) 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mktShimmer 8s linear infinite;
+}
+@keyframes mktShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+.mkt-word-enter {
+  display: inline-block;
+  animation: mktWordIn 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes mktWordIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Magnetic button wrapper */
+.mkt-magnetic {
+  display: inline-flex;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* View Transitions API named stage & smooth crossfade */
+.mkt-vt-stage {
+  view-transition-name: mkt-stage;
+}
+::view-transition-old(mkt-stage) {
+  animation: mktVtOut 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-new(mkt-stage) {
+  animation: mktVtIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mktVtOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-6px) scale(0.99); }
+}
+@keyframes mktVtIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .mkt-spotlight-card,
+  .mkt-tilt-surface,
+  .mkt-magnetic {
+    transition: none !important;
+    transform: none !important;
+  }
+  .mkt-kinetic-accent,
+  .mkt-word-enter {
+    animation: none !important;
+  }
+  ::view-transition-old(mkt-stage),
+  ::view-transition-new(mkt-stage) {
+    animation: none !important;
+  }
+}
+
+
 
