@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppearancePopover } from '../components/AppearancePopover.jsx'
 import { AuditLogDrawer } from '../components/AuditLogDrawer.jsx'
+import { BillingExpiryWarningBanner } from '../components/BillingExpiryWarningBanner.jsx'
 import { JojoChatDrawer } from '../components/ai/JojoChatDrawer.jsx'
 import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { Button } from '../components/Button.jsx'
@@ -10,11 +11,20 @@ import { CustomTableIcon } from '../components/Icons.jsx'
 import { ViewSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { NotificationCenterPopover } from '../components/NotificationCenterPopover.jsx'
+import { OfflineStatusBanner } from '../components/OfflineStatusBanner.jsx'
 import { ThemeToggleButton } from '../components/ThemeToggleButton.jsx'
 import { UnpaidWorkspaceBanner } from '../components/UnpaidWorkspaceBanner.jsx'
 import { UserAvatar } from '../components/UserAvatar.jsx'
 import { WorkspaceLogoMark } from '../components/WorkspaceLogoMark.jsx'
 import { useMailboxAutoSync } from '../hooks/useMailboxAutoSync.js'
+import { fetchAutomations } from '../service/automationService.js'
+import {
+  fetchCrmOptions,
+  fetchDashboardSummary,
+  getObjectRights,
+  listCrmRecords,
+} from '../service/crmService.js'
+import { listCustomTables } from '../service/customTableService.js'
 import {
   fetchSeatBillingOverview,
   formatBillingStatusBadge,
@@ -26,89 +36,146 @@ import {
   resolvePaneState,
 } from '../utils/catalog.js'
 
+const PANE_CHUNK_LOADERS = {
+  accounts: () => import('./AccountsPane.jsx'),
+  activities: () => import('./ActivitiesPane.jsx'),
+  appointments: () => import('./AppointmentsPane.jsx'),
+  automations: () => import('./AutomationsPane.jsx'),
+  campaigns: () => import('./CampaignsPane.jsx'),
+  contacts: () => import('./ContactsPane.jsx'),
+  contracts: () => import('./ContractsPane.jsx'),
+  'custom-tables': () => import('./CustomTablesPane.jsx'),
+  dashboard: () => import('./DashboardPane.jsx'),
+  deals: () => import('./DealsPane.jsx'),
+  jobs: () => import('./JobsPane.jsx'),
+  invoicing: () => import('./InvoicingPane.jsx'),
+  leads: () => import('./LeadsPane.jsx'),
+  policies: () => import('./PoliciesPane.jsx'),
+  products: () => import('./ProductsPane.jsx'),
+  suppliers: () => import('./CatalogPackPanes.jsx'),
+  purchases: () => import('./CatalogPackPanes.jsx'),
+  shipments: () => import('./CatalogPackPanes.jsx'),
+  programs: () => import('./CatalogPackPanes.jsx'),
+  enrollments: () => import('./CatalogPackPanes.jsx'),
+  memberships: () => import('./CatalogPackPanes.jsx'),
+  bookings: () => import('./CatalogPackPanes.jsx'),
+  vehicles: () => import('./CatalogPackPanes.jsx'),
+  properties: () => import('./CatalogPackPanes.jsx'),
+  assets: () => import('./CatalogPackPanes.jsx'),
+  settings: () => import('./SettingsPane.jsx'),
+  tickets: () => import('./TicketsPane.jsx'),
+  visits: () => import('./VisitsPane.jsx'),
+}
+
+const PANE_OBJECT_KEY_MAP = {
+  accounts: 'account',
+  activities: 'activity',
+  appointments: 'appointment',
+  campaigns: 'campaign',
+  contacts: 'contact',
+  contracts: 'contract',
+  deals: 'deal',
+  jobs: 'job',
+  leads: 'lead',
+  policies: 'policy',
+  products: 'product',
+  suppliers: 'supplier',
+  purchases: 'purchase',
+  shipments: 'shipment',
+  programs: 'program',
+  enrollments: 'enrollment',
+  memberships: 'membership',
+  bookings: 'booking',
+  vehicles: 'vehicle',
+  properties: 'property',
+  assets: 'asset',
+  tickets: 'ticket',
+  visits: 'visit',
+}
+
 const AccountsPane = lazy(() =>
-  import('./AccountsPane.jsx').then((m) => ({ default: m.AccountsPane })),
+  PANE_CHUNK_LOADERS.accounts().then((m) => ({ default: m.AccountsPane })),
 )
 const ActivitiesPane = lazy(() =>
-  import('./ActivitiesPane.jsx').then((m) => ({ default: m.ActivitiesPane })),
+  PANE_CHUNK_LOADERS.activities().then((m) => ({ default: m.ActivitiesPane })),
 )
 const AppointmentsPane = lazy(() =>
-  import('./AppointmentsPane.jsx').then((m) => ({ default: m.AppointmentsPane })),
+  PANE_CHUNK_LOADERS.appointments().then((m) => ({ default: m.AppointmentsPane })),
 )
 const AutomationsPane = lazy(() =>
-  import('./AutomationsPane.jsx').then((m) => ({ default: m.AutomationsPane })),
+  PANE_CHUNK_LOADERS.automations().then((m) => ({ default: m.AutomationsPane })),
 )
 const CampaignsPane = lazy(() =>
-  import('./CampaignsPane.jsx').then((m) => ({ default: m.CampaignsPane })),
+  PANE_CHUNK_LOADERS.campaigns().then((m) => ({ default: m.CampaignsPane })),
 )
 const ContactsPane = lazy(() =>
-  import('./ContactsPane.jsx').then((m) => ({ default: m.ContactsPane })),
+  PANE_CHUNK_LOADERS.contacts().then((m) => ({ default: m.ContactsPane })),
 )
 const ContractsPane = lazy(() =>
-  import('./ContractsPane.jsx').then((m) => ({ default: m.ContractsPane })),
+  PANE_CHUNK_LOADERS.contracts().then((m) => ({ default: m.ContractsPane })),
 )
 const CustomTablesPane = lazy(() =>
-  import('./CustomTablesPane.jsx').then((m) => ({ default: m.CustomTablesPane })),
+  PANE_CHUNK_LOADERS['custom-tables']().then((m) => ({ default: m.CustomTablesPane })),
 )
 const DashboardPane = lazy(() =>
-  import('./DashboardPane.jsx').then((m) => ({ default: m.DashboardPane })),
+  PANE_CHUNK_LOADERS.dashboard().then((m) => ({ default: m.DashboardPane })),
 )
 const DealsPane = lazy(() =>
-  import('./DealsPane.jsx').then((m) => ({ default: m.DealsPane })),
+  PANE_CHUNK_LOADERS.deals().then((m) => ({ default: m.DealsPane })),
 )
 const JobsPane = lazy(() =>
-  import('./JobsPane.jsx').then((m) => ({ default: m.JobsPane })),
+  PANE_CHUNK_LOADERS.jobs().then((m) => ({ default: m.JobsPane })),
 )
 const InvoicingPane = lazy(() =>
-  import('./InvoicingPane.jsx').then((m) => ({ default: m.InvoicingPane })),
+  PANE_CHUNK_LOADERS.invoicing().then((m) => ({ default: m.InvoicingPane })),
 )
 const LeadsPane = lazy(() =>
-  import('./LeadsPane.jsx').then((m) => ({ default: m.LeadsPane })),
+  PANE_CHUNK_LOADERS.leads().then((m) => ({ default: m.LeadsPane })),
 )
 const PoliciesPane = lazy(() =>
-  import('./PoliciesPane.jsx').then((m) => ({ default: m.PoliciesPane })),
+  PANE_CHUNK_LOADERS.policies().then((m) => ({ default: m.PoliciesPane })),
 )
 const ProductsPane = lazy(() =>
-  import('./ProductsPane.jsx').then((m) => ({ default: m.ProductsPane })),
+  PANE_CHUNK_LOADERS.products().then((m) => ({ default: m.ProductsPane })),
 )
 const SuppliersPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.SuppliersPane })),
+  PANE_CHUNK_LOADERS.suppliers().then((m) => ({ default: m.SuppliersPane })),
 )
 const PurchasesPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.PurchasesPane })),
+  PANE_CHUNK_LOADERS.purchases().then((m) => ({ default: m.PurchasesPane })),
 )
 const ShipmentsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.ShipmentsPane })),
+  PANE_CHUNK_LOADERS.shipments().then((m) => ({ default: m.ShipmentsPane })),
 )
 const ProgramsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.ProgramsPane })),
+  PANE_CHUNK_LOADERS.programs().then((m) => ({ default: m.ProgramsPane })),
 )
 const EnrollmentsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.EnrollmentsPane })),
+  PANE_CHUNK_LOADERS.enrollments().then((m) => ({ default: m.EnrollmentsPane })),
 )
 const MembershipsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.MembershipsPane })),
+  PANE_CHUNK_LOADERS.memberships().then((m) => ({ default: m.MembershipsPane })),
 )
 const BookingsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.BookingsPane })),
+  PANE_CHUNK_LOADERS.bookings().then((m) => ({ default: m.BookingsPane })),
 )
 const VehiclesPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.VehiclesPane })),
+  PANE_CHUNK_LOADERS.vehicles().then((m) => ({ default: m.VehiclesPane })),
 )
 const PropertiesPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.PropertiesPane })),
+  PANE_CHUNK_LOADERS.properties().then((m) => ({ default: m.PropertiesPane })),
 )
 const AssetsPane = lazy(() =>
-  import('./CatalogPackPanes.jsx').then((m) => ({ default: m.AssetsPane })),
+  PANE_CHUNK_LOADERS.assets().then((m) => ({ default: m.AssetsPane })),
 )
 const SettingsPane = lazy(() =>
-  import('./SettingsPane.jsx').then((m) => ({ default: m.SettingsPane })),
+  PANE_CHUNK_LOADERS.settings().then((m) => ({ default: m.SettingsPane })),
 )
 const TicketsPane = lazy(() =>
-  import('./TicketsPane.jsx').then((m) => ({ default: m.TicketsPane })),
+  PANE_CHUNK_LOADERS.tickets().then((m) => ({ default: m.TicketsPane })),
 )
 const VisitsPane = lazy(() =>
-  import('./VisitsPane.jsx').then((m) => ({ default: m.VisitsPane })),
+  PANE_CHUNK_LOADERS.visits().then((m) => ({ default: m.VisitsPane })),
 )
 
 function SidebarIcon({ id, isActive = false, iconKey = '' }) {
@@ -455,6 +522,7 @@ export function WorkspaceShell({
         if (response.ok && data?.subscription) {
           setSeatBillingSummary({
             ...data.subscription,
+            expiry_warning: data.expiry_warning ?? null,
             active_seat_count: data.seats?.active_seat_count ?? 0,
           })
         }
@@ -496,6 +564,59 @@ export function WorkspaceShell({
     setAuditRefreshKey((prev) => prev + 1)
     setNotificationRefreshKey((prev) => prev + 1)
   }, [])
+
+  const preloadPane = useCallback(
+    (paneId) => {
+      if (!paneId) return
+      const loader = PANE_CHUNK_LOADERS[paneId]
+      if (loader) {
+        loader().catch(() => {})
+      }
+      if (!workspaceSlug || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        return
+      }
+      if (paneId === 'dashboard') {
+        fetchDashboardSummary(workspaceSlug).catch(() => {})
+        return
+      }
+      if (paneId === 'automations') {
+        fetchAutomations(workspaceSlug).catch(() => {})
+        return
+      }
+      if (paneId === 'custom-tables') {
+        listCustomTables(workspaceSlug).catch(() => {})
+        return
+      }
+      const objectKey = PANE_OBJECT_KEY_MAP[paneId]
+      if (objectKey && getObjectRights(permissions, objectKey).canRead) {
+        listCrmRecords(workspaceSlug, objectKey, { page: 1, page_size: 25 }).catch(() => {})
+      }
+    },
+    [workspaceSlug, permissions],
+  )
+
+  useEffect(() => {
+    if (!workspaceSlug) return undefined
+    const warmIdle = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+      fetchCrmOptions(workspaceSlug).catch(() => {})
+      const candidates = ['accounts', 'contacts', 'deals', 'leads', 'invoicing']
+      const enabled = Array.isArray(workspace?.enabled_object_keys)
+        ? new Set(workspace.enabled_object_keys)
+        : null
+      for (const paneId of candidates) {
+        const objKey = PANE_OBJECT_KEY_MAP[paneId]
+        if (enabled && objKey && !enabled.has(objKey)) continue
+        PANE_CHUNK_LOADERS[paneId]?.().catch(() => {})
+      }
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warmIdle, { timeout: 2500 })
+      return () => window.cancelIdleCallback?.(id)
+    }
+    const timer = window.setTimeout(warmIdle, 1500)
+    return () => window.clearTimeout(timer)
+  }, [workspaceSlug, workspace?.enabled_object_keys])
 
   const mailboxConn = user?.mailbox_connection || null
   const isTwoWayAutoSyncEnabled = Boolean(
@@ -789,6 +910,8 @@ export function WorkspaceShell({
                         variant="nav"
                         data-tooltip={item.label}
                         data-nav-pane={item.id}
+                        onMouseEnter={() => preloadPane(item.targetPaneId || item.id)}
+                        onFocus={() => preloadPane(item.targetPaneId || item.id)}
                         onClick={() => {
                           if (hasCustomTableDropdown) {
                             setCustomTablesDropdownOpen((prev) =>
@@ -1088,11 +1211,27 @@ export function WorkspaceShell({
 
         {/* Main Content */}
         <main className="flex-1 pt-3 pb-6 px-3 sm:px-4 w-full">
+          <OfflineStatusBanner
+            workspaceSlug={workspaceSlug}
+            userId={user?.id || ''}
+            onSessionExpired={onSessionExpired}
+            onSynced={() => {
+              setAuditRefreshKey((prev) => prev + 1)
+              setNotificationRefreshKey((prev) => prev + 1)
+            }}
+          />
           {isWorkspaceUnpaid ? (
             <UnpaidWorkspaceBanner
               isOwner={Boolean(permissions?.is_owner)}
               canViewBillingTab={canViewBillingTab}
               unpaidReason={unpaidReason}
+              onBillingPage={resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing'}
+              onOpenBilling={() => selectPane('settings', 'billing')}
+            />
+          ) : null}
+          {!isWorkspaceUnpaid && permissions?.is_owner && seatBillingSummary?.expiry_warning ? (
+            <BillingExpiryWarningBanner
+              warning={seatBillingSummary.expiry_warning}
               onBillingPage={resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing'}
               onOpenBilling={() => selectPane('settings', 'billing')}
             />

@@ -49,6 +49,15 @@ export function verifySeatBillingPayment(workspaceSlug, reference) {
   )
 }
 
+export function getSeatBillingReceiptPdfUrl(
+  workspaceSlug,
+  paymentId,
+  { disposition = 'attachment' } = {},
+) {
+  const qs = disposition === 'inline' ? '?disposition=inline' : ''
+  return `/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/billing/payments/${paymentId}/receipt/${qs}`
+}
+
 export function notifySeatBillingUpdated(detail = null) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(

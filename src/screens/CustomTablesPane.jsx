@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { CustomTableIcon } from '../components/Icons.jsx'
+import { ViewSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
 import { BulkActionBar } from '../components/crm/BulkActionBar.jsx'
 import { CrmListPage, SelectRowCell } from '../components/crm/CrmListPage.jsx'
@@ -616,9 +617,7 @@ export function CustomTablesPane({
   if (tablesLoading && !tablesData) {
     return (
       <section className="max-w-4xl mx-auto my-6">
-        <Card className="p-5">
-          <p className="text-xs text-sub">Loading custom tables...</p>
-        </Card>
+        <ViewSkeleton label="Loading custom tables" />
       </section>
     )
   }

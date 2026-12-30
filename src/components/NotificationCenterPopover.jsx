@@ -403,7 +403,18 @@ export function NotificationCenterPopover({
                     ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div>
-                        {item.target_object_type && item.target_object_id ? (
+                        {item.target_object_type === 'seat_billing' || item.category === 'billing' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpen(false)
+                              onOpenSettingsTab?.('billing')
+                            }}
+                            className="text-[11px] font-medium text-brand hover:underline"
+                          >
+                            Open Billing
+                          </button>
+                        ) : item.target_object_type && item.target_object_id ? (
                           <button
                             type="button"
                             onClick={() =>
@@ -469,6 +480,13 @@ export function NotificationCenterPopover({
                         className="text-[11px] text-sub hover:text-main"
                       >
                         Snooze 1d
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAckReminder(rem, 'snooze', 3)}
+                        className="text-[11px] text-sub hover:text-main"
+                      >
+                        Snooze 3d
                       </button>
                       <button
                         type="button"

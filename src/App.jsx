@@ -3,6 +3,7 @@ import { AuthCardShell } from './components/AuthCardShell.jsx'
 import { Button } from './components/Button.jsx'
 import { CrmTooltipLayer } from './components/CrmTooltipLayer.jsx'
 import { FeedbackNotice } from './components/FeedbackNotice.jsx'
+import { ViewSkeleton } from './components/LoadingSkeleton.jsx'
 import { LoginScreen } from './screens/LoginScreen.jsx'
 import { SignupScreen } from './screens/SignupScreen.jsx'
 import {
@@ -16,6 +17,7 @@ import {
   invalidateWorkspaceClientCache,
   setActiveWorkspaceScope,
 } from './utils/clientCache.js'
+import { clearAllOfflineQueuesForUser } from './utils/offlineQueue.js'
 import {
   INSPECTABLE_OBJECT_PANES,
   buildWorkspacePath,
@@ -533,6 +535,7 @@ function App() {
 
   const handleSessionExpired = useCallback((message = '') => {
     clearWorkspaceClientCaches({ broadcast: false })
+    clearAllOfflineQueuesForUser()
     setWorkspaceData(null)
     setFetchedSlugState({
       slug: null,
@@ -676,6 +679,16 @@ function App() {
     window.addEventListener('jojocrm:workspace-unpaid', handleWorkspaceUnpaidEvent)
     window.addEventListener('jojocrm:seat-billing-updated', handleSeatBillingUpdatedEvent)
 
+    function handleReconnectedEvent(event) {
+      const slug = event?.detail?.workspaceSlug || activeSlug
+      if (slug) {
+        invalidateWorkspaceClientCache(slug)
+      }
+      setPermissionsRevision((prev) => prev + 1)
+      syncLivePermissions({ viaSession: true })
+    }
+    window.addEventListener('jojocrm:reconnected', handleReconnectedEvent)
+
     let lastFocusSyncAt = 0
     function handleFocusOrVisible() {
       if (document.visibilityState === 'visible') {
@@ -698,6 +711,7 @@ function App() {
       unsubscribe()
       window.removeEventListener('jojocrm:workspace-unpaid', handleWorkspaceUnpaidEvent)
       window.removeEventListener('jojocrm:seat-billing-updated', handleSeatBillingUpdatedEvent)
+      window.removeEventListener('jojocrm:reconnected', handleReconnectedEvent)
       window.removeEventListener('focus', handleFocusOrVisible)
       document.removeEventListener('visibilitychange', handleFocusOrVisible)
       window.clearInterval(intervalId)
@@ -706,6 +720,7 @@ function App() {
 
   const handleWorkspaceDeleted = useCallback((message = '') => {
     clearWorkspaceClientCaches({ broadcast: true })
+    clearAllOfflineQueuesForUser()
     setWorkspaceData(null)
     setInitialSignupSession(null)
     setFetchedSlugState({
@@ -730,6 +745,7 @@ function App() {
       // Proceed to login screen even if network fails
     }
     clearWorkspaceClientCaches({ broadcast: true })
+    clearAllOfflineQueuesForUser()
     setWorkspaceData(null)
     setInitialSignupSession(null)
     setFetchedSlugState({
@@ -951,11 +967,9 @@ function App() {
     <>
       <Suspense
         fallback={
-          <AuthCardShell
-            eyebrow="jojoCRM"
-            title="Loading view..."
-            subtitle="Preparing the requested screen."
-          />
+          <div className="min-h-screen w-full p-6 max-w-4xl mx-auto">
+            <ViewSkeleton label="Loading view" />
+          </div>
         }
       >
         {renderContent()}

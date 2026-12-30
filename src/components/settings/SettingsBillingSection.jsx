@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   fetchSeatBillingOverview,
   formatBillingStatusBadge,
+  getSeatBillingReceiptPdfUrl,
   initiateCardSeatPayment,
   initiateMobileMoneyPrepay,
   initiateSeatTrial,
@@ -111,7 +112,11 @@ export function SettingsBillingSection({
       if (data?.subscription?.billing_interval) {
         setMomoInterval(data.subscription.billing_interval)
       }
-      notifySeatBillingUpdated(data?.subscription || null)
+      notifySeatBillingUpdated(
+        data?.subscription
+          ? { ...data.subscription, expiry_warning: data.expiry_warning ?? null }
+          : null,
+      )
       return true
     },
     [onSessionExpired],
@@ -149,7 +154,11 @@ export function SettingsBillingSection({
           }
           if (response.ok) {
             setOverview(data)
-            notifySeatBillingUpdated(data?.subscription || null)
+            notifySeatBillingUpdated(
+        data?.subscription
+          ? { ...data.subscription, expiry_warning: data.expiry_warning ?? null }
+          : null,
+      )
             if (data?.verified) {
               setNotice(data?.message || 'Payment confirmed.')
               onAuditRecorded?.()
@@ -201,7 +210,11 @@ export function SettingsBillingSection({
         return
       }
       setOverview(data)
-      notifySeatBillingUpdated(data?.subscription || null)
+      notifySeatBillingUpdated(
+        data?.subscription
+          ? { ...data.subscription, expiry_warning: data.expiry_warning ?? null }
+          : null,
+      )
       setNotice(successMessage)
       onAuditRecorded?.()
     } catch {
@@ -352,6 +365,13 @@ export function SettingsBillingSection({
       ) : null}
       <FeedbackNotice tone="success" message={notice} />
       <FeedbackNotice tone="danger" message={error} />
+
+      {overview?.expiry_warning && canManage ? (
+        <FeedbackNotice
+          tone={overview.expiry_warning.severity === 'danger' ? 'danger' : 'warn'}
+          message={`${overview.expiry_warning.title}: ${overview.expiry_warning.message}`}
+        />
+      ) : null}
 
       {!billingReady ? (
         <FeedbackNotice
@@ -745,12 +765,17 @@ export function SettingsBillingSection({
                       <th className="py-2 pr-3 font-medium">Seats</th>
                       <th className="py-2 pr-3 font-medium">Amount</th>
                       <th className="py-2 pr-3 font-medium">Status</th>
-                      <th className="py-2 font-medium">Date</th>
+                      <th className="py-2 pr-3 font-medium">Date</th>
+                      <th className="py-2 font-medium text-right">Receipt</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y crm-border">
                     {payments.map((item) => {
                       const badge = paymentStatusBadge(item.status)
+                      const receiptUrl =
+                        item.status === 'succeeded' || item.receipt_available
+                          ? getSeatBillingReceiptPdfUrl(workspaceSlug, item.id)
+                          : ''
                       return (
                         <tr key={item.id}>
                           <td className="py-2.5 pr-3 font-mono text-[11px] text-main">
@@ -781,8 +806,23 @@ export function SettingsBillingSection({
                               </div>
                             ) : null}
                           </td>
-                          <td className="py-2.5 text-sub num-tabular whitespace-nowrap">
+                          <td className="py-2.5 pr-3 text-sub num-tabular whitespace-nowrap">
                             {formatDateTime(item.paid_at || item.created_at, userTimezone)}
+                          </td>
+                          <td className="py-2.5 text-right whitespace-nowrap">
+                            {receiptUrl ? (
+                              <a
+                                href={receiptUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-medium hover:underline"
+                                style={{ color: 'var(--brand-text)' }}
+                              >
+                                Download PDF
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-sub">-</span>
+                            )}
                           </td>
                         </tr>
                       )

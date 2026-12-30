@@ -214,7 +214,15 @@ export function useCrmRecordsPane({
       ...filters,
     }
 
-    listCrmRecords(workspaceSlug, objectKey, params)
+    listCrmRecords(workspaceSlug, objectKey, params, {
+      force: refreshTick > 0,
+      onRevalidated: ({ response, data }) => {
+        if (!cancelled && response?.ok && data) {
+          setLoadError('')
+          setListData(data)
+        }
+      },
+    })
       .then(({ response, data }) => {
         if (cancelled) return
         if (!response.ok) {
@@ -245,7 +253,7 @@ export function useCrmRecordsPane({
     return () => {
       cancelled = true
     }
-  }, [requestKey, workspaceSlug, objectKey, page, effectiveSearch, filters, sortBy, sortDir, onSessionExpired, setPage])
+  }, [requestKey, workspaceSlug, objectKey, page, effectiveSearch, filters, sortBy, sortDir, refreshTick, onSessionExpired, setPage])
 
   useEffect(() => {
     if (!workspaceSlug || !needOptions) return undefined
@@ -297,7 +305,16 @@ export function useCrmRecordsPane({
     let cancelled = false
     const activeKey = inspectRequestKey
 
-    getCrmRecord(workspaceSlug, objectKey, effectiveInspectId)
+    getCrmRecord(workspaceSlug, objectKey, effectiveInspectId, {
+      force: inspectorReloadTick > 0,
+      onRevalidated: ({ response, data }) => {
+        if (!cancelled && response?.ok && data?.record) {
+          setInspectorError('')
+          setActiveRecord(data.record)
+          setActiveRecordPermissions(data.permissions || null)
+        }
+      },
+    })
       .then(({ response, data }) => {
         if (cancelled) return
         if (!response.ok) {
@@ -328,7 +345,7 @@ export function useCrmRecordsPane({
     return () => {
       cancelled = true
     }
-  }, [inspectRequestKey, workspaceSlug, objectKey, effectiveInspectId, onSessionExpired])
+  }, [inspectRequestKey, workspaceSlug, objectKey, effectiveInspectId, inspectorReloadTick, onSessionExpired])
 
   const openInspector = useCallback(
     (recordId) => {

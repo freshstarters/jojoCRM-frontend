@@ -7,6 +7,7 @@ import {
   removeRecordTag,
 } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { ClearFilterIcon } from '../Icons.jsx'
 import { useToast } from '../../hooks/useToast.js'
@@ -269,7 +270,7 @@ export function RecordTagsControl({
 
           <div className="max-h-40 overflow-y-auto space-y-1 border-t crm-border pt-2">
             {loadingTags ? (
-              <p className="text-[11px] text-sub py-1">Loading workspace tags...</p>
+              <CardListSkeleton count={2} label="Loading workspace tags" />
             ) : filteredOptions.length === 0 ? (
               <p className="text-[11px] text-sub py-1">
                 {trimmedQuery ? 'No matching unused tags.' : 'No other workspace tags.'}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
+import { CardListSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { Select } from '../components/Select.jsx'
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection.jsx'
@@ -15,6 +16,7 @@ import { SettingsScriptsSection } from '../components/SettingsScriptsSection.jsx
 import { SettingsTicketStatusesSection } from '../components/SettingsTicketStatusesSection.jsx'
 import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection.jsx'
 import { SettingsBillingSection } from '../components/settings/SettingsBillingSection.jsx'
+import { SettingsActiveSessionsCard } from '../components/settings/SettingsActiveSessionsCard.jsx'
 import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
 import { SettingsNotificationsSection } from '../components/settings/SettingsNotificationsSection.jsx'
 import { SettingsPrivacySection } from '../components/settings/SettingsPrivacySection.jsx'
@@ -536,7 +538,7 @@ export function SettingsPane({
         <>
           {loading && (
             <Card className="p-6">
-              <p className="text-xs text-sub">Loading sign-in settings...</p>
+              <CardListSkeleton count={4} label="Loading sign-in settings" />
             </Card>
           )}
 
@@ -635,6 +637,7 @@ export function SettingsPane({
                   <Button
                     type="submit"
                     variant="primary"
+                    loading={savingTimezone}
                     disabled={savingTimezone}
                     className="px-4 py-2 text-xs font-medium shrink-0"
                   >
@@ -751,6 +754,7 @@ export function SettingsPane({
                     <Button
                       type="submit"
                       variant="primary"
+                      loading={changingPassword}
                       disabled={changingPassword}
                       className="px-4 py-2 text-xs font-medium"
                     >
@@ -768,6 +772,12 @@ export function SettingsPane({
 
               <FeedbackNotice message={actionError} tone="danger" />
               <FeedbackNotice message={actionStatus} tone="success" />
+
+              <SettingsActiveSessionsCard
+                userTimezone={userTimezone}
+                onAuditRecorded={onAuditRecorded}
+                onSessionExpired={onSessionExpired}
+              />
 
               <Card className="p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b crm-border pb-3">
@@ -917,6 +927,7 @@ export function SettingsPane({
               <Button
                 type="submit"
                 variant="primary"
+                loading={registering}
                 disabled={registering}
                 className="px-4 py-2 text-xs font-medium shrink-0"
               >
@@ -954,6 +965,7 @@ export function SettingsPane({
                           <Button
                             type="submit"
                             variant="primary"
+                            loading={isSavingRename}
                             disabled={isSavingRename}
                             className="px-2.5 py-1 text-xs font-medium"
                           >
@@ -1168,6 +1180,7 @@ export function SettingsPane({
               type="button"
               variant="primary"
               className="px-3 py-1.5 text-xs font-semibold"
+              loading={unlinkingProvider}
               disabled={unlinkingProvider}
               onClick={handleConfirmUnlink}
             >

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { fetchWorkspaceTags, getTagBadgeClass } from '../../service/fileAndTagService.js'
 import { Button } from '../Button.jsx'
 import { Checkbox } from '../Checkbox.jsx'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 
 export function TagFilterDropdown({
   workspaceSlug,
@@ -149,7 +150,7 @@ export function TagFilterDropdown({
 
               <div className="max-h-48 overflow-y-auto space-y-1">
                 {loading ? (
-                  <p className="text-[11px] text-sub py-1">Loading tags...</p>
+                  <CardListSkeleton count={2} label="Loading tags" />
                 ) : tags.length === 0 ? (
                   <p className="text-[11px] text-sub py-1">No workspace tags yet.</p>
                 ) : (

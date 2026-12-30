@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { LoadingSpinner } from '../LoadingSpinner.jsx'
 import { listCrmRecords } from '../../service/crmService.js'
 import { Button } from '../Button.jsx'
 import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
@@ -414,8 +415,9 @@ export function RecordRelationPicker({
               {loadError ? (
                 <div className="px-2.5 py-2 text-[11px] text-rose-600">{loadError}</div>
               ) : loading && visiblePageResults.length === 0 ? (
-                <div className="px-2.5 py-2 text-[11px] text-sub">
-                  Loading {objectPluralLabel}...
+                <div className="px-2.5 py-2 text-[11px] text-sub inline-flex items-center gap-2">
+                  <LoadingSpinner size="sm" />
+                  <span>Loading {objectPluralLabel}...</span>
                 </div>
               ) : visiblePageResults.length === 0 && !showSuggested ? (
                 <div className="px-2.5 py-2 text-[11px] text-sub">
