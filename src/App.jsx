@@ -44,6 +44,31 @@ const PrivacyNoticeScreen = lazy(() =>
     default: m.PrivacyNoticeScreen,
   })),
 )
+const PublicHomeScreen = lazy(() =>
+  import('./screens/PublicHomeScreen.jsx').then((m) => ({
+    default: m.PublicHomeScreen,
+  })),
+)
+const PublicAboutScreen = lazy(() =>
+  import('./screens/PublicAboutScreen.jsx').then((m) => ({
+    default: m.PublicAboutScreen,
+  })),
+)
+const PublicPricingScreen = lazy(() =>
+  import('./screens/PublicPricingScreen.jsx').then((m) => ({
+    default: m.PublicPricingScreen,
+  })),
+)
+const PublicFaqScreen = lazy(() =>
+  import('./screens/PublicFaqScreen.jsx').then((m) => ({
+    default: m.PublicFaqScreen,
+  })),
+)
+const PublicContactScreen = lazy(() =>
+  import('./screens/PublicContactScreen.jsx').then((m) => ({
+    default: m.PublicContactScreen,
+  })),
+)
 const VerifyEmailScreen = lazy(() =>
   import('./screens/VerifyEmailScreen.jsx').then((m) => ({
     default: m.VerifyEmailScreen,
@@ -57,6 +82,10 @@ const WorkspaceShell = lazy(() =>
 
 const AUTH_ROUTES = new Set([
   '',
+  'about',
+  'pricing',
+  'faq',
+  'contact',
   'signup',
   'login',
   'privacy',
@@ -66,7 +95,16 @@ const AUTH_ROUTES = new Set([
   'accept-invite',
 ])
 
-const RECOVERY_ROUTES = new Set(['root', 'login', 'signup'])
+const PUBLIC_MARKETING_ROUTES = new Set([
+  'root',
+  'about',
+  'pricing',
+  'faq',
+  'contact',
+  'privacy',
+])
+
+const RECOVERY_ROUTES = new Set(['login', 'signup'])
 
 function safeDecodeSegment(value) {
   try {
@@ -153,6 +191,7 @@ function App() {
     unverifiedEmail: '',
   })
   const [sessionRecoveryChecked, setSessionRecoveryChecked] = useState(false)
+  const [publicSessionChecked, setPublicSessionChecked] = useState(false)
   const [initialSignupSession, setInitialSignupSession] = useState(null)
   const [sessionNotice, setSessionNotice] = useState('')
   const [sessionSuccessNotice, setSessionSuccessNotice] = useState('')
@@ -196,6 +235,8 @@ function App() {
   }, [activeSlug])
 
   const isRecoveryRoute = !activeSlug && RECOVERY_ROUTES.has(routeState.route)
+  const isPublicMarketingRoute =
+    !activeSlug && PUBLIC_MARKETING_ROUTES.has(routeState.route)
   const isAlreadyVerifiedForActiveSlug = Boolean(
     activeSlug &&
       workspaceData?.workspace?.slug === activeSlug &&
@@ -330,6 +371,42 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (
+      !isPublicMarketingRoute ||
+      publicSessionChecked ||
+      (workspaceData?.workspace?.slug && workspaceData?.user?.email_verified)
+    ) {
+      return
+    }
+
+    let cancelled = false
+
+    fetchAuthSession()
+      .then(({ response: res, data: body }) => {
+        if (cancelled) return
+        if (res.ok && body?.authenticated && body?.workspace?.slug) {
+          setWorkspaceData(body)
+          setFetchedSlugState({
+            slug: body.workspace.slug,
+            status: 'open',
+            unverifiedEmail: '',
+            error: '',
+          })
+        }
+        setPublicSessionChecked(true)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPublicSessionChecked(true)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isPublicMarketingRoute, publicSessionChecked, workspaceData])
+
+  useEffect(() => {
     if (!isRecoveryRoute || sessionRecoveryChecked) {
       return
     }
@@ -403,6 +480,16 @@ function App() {
     if (!activeSlug) {
       if (routeState.route === 'login') {
         document.title = 'jojoCRM — Sign In'
+      } else if (routeState.route === 'signup') {
+        document.title = 'jojoCRM — Create Workspace'
+      } else if (routeState.route === 'about') {
+        document.title = 'jojoCRM — About'
+      } else if (routeState.route === 'pricing') {
+        document.title = 'jojoCRM — Pricing (GHS Per-Seat Billing)'
+      } else if (routeState.route === 'faq') {
+        document.title = 'jojoCRM — FAQ'
+      } else if (routeState.route === 'contact') {
+        document.title = 'jojoCRM — Contact'
       } else if (routeState.route === 'privacy') {
         document.title = 'jojoCRM — Privacy Notice & Processing Terms'
       } else if (routeState.route === 'verify-email') {
@@ -414,7 +501,7 @@ function App() {
       } else if (routeState.route === 'accept-invite') {
         document.title = 'jojoCRM — Accept Invitation'
       } else {
-        document.title = 'jojoCRM — Create Workspace'
+        document.title = 'jojoCRM — Ghana-Ready AI CRM'
       }
       return
     }
@@ -755,6 +842,7 @@ function App() {
       error: '',
     })
     setSessionRecoveryChecked(true)
+    setPublicSessionChecked(true)
     setSessionNotice('')
     navigateTo('/login')
   }
@@ -799,6 +887,58 @@ function App() {
           />
         )
       }
+      const authedSlug = workspaceData?.user?.email_verified
+        ? workspaceData?.workspace?.slug || ''
+        : ''
+      const authedName = workspaceData?.user?.email_verified
+        ? workspaceData?.workspace?.name || ''
+        : ''
+
+      if (routeState.route === 'root') {
+        return (
+          <PublicHomeScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'about') {
+        return (
+          <PublicAboutScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'pricing') {
+        return (
+          <PublicPricingScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'faq') {
+        return (
+          <PublicFaqScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'contact') {
+        return (
+          <PublicContactScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
       if (routeState.route === 'login') {
         return (
           <LoginScreen
@@ -813,7 +953,8 @@ function App() {
       if (routeState.route === 'privacy') {
         return (
           <PrivacyNoticeScreen
-            activeWorkspaceSlug={workspaceData?.workspace?.slug || ''}
+            activeWorkspaceSlug={authedSlug}
+            activeWorkspaceName={authedName}
             onNavigate={navigateTo}
           />
         )

@@ -30,18 +30,33 @@ function slugifyWorkspaceName(value) {
     .replace(/-+$/g, '')
 }
 
+function readInitialSignupParams() {
+  if (typeof window === 'undefined') {
+    return { businessType: '', interval: 'monthly', seats: 5 }
+  }
+  const params = new URLSearchParams(window.location.search)
+  const rawInterval = (params.get('interval') || '').trim().toLowerCase()
+  const interval = rawInterval === 'yearly' ? 'yearly' : 'monthly'
+  const rawSeats = parseInt(params.get('seats') || '', 10)
+  const seats =
+    Number.isFinite(rawSeats) && rawSeats >= 1 ? Math.min(10000, rawSeats) : 5
+  const businessType = (params.get('business_type') || '').trim()
+  return { businessType, interval, seats }
+}
+
 export function SignupScreen({
   initialSessionInfo,
   onSignedOut,
   onSignupSuccess,
   onNavigate,
 }) {
+  const initialParams = useMemo(() => readInitialSignupParams(), [])
   const [workspaceName, setWorkspaceName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
-  const [businessType, setBusinessType] = useState('')
-  const [billingInterval, setBillingInterval] = useState('monthly')
-  const [seatCount, setSeatCount] = useState(5)
+  const [businessType, setBusinessType] = useState(initialParams.businessType)
+  const [billingInterval, setBillingInterval] = useState(initialParams.interval)
+  const [seatCount, setSeatCount] = useState(initialParams.seats)
   const [seatPricing, setSeatPricing] = useState(null)
   const [advisorOpen, setAdvisorOpen] = useState(false)
   const [advisorOverrides, setAdvisorOverrides] = useState(null)
@@ -116,6 +131,14 @@ export function SignupScreen({
           return
         }
         setCatalogData(data)
+        if (initialParams.businessType) {
+          const valid = data.business_types.some(
+            (bt) => bt.key === initialParams.businessType,
+          )
+          if (!valid) {
+            setBusinessType('')
+          }
+        }
       } catch {
         if (!cancelled) {
           setCatalogError('Unable to load business types from the server.')
@@ -156,7 +179,7 @@ export function SignupScreen({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [initialParams.businessType])
 
   useEffect(() => {
     if (initialSessionInfo !== undefined) {
@@ -870,6 +893,40 @@ export function SignupScreen({
         >
           Sign in
         </Button>
+      </div>
+      <div className="flex items-center justify-center gap-3 text-[11px] text-sub">
+        <a
+          href="/"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('/')
+          }}
+          className="hover:text-main underline"
+        >
+          Back to Home
+        </a>
+        <span>·</span>
+        <a
+          href="/pricing"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('/pricing')
+          }}
+          className="hover:text-main underline"
+        >
+          Pricing
+        </a>
+        <span>·</span>
+        <a
+          href="/privacy"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('/privacy')
+          }}
+          className="hover:text-main underline"
+        >
+          Privacy Notice
+        </a>
       </div>
 
       <Modal

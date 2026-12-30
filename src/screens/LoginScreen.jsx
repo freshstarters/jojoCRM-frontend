@@ -375,7 +375,18 @@ export function LoginScreen({
             Create workspace
           </Button>
         </div>
-        <div className="text-center text-[11px] text-sub">
+        <div className="flex items-center justify-center gap-3 text-[11px] text-sub">
+          <a
+            href="/"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate('/')
+            }}
+            className="hover:text-main underline"
+          >
+            Back to Home
+          </a>
+          <span>·</span>
           <a
             href="/privacy"
             onClick={(event) => {
