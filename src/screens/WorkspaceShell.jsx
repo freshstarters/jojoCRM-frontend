@@ -388,14 +388,15 @@ export function WorkspaceShell({
   const [enrollmentPrefillNonce, setEnrollmentPrefillNonce] = useState(0)
   const [quickCreateRequest, setQuickCreateRequest] = useState(null)
   const [smsWalletSummary, setSmsWalletSummary] = useState(null)
-  const [seatBillingSummary, setSeatBillingSummary] = useState(() => seatBilling || null)
+  const [liveSeatBilling, setSeatBillingSummary] = useState(null)
   const workspaceSlug = workspace?.slug || ''
 
-  useEffect(() => {
-    if (seatBilling && typeof seatBilling === 'object') {
-      setSeatBillingSummary((prev) => ({ ...(prev || {}), ...seatBilling }))
+  const seatBillingSummary = useMemo(() => {
+    if (seatBilling && liveSeatBilling) {
+      return { ...seatBilling, ...liveSeatBilling }
     }
-  }, [seatBilling])
+    return liveSeatBilling || seatBilling || null
+  }, [seatBilling, liveSeatBilling])
 
   const isWorkspaceUnpaid = Boolean(
     permissions?.workspace_read_only ||
@@ -404,6 +405,27 @@ export function WorkspaceShell({
       seatBilling?.is_unpaid ||
       seatBilling?.status === 'unpaid',
   )
+  const unpaidReason = String(
+    seatBillingSummary?.unpaid_reason || seatBilling?.unpaid_reason || '',
+  )
+  const [clockNowMs, setClockNowMs] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNowMs(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  const setupGraceCountdownText = useMemo(() => {
+    const iso = seatBillingSummary?.setup_grace_ends_at
+    if (!iso) return ''
+    const diffMs = new Date(iso).getTime() - clockNowMs
+    if (!Number.isFinite(diffMs) || diffMs <= 0) return ''
+    const hours = Math.ceil(diffMs / 3_600_000)
+    if (hours >= 48) {
+      const days = Math.floor(hours / 24)
+      const remHours = hours % 24
+      return remHours > 0 ? `${days}d ${remHours}h remaining` : `${days}d remaining`
+    }
+    return `${hours}h remaining`
+  }, [seatBillingSummary?.setup_grace_ends_at, clockNowMs])
   const canViewBillingTab = Boolean(
     permissions?.is_owner ||
       (seatBillingSummary?.can_view_billing_tab ??
@@ -1070,6 +1092,7 @@ export function WorkspaceShell({
             <UnpaidWorkspaceBanner
               isOwner={Boolean(permissions?.is_owner)}
               canViewBillingTab={canViewBillingTab}
+              unpaidReason={unpaidReason}
               onBillingPage={resolvedPane.paneId === 'settings' && resolvedPane.subtab === 'billing'}
               onOpenBilling={() => selectPane('settings', 'billing')}
             />
@@ -1082,6 +1105,11 @@ export function WorkspaceShell({
               <div className="text-body">
                 <span className="font-semibold text-main">Start your 60-day trial:</span>{' '}
                 Authorize a card in Settings &gt; Billing to begin your trial. Your first seat charge runs on day 60.
+                {setupGraceCountdownText ? (
+                  <span className="ml-2 badge badge-warn num-tabular">
+                    {setupGraceCountdownText}
+                  </span>
+                ) : null}
               </div>
               <Button
                 type="button"

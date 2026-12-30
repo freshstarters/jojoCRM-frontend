@@ -1,11 +1,17 @@
 import { apiGet, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
 export function fetchPublicPrivacyNotice() {
   return apiGet('/api/v1/public/privacy-notice/')
 }
 
-export function fetchWorkspacePrivacy(workspaceSlug) {
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/privacy/`)
+export function fetchWorkspacePrivacy(workspaceSlug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    workspaceSlug,
+    'privacy',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/privacy/`),
+    { force },
+  )
 }
 
 function extractDownloadFilename(contentDisposition, fallback) {

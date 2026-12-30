@@ -15,6 +15,8 @@ export const WORKSPACE_CACHE_TTLS = {
   savedViews: 180_000,
   automations: 120_000,
   invoicing: 120_000,
+  billing: 120_000,
+  privacy: 300_000,
 }
 
 const ALL_LOOKUP_DOMAINS = [
@@ -32,6 +34,8 @@ const ALL_LOOKUP_DOMAINS = [
   'savedViews',
   'automations',
   'invoicing',
+  'billing',
+  'privacy',
 ]
 
 const PREFIX_DOMAINS = new Set([
@@ -287,6 +291,11 @@ export function invalidateClientCachesForMutation(path, method) {
     domains = ['dashboard', 'packs', 'options', 'invoiceStatuses', 'crmLists', 'crmDetails', 'invoicing']
   } else if (subPath.startsWith('/sms-wallet/')) {
     domains = ['smsWallet', 'dashboard', 'crmLists']
+  } else if (subPath.startsWith('/billing/')) {
+    domains = ['billing']
+  } else if (subPath.startsWith('/delete')) {
+    clearWorkspaceClientCaches({ broadcast: true })
+    return
   } else if (subPath.startsWith('/duplicates/') || subPath.startsWith('/ai/') || subPath.startsWith('/tags/')) {
     domains = ['crmLists', 'crmDetails', 'dashboard', 'options']
   } else if (subPath === '/' || subPath === '') {

@@ -702,7 +702,7 @@ function App() {
       document.removeEventListener('visibilitychange', handleFocusOrVisible)
       window.clearInterval(intervalId)
     }
-  }, [activeSlug, isAlreadyVerifiedForActiveSlug, syncLivePermissions])
+  }, [activeSlug, isAlreadyVerifiedForActiveSlug, syncLivePermissions, showPermissionsToast])
 
   const handleWorkspaceDeleted = useCallback((message = '') => {
     clearWorkspaceClientCaches({ broadcast: true })

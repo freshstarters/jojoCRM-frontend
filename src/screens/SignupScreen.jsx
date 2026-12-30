@@ -4,6 +4,7 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { Checkbox } from '../components/Checkbox.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
+import { CardListSkeleton } from '../components/LoadingSkeleton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { PrivacyNoticeContent } from '../components/PrivacyNoticeContent.jsx'
 import { Select } from '../components/Select.jsx'
@@ -830,7 +831,7 @@ export function SignupScreen({
               </div>
             </div>
           ) : (
-            <p className="text-sub">Loading hosting regions and active providers...</p>
+            <CardListSkeleton count={1} label="Loading hosting regions and active providers" />
           )}
 
           <div className="pt-1 border-t crm-border">
@@ -851,10 +852,11 @@ export function SignupScreen({
           <Button
             type="submit"
             variant="primary"
+            loading={submitting}
             disabled={submitting || !privacyAccepted}
             className="w-full py-2 text-xs font-medium"
           >
-            {submitting ? 'Checking connection...' : 'Create workspace'}
+            Create workspace
           </Button>
         </div>
       </form>

@@ -14,7 +14,9 @@ import { formatDateTime } from '../../utils/formatters.js'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Modal } from '../Modal.jsx'
+import { NumberInput } from '../NumberInput.jsx'
 import { Select } from '../Select.jsx'
 import { Switch } from '../Switch.jsx'
 
@@ -83,6 +85,7 @@ export function SettingsBillingSection({
   const [error, setError] = useState('')
 
   const [savingSettings, setSavingSettings] = useState(false)
+  const [seatCountDraft, setSeatCountDraft] = useState(null)
   const [startingTrial, setStartingTrial] = useState(false)
   const [startingCardPay, setStartingCardPay] = useState(false)
   const [verifyingRef, setVerifyingRef] = useState(false)
@@ -297,8 +300,8 @@ export function SettingsBillingSection({
 
   if (loading && !overview) {
     return (
-      <Card className="p-6 text-xs text-sub">
-        Loading seat billing status...
+      <Card className="p-6">
+        <CardListSkeleton count={4} label="Loading seat billing status" />
       </Card>
     )
   }
@@ -306,7 +309,7 @@ export function SettingsBillingSection({
   if (loadError) {
     return (
       <Card className="p-6 space-y-3">
-        <FeedbackNotice variant="error">{loadError}</FeedbackNotice>
+        <FeedbackNotice tone="danger" message={loadError} />
         <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={loadOverview}>
           Retry
         </Button>
@@ -345,28 +348,31 @@ export function SettingsBillingSection({
       </div>
 
       {verifyingRef ? (
-        <FeedbackNotice variant="info">
-          Confirming your Paystack payment...
-        </FeedbackNotice>
+        <FeedbackNotice tone="info" message="Confirming your Paystack payment..." />
       ) : null}
-      {notice ? <FeedbackNotice variant="success">{notice}</FeedbackNotice> : null}
-      {error ? <FeedbackNotice variant="error">{error}</FeedbackNotice> : null}
+      <FeedbackNotice tone="success" message={notice} />
+      <FeedbackNotice tone="danger" message={error} />
 
       {!billingReady ? (
-        <FeedbackNotice variant="warning">
-          {!pricing.paystack_configured
-            ? 'Paystack is not configured on this server yet. Add PAYSTACK_SECRET_KEY to enable checkout.'
-            : 'Per-seat GHS pricing is not configured yet. Add SEAT_PRICE_MONTHLY_GHS and SEAT_PRICE_YEARLY_GHS to enable checkout.'}
-        </FeedbackNotice>
+        <FeedbackNotice
+          tone="warn"
+          message={
+            !pricing.paystack_configured
+              ? 'Paystack is not configured on this server yet. Add PAYSTACK_SECRET_KEY to enable checkout.'
+              : 'Per-seat GHS pricing is not configured yet. Add SEAT_PRICE_MONTHLY_GHS and SEAT_PRICE_YEARLY_GHS to enable checkout.'
+          }
+        />
       ) : null}
 
       {sub.last_charge_status === 'failed' && canManage ? (
-        <FeedbackNotice variant="error">
-          Last card charge failed
-          {sub.last_charge_amount_ghs ? ` (${formatGhs(sub.last_charge_amount_ghs)})` : ''}
-          {sub.last_charge_error ? `: ${sub.last_charge_error}` : '.'}{' '}
-          Paystack does not retry a failed card charge. Update your card or pay by mobile money prepay.
-        </FeedbackNotice>
+        <FeedbackNotice
+          tone="danger"
+          message={`Last card charge failed${
+            sub.last_charge_amount_ghs ? ` (${formatGhs(sub.last_charge_amount_ghs)})` : ''
+          }${
+            sub.last_charge_error ? `: ${sub.last_charge_error}` : '.'
+          } Paystack does not retry a failed card charge. Update your card or pay by mobile money prepay.`}
+        />
       ) : null}
 
       {/* Summary KPI Row */}
@@ -492,6 +498,60 @@ export function SettingsBillingSection({
               </div>
             </div>
 
+            <div className="rounded-lg border crm-border p-3.5 flex flex-wrap items-end justify-between gap-3 text-xs">
+              <div className="space-y-0.5 max-w-md">
+                <div className="font-semibold text-main">Selected / Committed Seats</div>
+                <p className="text-sub">
+                  Minimum {Math.max(minSeats, Number(seats.active_seat_count || 0))} seat(s).
+                  You pay for selected seats even if unfilled until lowered here. Inviting users mid-cycle is never blocked.
+                  {Number(seats.period_peak_active_seats || 0) > Number(seats.active_seat_count || 0) ? (
+                    <span className="block mt-1 text-main num-tabular">
+                      Current cycle peak active seats: {seats.period_peak_active_seats} (applies to this cycle&apos;s bill).
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="w-28">
+                  <NumberInput
+                    id="billing-selected-seats-input"
+                    min={String(Math.max(minSeats, Number(seats.active_seat_count || 0)))}
+                    max="10000"
+                    step="1"
+                    value={String(seatCountDraft ?? seats.selected_seat_count ?? minSeats)}
+                    disabled={savingSettings}
+                    onChange={(v) => setSeatCountDraft(v)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={savingSettings}
+                  disabled={
+                    savingSettings ||
+                    seatCountDraft === null ||
+                    Number(seatCountDraft) === Number(seats.selected_seat_count ?? minSeats)
+                  }
+                  onClick={async () => {
+                    const parsed = parseInt(String(seatCountDraft), 10)
+                    const floor = Math.max(minSeats, Number(seats.active_seat_count || 0))
+                    if (!Number.isFinite(parsed) || parsed < floor) {
+                      setError(`Selected seats cannot be lower than ${floor}.`)
+                      return
+                    }
+                    await handleUpdateSettings(
+                      { selected_seat_count: parsed },
+                      `Selected seats updated to ${parsed}. Takes effect on your next charge.`,
+                    )
+                    setSeatCountDraft(null)
+                  }}
+                  className="px-3 py-1.5 text-xs font-medium"
+                >
+                  Save seats
+                </Button>
+              </div>
+            </div>
+
             {sub.status === 'pending_setup' ? (
               <div className="rounded-lg border crm-border p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5 text-xs">
@@ -514,11 +574,12 @@ export function SettingsBillingSection({
                   <Button
                     type="button"
                     variant="primary"
+                    loading={startingTrial}
                     disabled={!billingReady || startingTrial}
                     onClick={handleStartTrial}
                     className="px-3 py-1.5 text-xs font-medium"
                   >
-                    {startingTrial ? 'Redirecting...' : 'Authorize Card & Start Trial'}
+                    Authorize Card & Start Trial
                   </Button>
                 ) : null}
               </div>
@@ -588,11 +649,12 @@ export function SettingsBillingSection({
                 <Button
                   type="button"
                   variant="primary"
+                  loading={startingCardPay}
                   disabled={!billingReady || startingCardPay}
                   onClick={() => handleCardCheckout('pay')}
                   className="px-3 py-1.5 text-xs font-medium"
                 >
-                  {startingCardPay ? 'Redirecting...' : 'Pay by Card'}
+                  Pay by Card
                 </Button>
                 {card.has_card ? (
                   <Button
@@ -756,10 +818,11 @@ export function SettingsBillingSection({
               type="submit"
               form="seat-momo-prepay-form"
               variant="primary"
+              loading={initiatingMomo}
               disabled={initiatingMomo || !billingReady}
               className="px-3 py-1.5 text-xs font-medium"
             >
-              {initiatingMomo ? 'Redirecting to Paystack...' : 'Continue to Paystack'}
+              Continue to Paystack
             </Button>
           </>
         }

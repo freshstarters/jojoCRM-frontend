@@ -9,7 +9,7 @@ import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { Checkbox } from '../Checkbox.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
-import { LoadingSpinner } from '../LoadingSpinner.jsx'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Modal } from '../Modal.jsx'
 import { PrivacyNoticeContent } from '../PrivacyNoticeContent.jsx'
 
@@ -62,7 +62,13 @@ export function SettingsPrivacySection({
   }, [workspaceSlug, onSessionExpired])
 
   useEffect(() => {
-    loadPrivacy()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadPrivacy()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadPrivacy])
 
   const wsPrivacy = privacyData?.workspace_privacy || null
@@ -196,10 +202,7 @@ export function SettingsPrivacySection({
         ) : null}
 
         {loading ? (
-          <div className="crm-subtle p-6 rounded-xl flex items-center justify-center gap-2 text-xs text-sub">
-            <LoadingSpinner />
-            <span>Loading privacy notice...</span>
-          </div>
+          <CardListSkeleton count={4} label="Loading privacy notice" />
         ) : loadError ? (
           <FeedbackNotice tone="danger" message={loadError} />
         ) : (
@@ -282,11 +285,12 @@ export function SettingsPrivacySection({
               <Button
                 type="button"
                 variant="primary"
+                loading={exporting}
                 disabled={exporting}
                 onClick={handleExportWorkspace}
                 className="px-4 py-2 text-xs font-medium shrink-0"
               >
-                {exporting ? 'Preparing archive...' : 'Export workspace (.zip)'}
+                Export workspace (.zip)
               </Button>
             </div>
           </>
@@ -348,11 +352,12 @@ export function SettingsPrivacySection({
             <Button
               type="button"
               variant="primary"
+              loading={deleting}
               disabled={!canSubmitDelete}
               onClick={handleConfirmDelete}
               className="px-4 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 border-red-600 text-white"
             >
-              {deleting ? 'Deleting workspace...' : 'Permanently delete'}
+              Permanently delete
             </Button>
           </>
         }

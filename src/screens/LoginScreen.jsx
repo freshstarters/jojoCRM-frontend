@@ -305,10 +305,11 @@ export function LoginScreen({
             <Button
               type="submit"
               variant="primary"
+              loading={submitting}
               disabled={isBusy}
               className="w-full py-2 text-xs font-medium"
             >
-              {submitting ? 'Signing in...' : 'Sign in with email'}
+              Sign in with email
             </Button>
           </div>
         </form>

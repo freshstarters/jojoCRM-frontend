@@ -617,6 +617,7 @@ export function useCrmRecordsPane({
     loading,
     loadError,
     optionsData,
+    permissions,
     reload,
     reloadOptions,
     inspectorOpen,

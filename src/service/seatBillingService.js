@@ -1,12 +1,16 @@
 import { apiGet, apiPatch, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
 export function fetchPublicSeatPricing() {
   return apiGet('/api/v1/public/seat-pricing/')
 }
 
-export function fetchSeatBillingOverview(workspaceSlug) {
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/billing/`,
+export function fetchSeatBillingOverview(workspaceSlug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    workspaceSlug,
+    'billing',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(workspaceSlug)}/billing/`),
+    { force },
   )
 }
 

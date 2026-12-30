@@ -3,7 +3,7 @@ import { AuthCardHeader } from '../components/AuthCardShell.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
-import { LoadingSpinner } from '../components/LoadingSpinner.jsx'
+import { CardListSkeleton } from '../components/LoadingSkeleton.jsx'
 import { PrivacyNoticeContent } from '../components/PrivacyNoticeContent.jsx'
 import { fetchPublicPrivacyNotice } from '../service/privacyService.js'
 
@@ -14,7 +14,6 @@ export function PrivacyNoticeScreen({ activeWorkspaceSlug = '', onNavigate }) {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     fetchPublicPrivacyNotice()
       .then(({ response, data }) => {
         if (cancelled) return
@@ -48,10 +47,7 @@ export function PrivacyNoticeScreen({ activeWorkspaceSlug = '', onNavigate }) {
         />
 
         {loading ? (
-          <div className="crm-subtle p-6 rounded-xl flex items-center justify-center gap-2 text-xs text-sub">
-            <LoadingSpinner />
-            <span>Loading privacy notice...</span>
-          </div>
+          <CardListSkeleton count={4} label="Loading privacy notice" />
         ) : error ? (
           <FeedbackNotice tone="danger" message={error} />
         ) : (

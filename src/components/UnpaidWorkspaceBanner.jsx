@@ -4,8 +4,11 @@ export function UnpaidWorkspaceBanner({
   isOwner = false,
   canViewBillingTab = false,
   onBillingPage = false,
+  unpaidReason = '',
   onOpenBilling,
 }) {
+  const isSetupGraceExpired = unpaidReason === 'setup_grace_expired'
+
   return (
     <div
       role="alert"
@@ -22,20 +25,24 @@ export function UnpaidWorkspaceBanner({
             Read-only
           </span>
           <span className="font-semibold text-main">
-            Workspace unpaid — editing and sending are paused
+            {isSetupGraceExpired
+              ? 'Setup grace period ended — authorize a card to start your 60-day trial'
+              : 'Workspace unpaid — editing and sending are paused'}
           </span>
         </div>
         <p className="text-sub">
-          You can still sign in, open records, and export data. Creating, editing, deleting,
-          bulk actions, sending messages, automations, scripts, and AI features are disabled
-          until a seat billing payment is completed.
+          {isSetupGraceExpired
+            ? 'Your 48-hour setup window has ended. You can still sign in, open records, and export data. Authorize a card to start your 60-day trial (or prepay via Mobile Money) in Settings > Billing to unlock editing, sending, automations, scripts, and AI features.'
+            : 'You can still sign in, open records, and export data. Creating, editing, deleting, bulk actions, sending messages, automations, scripts, and AI features are disabled until a seat billing payment is completed.'}
         </p>
       </div>
 
       <div className="shrink-0 flex items-center gap-2">
         {onBillingPage ? (
           <span className="text-[11px] font-medium text-main">
-            Complete payment below to restore full access.
+            {isSetupGraceExpired
+              ? 'Complete trial setup or payment below to restore full access.'
+              : 'Complete payment below to restore full access.'}
           </span>
         ) : isOwner || canViewBillingTab ? (
           <Button
