@@ -2,6 +2,7 @@ const CACHE_CHANNEL_NAME = 'jojocrm-cache-sync'
 
 export const WORKSPACE_CACHE_TTLS = {
   dashboard: 120_000,
+  dashboardLayout: 300_000,
   options: 300_000,
   packs: 300_000,
   pipelines: 300_000,
@@ -10,43 +11,38 @@ export const WORKSPACE_CACHE_TTLS = {
   smsWallet: 120_000,
   crmLists: 120_000,
   crmDetails: 120_000,
+  dealsBoard: 120_000,
   recordLayouts: 300_000,
+  recordFiles: 120_000,
+  recordAudit: 120_000,
+  tags: 180_000,
   customTables: 180_000,
   savedViews: 180_000,
   automations: 120_000,
   invoicing: 120_000,
+  inventory: 120_000,
+  warehouses: 300_000,
   billing: 120_000,
   privacy: 300_000,
 }
 
-const ALL_LOOKUP_DOMAINS = [
-  'dashboard',
-  'options',
-  'packs',
-  'pipelines',
-  'invoiceStatuses',
-  'ticketStatuses',
-  'smsWallet',
-  'crmLists',
-  'crmDetails',
-  'recordLayouts',
-  'customTables',
-  'savedViews',
-  'automations',
-  'invoicing',
-  'billing',
-  'privacy',
-]
+const ALL_LOOKUP_DOMAINS = Object.keys(WORKSPACE_CACHE_TTLS)
 
 const PREFIX_DOMAINS = new Set([
   'dashboard',
   'crmLists',
   'crmDetails',
+  'dealsBoard',
   'recordLayouts',
+  'recordFiles',
+  'recordAudit',
+  'tags',
   'customTables',
   'savedViews',
   'automations',
   'invoicing',
+  'inventory',
+  'warehouses',
 ])
 
 const tabInstanceId =
@@ -173,7 +169,8 @@ export function invalidateWorkspaceClientCache(
 ) {
   const normalizedSlug = String(slug || '').trim()
   if (!normalizedSlug) return
-  const targetDomains = Array.isArray(domains) && domains.length > 0 ? domains : ALL_LOOKUP_DOMAINS
+  const targetDomains =
+    Array.isArray(domains) && domains.length > 0 ? domains : ALL_LOOKUP_DOMAINS
 
   for (const domain of targetDomains) {
     const cacheKey = `${normalizedSlug}:${domain}`
@@ -246,49 +243,96 @@ export function invalidateClientCachesForMutation(path, method) {
       subPath.startsWith('/records/account') ||
       subPath.startsWith('/records/contact') ||
       subPath.startsWith('/records/product') ||
+      subPath.startsWith('/records/supplier') ||
+      subPath.startsWith('/records/program') ||
       subPath.includes('/convert')
+    const isDealRelated = subPath.startsWith('/records/deal') || subPath.includes('/convert')
     const isInvoiceRelated =
       subPath.startsWith('/records/invoice') ||
       subPath.startsWith('/records/payment') ||
       subPath.includes('/create-invoice')
     const isTicketRelated = subPath.startsWith('/records/ticket')
-    if (isLookupTarget) {
-      domains = ['dashboard', 'packs', 'options', 'crmLists', 'crmDetails']
+    const isFiles = subPath.includes('/files')
+    const isTags = subPath.includes('/tags')
+
+    if (isFiles) {
+      domains = ['recordFiles', 'crmDetails', 'recordAudit']
+    } else if (isTags) {
+      domains = ['tags', 'crmLists', 'crmDetails', 'recordAudit']
+    } else if (isLookupTarget) {
+      domains = [
+        'dashboard',
+        'packs',
+        'options',
+        'crmLists',
+        'crmDetails',
+        'dealsBoard',
+        'recordAudit',
+        'inventory',
+      ]
     } else if (isInvoiceRelated) {
-      domains = ['dashboard', 'packs', 'invoiceStatuses', 'crmLists', 'crmDetails', 'invoicing']
+      domains = [
+        'dashboard',
+        'packs',
+        'invoiceStatuses',
+        'crmLists',
+        'crmDetails',
+        'invoicing',
+        'inventory',
+        'recordAudit',
+      ]
+    } else if (isDealRelated) {
+      domains = ['dashboard', 'packs', 'crmLists', 'crmDetails', 'dealsBoard', 'recordAudit']
     } else if (isTicketRelated) {
-      domains = ['dashboard', 'packs', 'ticketStatuses', 'crmLists', 'crmDetails']
+      domains = ['dashboard', 'packs', 'ticketStatuses', 'crmLists', 'crmDetails', 'recordAudit']
     } else {
-      domains = ['dashboard', 'packs', 'crmLists', 'crmDetails']
+      domains = ['dashboard', 'packs', 'crmLists', 'crmDetails', 'recordAudit']
     }
   } else if (subPath.startsWith('/packs/') || subPath.startsWith('/tables/')) {
-    domains = ['packs', 'options', 'dashboard', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists', 'crmDetails', 'customTables', 'recordLayouts']
+    domains = ALL_LOOKUP_DOMAINS
   } else if (subPath.startsWith('/custom-tables/')) {
-    domains = ['customTables', 'recordLayouts', 'packs', 'options', 'crmLists', 'crmDetails']
+    domains = [
+      'customTables',
+      'recordLayouts',
+      'packs',
+      'options',
+      'crmLists',
+      'crmDetails',
+      'recordAudit',
+    ]
   } else if (subPath.startsWith('/layouts/')) {
-    domains = ['recordLayouts', 'dashboard']
+    domains = ['recordLayouts', 'dashboardLayout', 'dashboard']
   } else if (subPath.startsWith('/saved-views/')) {
     domains = ['savedViews']
   } else if (subPath.startsWith('/automations/')) {
-    domains = ['automations']
+    domains = ['automations', 'recordAudit']
   } else if (
     subPath.startsWith('/roles/') ||
     subPath.startsWith('/members/') ||
     subPath.startsWith('/invites/')
   ) {
-    domains = ['options', 'dashboard', 'packs', 'pipelines', 'invoiceStatuses', 'ticketStatuses', 'crmLists', 'crmDetails', 'recordLayouts']
+    domains = ALL_LOOKUP_DOMAINS
   } else if (subPath.startsWith('/pipelines/')) {
-    domains = ['pipelines', 'options', 'dashboard', 'crmLists', 'crmDetails']
+    domains = ['pipelines', 'options', 'dashboard', 'crmLists', 'crmDetails', 'dealsBoard']
   } else if (subPath.startsWith('/invoice-statuses/')) {
     domains = ['invoiceStatuses', 'options', 'dashboard', 'crmLists', 'crmDetails', 'invoicing']
   } else if (subPath.startsWith('/ticket-statuses/')) {
     domains = ['ticketStatuses', 'options', 'dashboard', 'crmLists', 'crmDetails']
   } else if (subPath.startsWith('/warehouses/')) {
-    domains = ['options', 'packs', 'dashboard', 'crmLists', 'crmDetails']
+    domains = ['options', 'packs', 'dashboard', 'crmLists', 'crmDetails', 'warehouses', 'inventory']
   } else if (subPath.startsWith('/inventory/')) {
-    domains = ['packs', 'dashboard', 'crmLists', 'crmDetails']
+    domains = ['packs', 'dashboard', 'crmLists', 'crmDetails', 'inventory', 'warehouses']
   } else if (subPath.startsWith('/customer-subscriptions/')) {
-    domains = ['dashboard', 'packs', 'options', 'invoiceStatuses', 'crmLists', 'crmDetails', 'invoicing']
+    domains = [
+      'dashboard',
+      'packs',
+      'options',
+      'invoiceStatuses',
+      'crmLists',
+      'crmDetails',
+      'invoicing',
+      'recordAudit',
+    ]
   } else if (subPath.startsWith('/sms-wallet/')) {
     domains = ['smsWallet', 'dashboard', 'crmLists']
   } else if (subPath.startsWith('/billing/')) {
@@ -296,8 +340,10 @@ export function invalidateClientCachesForMutation(path, method) {
   } else if (subPath.startsWith('/delete')) {
     clearWorkspaceClientCaches({ broadcast: true })
     return
-  } else if (subPath.startsWith('/duplicates/') || subPath.startsWith('/ai/') || subPath.startsWith('/tags/')) {
-    domains = ['crmLists', 'crmDetails', 'dashboard', 'options']
+  } else if (subPath.startsWith('/tags/')) {
+    domains = ['tags', 'crmLists', 'crmDetails', 'recordAudit']
+  } else if (subPath.startsWith('/duplicates/') || subPath.startsWith('/ai/')) {
+    domains = ['crmLists', 'crmDetails', 'dealsBoard', 'dashboard', 'options', 'recordAudit']
   } else if (subPath === '/' || subPath === '') {
     domains = ['options', 'packs', 'dashboard', 'crmLists', 'crmDetails']
   }
@@ -375,43 +421,7 @@ export function deduplicateWorkspaceDetailRequest(slug, fetcher) {
   return promise
 }
 
-export function fetchWorkspaceLookupCached(
-  slug,
-  domain,
-  fetcher,
-  { force = false, ttlMs, subKey = '' } = {},
-) {
-  const normalizedSlug = String(slug || '').trim()
-  if (!normalizedSlug) {
-    return fetcher()
-  }
-  setActiveWorkspaceScope(normalizedSlug)
-
-  const cacheKey = subKey ? `${normalizedSlug}:${domain}:${subKey}` : `${normalizedSlug}:${domain}`
-  const effectiveTtl = ttlMs ?? WORKSPACE_CACHE_TTLS[domain] ?? 15_000
-  const now = Date.now()
-
-  if (!force) {
-    const cached = workspaceLookupCache.get(cacheKey)
-    if (cached && cached.expiresAt > now) {
-      return Promise.resolve({
-        response: cached.response,
-        data: clonePayload(cached.data),
-      })
-    }
-    const inflight = inflightWorkspaceLookups.get(cacheKey)
-    if (inflight) {
-      return inflight.then((result) => ({
-        response: result.response,
-        data: clonePayload(result.data),
-      }))
-    }
-  } else {
-    workspaceLookupCache.delete(cacheKey)
-    inflightWorkspaceLookups.delete(cacheKey)
-    bumpDomainGeneration(normalizedSlug, domain)
-  }
-
+function startLookupFetch(normalizedSlug, domain, cacheKey, fetcher, effectiveTtl, swrWindowMs, onRevalidated) {
   const startSessionGen = sessionGeneration
   const startWorkspaceGen = workspaceGeneration
   const startDomainGen = getDomainGeneration(normalizedSlug, domain)
@@ -426,11 +436,23 @@ export function fetchWorkspaceLookupCached(
         activeWorkspaceSlug === normalizedSlug
 
       if (stillCurrent && result?.response?.ok && result.data !== undefined) {
+        const now = Date.now()
         workspaceLookupCache.set(cacheKey, {
           response: result.response,
           data: clonePayload(result.data),
-          expiresAt: Date.now() + effectiveTtl,
+          expiresAt: now + effectiveTtl,
+          staleUntil: now + effectiveTtl + swrWindowMs,
         })
+        if (typeof onRevalidated === 'function') {
+          try {
+            onRevalidated({
+              response: result.response,
+              data: clonePayload(result.data),
+            })
+          } catch {
+            // Ignore callback errors
+          }
+        }
       }
       return {
         response: result.response,
@@ -445,6 +467,78 @@ export function fetchWorkspaceLookupCached(
 
   inflightWorkspaceLookups.set(cacheKey, promise)
   return promise
+}
+
+export function fetchWorkspaceLookupCached(
+  slug,
+  domain,
+  fetcher,
+  { force = false, ttlMs, staleWhileRevalidateMs, subKey = '', onRevalidated } = {},
+) {
+  const normalizedSlug = String(slug || '').trim()
+  if (!normalizedSlug) {
+    return fetcher()
+  }
+  setActiveWorkspaceScope(normalizedSlug)
+
+  const cacheKey = subKey
+    ? `${normalizedSlug}:${domain}:${subKey}`
+    : `${normalizedSlug}:${domain}`
+  const effectiveTtl = ttlMs ?? WORKSPACE_CACHE_TTLS[domain] ?? 120_000
+  const swrWindowMs = staleWhileRevalidateMs ?? effectiveTtl
+  const now = Date.now()
+
+  if (!force) {
+    const cached = workspaceLookupCache.get(cacheKey)
+    if (cached && cached.expiresAt > now) {
+      return Promise.resolve({
+        response: cached.response,
+        data: clonePayload(cached.data),
+        cacheState: 'fresh',
+      })
+    }
+    // Stale-while-revalidate: serve stale entry immediately and refresh in background.
+    if (cached && cached.staleUntil > now) {
+      if (!inflightWorkspaceLookups.has(cacheKey)) {
+        startLookupFetch(
+          normalizedSlug,
+          domain,
+          cacheKey,
+          fetcher,
+          effectiveTtl,
+          swrWindowMs,
+          onRevalidated,
+        ).catch(() => {})
+      }
+      return Promise.resolve({
+        response: cached.response,
+        data: clonePayload(cached.data),
+        cacheState: 'stale',
+      })
+    }
+    const inflight = inflightWorkspaceLookups.get(cacheKey)
+    if (inflight) {
+      return inflight.then((result) => ({
+        response: result.response,
+        data: clonePayload(result.data),
+        cacheState: 'deduped',
+      }))
+    }
+  } else {
+    workspaceLookupCache.delete(cacheKey)
+    inflightWorkspaceLookups.delete(cacheKey)
+    bumpDomainGeneration(normalizedSlug, domain)
+  }
+
+  return startLookupFetch(
+    normalizedSlug,
+    domain,
+    cacheKey,
+    fetcher,
+    effectiveTtl,
+    swrWindowMs,
+    null,
+  )
 }
 
 export function resetAllClientCachesForTests() {

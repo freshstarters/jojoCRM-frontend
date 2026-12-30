@@ -17,6 +17,7 @@ import {
 } from '../service/crmService.js'
 import {
   clearWorkspaceClientCaches,
+  fetchWorkspaceLookupCached,
   resetAllClientCachesForTests,
   setActiveWorkspaceScope,
 } from './clientCache.js'
@@ -379,4 +380,51 @@ test('prevents delayed in-flight response from old workspace polluting cache aft
   const freshOld = await fetchCrmOptions('ws-old')
   assert.equal(freshOld.data.accounts[0].name, 'Fresh Old')
   assert.equal(callCount, 2)
+})
+
+test('SWR serves stale entry immediately and triggers background revalidation callback', async () => {
+  let hits = 0
+  let revalidatedPayload = null
+  const fetcher = async () => {
+    hits += 1
+    return {
+      response: makeJsonResponse({ version: hits }),
+      data: { version: hits },
+    }
+  }
+
+  const first = await fetchWorkspaceLookupCached('swr-ws', 'tags', fetcher, {
+    ttlMs: 80,
+    staleWhileRevalidateMs: 500,
+    subKey: 'workspace',
+  })
+  assert.equal(first.data.version, 1)
+  assert.equal(hits, 1)
+
+  // Wait past TTL so entry is stale, still within SWR grace window.
+  await new Promise((resolve) => setTimeout(resolve, 100))
+
+  const stale = await fetchWorkspaceLookupCached('swr-ws', 'tags', fetcher, {
+    ttlMs: 80,
+    staleWhileRevalidateMs: 500,
+    subKey: 'workspace',
+    onRevalidated: (fresh) => {
+      revalidatedPayload = fresh.data
+    },
+  })
+  assert.equal(stale.cacheState, 'stale')
+  assert.equal(stale.data.version, 1)
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(hits, 2)
+  assert.deepEqual(revalidatedPayload, { version: 2 })
+
+  // Next read serves the freshly revalidated entry.
+  const fresh = await fetchWorkspaceLookupCached('swr-ws', 'tags', fetcher, {
+    ttlMs: 80,
+    staleWhileRevalidateMs: 500,
+    subKey: 'workspace',
+  })
+  assert.equal(fresh.cacheState, 'fresh')
+  assert.equal(fresh.data.version, 2)
 })

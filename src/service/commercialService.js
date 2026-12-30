@@ -257,13 +257,20 @@ function subscriptionsBase(slug) {
   return `/api/v1/workspaces/${encodeURIComponent(slug)}/customer-subscriptions/`
 }
 
-export function listCustomerSubscriptions(slug, params = {}) {
+export function listCustomerSubscriptions(slug, params = {}, { force = false } = {}) {
   const qs = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') qs.set(key, String(value))
   })
-  const suffix = qs.toString() ? `?${qs.toString()}` : ''
-  return apiGet(`${subscriptionsBase(slug)}${suffix}`)
+  const queryStr = qs.toString()
+  const url = `${subscriptionsBase(slug)}${queryStr ? `?${queryStr}` : ''}`
+  if (params?.q) {
+    return apiGet(url)
+  }
+  return fetchWorkspaceLookupCached(slug, 'invoicing', () => apiGet(url), {
+    force,
+    subKey: `subs:${queryStr || 'default'}`,
+  })
 }
 
 export function getCustomerSubscription(slug, subscriptionId) {

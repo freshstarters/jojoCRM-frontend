@@ -1,5 +1,8 @@
 import { apiDelete, apiGet, apiPost, ensureCsrfToken } from '../utils/api.js'
-import { invalidateClientCachesForMutation } from '../utils/clientCache.js'
+import {
+  fetchWorkspaceLookupCached,
+  invalidateClientCachesForMutation,
+} from '../utils/clientCache.js'
 
 export const TAG_TONES = [
   { value: 'neutral', label: 'Slate' },
@@ -27,9 +30,19 @@ export function formatFileSize(bytes) {
   return `${(num / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export function fetchWorkspaceTags(slug, q = '') {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : ''
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/tags/${qs}`)
+export function fetchWorkspaceTags(slug, q = '', { force = false } = {}) {
+  const cleanQ = String(q || '').trim()
+  const qs = cleanQ ? `?q=${encodeURIComponent(cleanQ)}` : ''
+  const path = `/api/v1/workspaces/${encodeURIComponent(slug)}/tags/${qs}`
+  if (cleanQ) {
+    return apiGet(path)
+  }
+  return fetchWorkspaceLookupCached(
+    slug,
+    'tags',
+    () => apiGet(path),
+    { force, subKey: 'workspace' },
+  )
 }
 
 export function createWorkspaceTag(slug, { name, color = 'neutral' }) {
@@ -43,9 +56,15 @@ export function deleteWorkspaceTag(slug, tagId) {
   return apiDelete(`/api/v1/workspaces/${encodeURIComponent(slug)}/tags/${tagId}/`)
 }
 
-export function fetchRecordTags(slug, objectKey, recordId) {
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/tags/`,
+export function fetchRecordTags(slug, objectKey, recordId, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'tags',
+    () =>
+      apiGet(
+        `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/tags/`,
+      ),
+    { force, subKey: `${objectKey}:${recordId}` },
   )
 }
 
@@ -62,9 +81,15 @@ export function removeRecordTag(slug, objectKey, recordId, tagId) {
   )
 }
 
-export function fetchRecordFiles(slug, objectKey, recordId) {
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/files/`,
+export function fetchRecordFiles(slug, objectKey, recordId, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'recordFiles',
+    () =>
+      apiGet(
+        `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/files/`,
+      ),
+    { force, subKey: `${objectKey}:${recordId}` },
   )
 }
 

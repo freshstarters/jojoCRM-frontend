@@ -1,20 +1,16 @@
 import { apiDelete, apiGet, apiPut } from '../utils/api.js'
 import { fetchWorkspaceLookupCached, invalidateWorkspaceClientCache } from '../utils/clientCache.js'
 
-const inflightDashboardLayouts = new Map()
-
-export function fetchDashboardLayout(slug) {
-  const key = String(slug || '')
-  if (inflightDashboardLayouts.has(key)) {
-    return inflightDashboardLayouts.get(key)
-  }
-  const promise = apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/layouts/dashboard/`,
-  ).finally(() => {
-    inflightDashboardLayouts.delete(key)
-  })
-  inflightDashboardLayouts.set(key, promise)
-  return promise
+export function fetchDashboardLayout(slug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'dashboardLayout',
+    () =>
+      apiGet(
+        `/api/v1/workspaces/${encodeURIComponent(slug)}/layouts/dashboard/`,
+      ),
+    { force },
+  )
 }
 
 export async function saveUserDashboardLayout(slug, widgets) {

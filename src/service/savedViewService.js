@@ -1,7 +1,13 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
-export async function listSavedViews(workspaceSlug, objectKey) {
-  return apiGet(`/api/v1/workspaces/${workspaceSlug}/saved-views/${objectKey}/`)
+export async function listSavedViews(workspaceSlug, objectKey, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    workspaceSlug,
+    'savedViews',
+    () => apiGet(`/api/v1/workspaces/${workspaceSlug}/saved-views/${objectKey}/`),
+    { force, subKey: String(objectKey || '') },
+  )
 }
 
 export async function createSavedView(workspaceSlug, objectKey, payload) {

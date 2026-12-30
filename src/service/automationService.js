@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
 export const TRIGGER_OPTIONS = [
   { value: 'record_created', label: 'Record created' },
@@ -60,8 +61,13 @@ export function getVisibilityLabel(rule) {
   return 'Whole workspace'
 }
 
-export function fetchAutomations(slug) {
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/automations/`)
+export function fetchAutomations(slug, { force = false } = {}) {
+  return fetchWorkspaceLookupCached(
+    slug,
+    'automations',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/automations/`),
+    { force, subKey: 'list' },
+  )
 }
 
 export function fetchAutomationDetail(slug, ruleId) {

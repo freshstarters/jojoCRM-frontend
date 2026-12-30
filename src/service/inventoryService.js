@@ -1,8 +1,14 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../utils/api.js'
+import { fetchWorkspaceLookupCached } from '../utils/clientCache.js'
 
-export function fetchWorkspaceWarehouses(slug, { includeInactive = true } = {}) {
+export function fetchWorkspaceWarehouses(slug, { includeInactive = true, force = false } = {}) {
   const qs = includeInactive ? '' : '?include_inactive=false'
-  return apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/warehouses/${qs}`)
+  return fetchWorkspaceLookupCached(
+    slug,
+    'warehouses',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/warehouses/${qs}`),
+    { force, subKey: includeInactive ? 'all' : 'active' },
+  )
 }
 
 export function createWorkspaceWarehouse(slug, payload) {
@@ -24,7 +30,7 @@ export function deleteWorkspaceWarehouse(slug, warehouseId) {
 
 export function fetchWorkspaceInventoryOverview(
   slug,
-  { warehouseId = '', q = '', lowStockOnly = false, includeInactive = false } = {},
+  { warehouseId = '', q = '', lowStockOnly = false, includeInactive = false, force = false } = {},
 ) {
   const params = new URLSearchParams()
   if (warehouseId && warehouseId !== 'ALL') {
@@ -40,9 +46,14 @@ export function fetchWorkspaceInventoryOverview(
     params.set('include_inactive', 'true')
   }
   const qs = params.toString()
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/inventory/${qs ? `?${qs}` : ''}`,
-  )
+  const url = `/api/v1/workspaces/${encodeURIComponent(slug)}/inventory/${qs ? `?${qs}` : ''}`
+  if (q && q.trim()) {
+    return apiGet(url)
+  }
+  return fetchWorkspaceLookupCached(slug, 'inventory', () => apiGet(url), {
+    force,
+    subKey: `overview:${qs || 'default'}`,
+  })
 }
 
 export function upsertInventoryStock(slug, payload) {
@@ -54,7 +65,7 @@ export function upsertInventoryStock(slug, payload) {
 
 export function fetchStockTransfers(
   slug,
-  { page = 1, pageSize = 20, productId = '', warehouseId = '' } = {},
+  { page = 1, pageSize = 20, productId = '', warehouseId = '', force = false } = {},
 ) {
   const params = new URLSearchParams({
     page: String(page),
@@ -62,8 +73,12 @@ export function fetchStockTransfers(
   })
   if (productId) params.set('product_id', String(productId))
   if (warehouseId && warehouseId !== 'ALL') params.set('warehouse_id', String(warehouseId))
-  return apiGet(
-    `/api/v1/workspaces/${encodeURIComponent(slug)}/inventory/transfers/?${params.toString()}`,
+  const qs = params.toString()
+  return fetchWorkspaceLookupCached(
+    slug,
+    'inventory',
+    () => apiGet(`/api/v1/workspaces/${encodeURIComponent(slug)}/inventory/transfers/?${qs}`),
+    { force, subKey: `transfers:${qs}` },
   )
 }
 

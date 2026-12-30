@@ -207,7 +207,12 @@ export function fetchWorkspacePacks(slug, { force = false } = {}) {
   )
 }
 
-export function listCrmRecords(slug, objectKey, params = {}, { force = false } = {}) {
+export function listCrmRecords(
+  slug,
+  objectKey,
+  params = {},
+  { force = false, onRevalidated } = {},
+) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
@@ -221,11 +226,16 @@ export function listCrmRecords(slug, objectKey, params = {}, { force = false } =
     slug,
     'crmLists',
     () => apiGet(url),
-    { force, subKey: `${objectKey}:${qs}` },
+    { force, subKey: `${objectKey}:${qs}`, onRevalidated },
   )
 }
 
-export function getCrmRecord(slug, objectKey, recordId, { force = false } = {}) {
+export function getCrmRecord(
+  slug,
+  objectKey,
+  recordId,
+  { force = false, onRevalidated } = {},
+) {
   return fetchWorkspaceLookupCached(
     slug,
     'crmDetails',
@@ -233,7 +243,7 @@ export function getCrmRecord(slug, objectKey, recordId, { force = false } = {}) 
       apiGet(
         `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/`,
       ),
-    { force, subKey: `${objectKey}:${recordId}` },
+    { force, subKey: `${objectKey}:${recordId}`, onRevalidated },
   )
 }
 
@@ -417,7 +427,7 @@ export function removePipelineStage(slug, pipelineId, stageId, moveToStageId = n
     : apiDelete(path)
 }
 
-export function fetchDealsBoard(slug, params = {}) {
+export function fetchDealsBoard(slug, params = {}, { force = false } = {}) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
@@ -426,7 +436,14 @@ export function fetchDealsBoard(slug, params = {}) {
   }
   const qs = search.toString()
   const basePath = `/api/v1/workspaces/${encodeURIComponent(slug)}/deals/board/`
-  return apiGet(qs ? `${basePath}?${qs}` : basePath)
+  const url = qs ? `${basePath}?${qs}` : basePath
+  if (params?.q) {
+    return apiGet(url)
+  }
+  return fetchWorkspaceLookupCached(slug, 'dealsBoard', () => apiGet(url), {
+    force,
+    subKey: qs || 'default',
+  })
 }
 
 export function searchWorkspaceRecords(slug, params = {}) {
@@ -453,7 +470,7 @@ export function fetchWorkspaceAudit(slug, params = {}) {
   return apiGet(qs ? `${basePath}?${qs}` : basePath)
 }
 
-export function fetchRecordAudit(slug, objectKey, recordId, params = {}) {
+export function fetchRecordAudit(slug, objectKey, recordId, params = {}, { force = false } = {}) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
@@ -462,5 +479,9 @@ export function fetchRecordAudit(slug, objectKey, recordId, params = {}) {
   }
   const qs = search.toString()
   const basePath = `/api/v1/workspaces/${encodeURIComponent(slug)}/records/${encodeURIComponent(objectKey)}/${recordId}/audit/`
-  return apiGet(qs ? `${basePath}?${qs}` : basePath)
+  const url = qs ? `${basePath}?${qs}` : basePath
+  return fetchWorkspaceLookupCached(slug, 'recordAudit', () => apiGet(url), {
+    force,
+    subKey: `${objectKey}:${recordId}:${qs || 'p1'}`,
+  })
 }
