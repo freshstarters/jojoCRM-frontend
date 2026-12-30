@@ -37,6 +37,11 @@ const ResetPasswordScreen = lazy(() =>
     default: m.ResetPasswordScreen,
   })),
 )
+const PrivacyNoticeScreen = lazy(() =>
+  import('./screens/PrivacyNoticeScreen.jsx').then((m) => ({
+    default: m.PrivacyNoticeScreen,
+  })),
+)
 const VerifyEmailScreen = lazy(() =>
   import('./screens/VerifyEmailScreen.jsx').then((m) => ({
     default: m.VerifyEmailScreen,
@@ -52,6 +57,7 @@ const AUTH_ROUTES = new Set([
   '',
   'signup',
   'login',
+  'privacy',
   'verify-email',
   'forgot-password',
   'reset-password',
@@ -147,6 +153,7 @@ function App() {
   const [sessionRecoveryChecked, setSessionRecoveryChecked] = useState(false)
   const [initialSignupSession, setInitialSignupSession] = useState(null)
   const [sessionNotice, setSessionNotice] = useState('')
+  const [sessionSuccessNotice, setSessionSuccessNotice] = useState('')
   const [resendFeedback, setResendFeedback] = useState('')
   const [resending, setResending] = useState(false)
   const [permissionsRevision, setPermissionsRevision] = useState(0)
@@ -196,6 +203,7 @@ function App() {
   function navigateTo(nextUrl, { replace = false } = {}) {
     setResendFeedback('')
     setSessionNotice('')
+    setSessionSuccessNotice('')
     if (nextUrl !== window.location.pathname + window.location.search) {
       if (replace) {
         window.history.replaceState({}, '', nextUrl)
@@ -393,6 +401,8 @@ function App() {
     if (!activeSlug) {
       if (routeState.route === 'login') {
         document.title = 'jojoCRM — Sign In'
+      } else if (routeState.route === 'privacy') {
+        document.title = 'jojoCRM — Privacy Notice & Processing Terms'
       } else if (routeState.route === 'verify-email') {
         document.title = 'jojoCRM — Verify Email'
       } else if (routeState.route === 'forgot-password') {
@@ -694,6 +704,25 @@ function App() {
     }
   }, [activeSlug, isAlreadyVerifiedForActiveSlug, syncLivePermissions])
 
+  const handleWorkspaceDeleted = useCallback((message = '') => {
+    clearWorkspaceClientCaches({ broadcast: true })
+    setWorkspaceData(null)
+    setInitialSignupSession(null)
+    setFetchedSlugState({
+      slug: null,
+      status: 'idle',
+      unverifiedEmail: '',
+      error: '',
+    })
+    setSessionRecoveryChecked(true)
+    setSessionNotice('')
+    setSessionSuccessNotice(
+      message || 'Your workspace has been permanently deleted.',
+    )
+    window.history.replaceState({}, '', '/login')
+    setRouteState(parseLocation(window.location))
+  }, [])
+
   async function handleLogout() {
     try {
       await apiPost('/api/v1/logout/')
@@ -757,9 +786,18 @@ function App() {
       if (routeState.route === 'login') {
         return (
           <LoginScreen
-            key={sessionNotice || 'login'}
+            key={sessionNotice || sessionSuccessNotice || 'login'}
             initialError={sessionNotice}
+            initialSuccess={sessionSuccessNotice}
             onLoginSuccess={handleAuthenticatedWorkspace}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'privacy') {
+        return (
+          <PrivacyNoticeScreen
+            activeWorkspaceSlug={workspaceData?.workspace?.slug || ''}
             onNavigate={navigateTo}
           />
         )
@@ -902,6 +940,7 @@ function App() {
         onThemeUpdated={handleThemeUpdated}
         errorMessage={effectiveError}
         onLogout={handleLogout}
+        onWorkspaceDeleted={handleWorkspaceDeleted}
         onUserUpdated={handleUserUpdated}
         onSessionExpired={handleSessionExpired}
       />

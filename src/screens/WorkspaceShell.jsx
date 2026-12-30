@@ -350,6 +350,7 @@ export function WorkspaceShell({
   themeData = null,
   onThemeUpdated,
   onLogout,
+  onWorkspaceDeleted,
   onUserUpdated,
   onSessionExpired,
 }) {
@@ -1125,6 +1126,7 @@ export function WorkspaceShell({
               onUserUpdated={onUserUpdated}
               onAuditRecorded={handleAuditRecorded}
               onSessionExpired={onSessionExpired}
+              onWorkspaceDeleted={onWorkspaceDeleted}
             />
           ) : resolvedPane.status === 'active' && resolvedPane.paneId === 'custom-tables' ? (
             <CustomTablesPane

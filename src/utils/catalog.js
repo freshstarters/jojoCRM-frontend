@@ -102,6 +102,7 @@ export function getSettingsTabs(workspace, options = {}) {
   tabs.push({ id: 'sms-wallet', label: 'SMS Wallet' })
   tabs.push({ id: 'whatsapp', label: 'WhatsApp' })
   tabs.push({ id: 'notifications', label: 'Notifications' })
+  tabs.push({ id: 'privacy', label: 'Privacy' })
   tabs.push({ id: 'security', label: 'Account & Security' })
   return tabs
 }

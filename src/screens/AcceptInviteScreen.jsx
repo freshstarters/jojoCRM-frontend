@@ -280,6 +280,18 @@ export function AcceptInviteScreen({ token, onAcceptSuccess, onNavigate }) {
             Sign in
           </Button>
         </div>
+        <div className="text-center text-[11px] text-sub">
+          <a
+            href="/privacy"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate?.('/privacy')
+            }}
+            className="hover:text-main underline"
+          >
+            Privacy Notice &amp; Processing Terms
+          </a>
+        </div>
       </AuthCardShell>
   )
 }

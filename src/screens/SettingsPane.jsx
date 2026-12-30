@@ -17,6 +17,7 @@ import { SettingsWorkspaceSection } from '../components/SettingsWorkspaceSection
 import { SettingsBillingSection } from '../components/settings/SettingsBillingSection.jsx'
 import { SettingsMailboxSection } from '../components/settings/SettingsMailboxSection.jsx'
 import { SettingsNotificationsSection } from '../components/settings/SettingsNotificationsSection.jsx'
+import { SettingsPrivacySection } from '../components/settings/SettingsPrivacySection.jsx'
 import { SettingsSmsWalletSection } from '../components/settings/SettingsSmsWalletSection.jsx'
 import { SettingsWhatsAppSection } from '../components/settings/SettingsWhatsAppSection.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
@@ -68,6 +69,7 @@ export function SettingsPane({
   onAuditRecorded,
   onNotificationsChanged,
   onSessionExpired,
+  onWorkspaceDeleted,
 }) {
   const isOwner = Boolean(permissions?.is_owner || permissions?.can_manage_seat_plan)
   const canViewBilling =
@@ -1130,6 +1132,17 @@ export function SettingsPane({
           workspaceSlug={workspace?.slug || ''}
           onPreferencesChanged={onNotificationsChanged}
           onSessionExpired={onSessionExpired}
+        />
+      )}
+
+      {activeTab === 'privacy' && (
+        <SettingsPrivacySection
+          workspace={workspace}
+          permissions={permissions}
+          userTimezone={user?.timezone || 'Africa/Accra'}
+          onAuditRecorded={onAuditRecorded}
+          onSessionExpired={onSessionExpired}
+          onWorkspaceDeleted={onWorkspaceDeleted}
         />
       )}
 

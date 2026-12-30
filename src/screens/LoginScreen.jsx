@@ -65,7 +65,12 @@ function PasskeyIcon() {
   )
 }
 
-export function LoginScreen({ onLoginSuccess, onNavigate, initialError = '' }) {
+export function LoginScreen({
+  onLoginSuccess,
+  onNavigate,
+  initialError = '',
+  initialSuccess = '',
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errorMessage, setErrorMessage] = useState(() => {
@@ -73,7 +78,7 @@ export function LoginScreen({ onLoginSuccess, onNavigate, initialError = '' }) {
     const params = new URLSearchParams(window.location.search)
     return params.get('auth_error') || ''
   })
-  const [statusMessage, setStatusMessage] = useState('')
+  const [statusMessage, setStatusMessage] = useState(initialSuccess || '')
   const [unverifiedEmail, setUnverifiedEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [activeMethod, setActiveMethod] = useState('')
@@ -368,6 +373,18 @@ export function LoginScreen({ onLoginSuccess, onNavigate, initialError = '' }) {
           >
             Create workspace
           </Button>
+        </div>
+        <div className="text-center text-[11px] text-sub">
+          <a
+            href="/privacy"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate('/privacy')
+            }}
+            className="hover:text-main underline"
+          >
+            Privacy Notice &amp; Processing Terms
+          </a>
         </div>
       </AuthCardShell>
   )

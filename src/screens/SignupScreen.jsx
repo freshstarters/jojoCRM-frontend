@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { AuthCardShell } from '../components/AuthCardShell.jsx'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
+import { Checkbox } from '../components/Checkbox.jsx'
 import { FeedbackNotice } from '../components/FeedbackNotice.jsx'
+import { Modal } from '../components/Modal.jsx'
+import { PrivacyNoticeContent } from '../components/PrivacyNoticeContent.jsx'
 import { Select } from '../components/Select.jsx'
 import { JojoIcon } from '../components/ai/JojoIcon.jsx'
 import { WorkspaceSetupAdvisorModal } from '../components/ai/WorkspaceSetupAdvisorModal.jsx'
+import { fetchPublicPrivacyNotice } from '../service/privacyService.js'
 import { fetchPublicSeatPricing } from '../service/seatBillingService.js'
 import { formatGhs } from '../service/smsWalletService.js'
 import {
@@ -46,6 +50,10 @@ export function SignupScreen({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [privacyNotice, setPrivacyNotice] = useState(null)
+  const [privacyError, setPrivacyError] = useState('')
+  const [privacyModalOpen, setPrivacyModalOpen] = useState(false)
+  const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -129,6 +137,21 @@ export function SignupScreen({
         }
       })
       .catch(() => {})
+    fetchPublicPrivacyNotice()
+      .then(({ response, data }) => {
+        if (cancelled) return
+        if (!response.ok) {
+          setPrivacyError(data?.error || 'Privacy notice is currently unavailable.')
+          return
+        }
+        setPrivacyNotice(data)
+        setPrivacyError('')
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPrivacyError('Could not load the privacy notice from the server.')
+        }
+      })
     return () => {
       cancelled = true
     }
@@ -213,6 +236,10 @@ export function SignupScreen({
       setErrorMessage('Passwords do not match.')
       return
     }
+    if (!privacyAccepted) {
+      setErrorMessage('Please accept the Privacy Notice and Data Processing Terms to continue.')
+      return
+    }
 
     setSubmitting(true)
 
@@ -224,6 +251,8 @@ export function SignupScreen({
         seat_count: effectiveSeatCount,
         email,
         password,
+        privacy_terms_accepted: true,
+        ...(privacyNotice?.version ? { privacy_terms_version: privacyNotice.version } : {}),
       }
       if (advisorOverrides) {
         if (advisorOverrides.contact_label) {
@@ -747,11 +776,82 @@ export function SignupScreen({
           />
         </div>
 
+        <Card variant="subtle" className="p-3 space-y-2.5 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-main">
+              Privacy Notice &amp; Processing Terms
+            </span>
+            <div className="flex items-center gap-2">
+              {privacyNotice ? (
+                <button
+                  type="button"
+                  onClick={() => setPrivacyModalOpen(true)}
+                  className="text-[var(--brand-text)] hover:underline font-medium cursor-pointer"
+                >
+                  Read full terms
+                </button>
+              ) : null}
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sub hover:text-main underline"
+              >
+                Open page
+              </a>
+            </div>
+          </div>
+
+          {privacyError ? (
+            <p className="text-sub leading-relaxed">{privacyError}</p>
+          ) : privacyNotice ? (
+            <div className="space-y-1.5 text-sub leading-relaxed">
+              <p>
+                Database hosted in{' '}
+                <span className="font-medium text-main">
+                  {privacyNotice.hosting?.database_location}
+                </span>
+                . Files (Cloudflare R2) hosted in{' '}
+                <span className="font-medium text-main">
+                  {privacyNotice.hosting?.file_storage_location}
+                </span>
+                . For CRM records, your workspace is the{' '}
+                <span className="font-medium text-main">Data Controller</span> and jojoCRM is the{' '}
+                <span className="font-medium text-main">Data Processor</span> (Ghana Act 843).
+              </p>
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {(privacyNotice.providers || [])
+                  .filter((p) => p.enabled)
+                  .map((p) => (
+                    <span key={p.key} className="badge badge-neutral">
+                      {p.name}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-sub">Loading hosting regions and active providers...</p>
+          )}
+
+          <div className="pt-1 border-t crm-border">
+            <Checkbox
+              id="signupPrivacyAcceptCheckbox"
+              checked={privacyAccepted}
+              disabled={submitting}
+              onChange={(event) => setPrivacyAccepted(event.target.checked)}
+            >
+              <span className="text-[11px] text-body">
+                I have read and accept the Privacy Notice and Data Processing Terms.
+              </span>
+            </Checkbox>
+          </div>
+        </Card>
+
         <div className="pt-1">
           <Button
             type="submit"
             variant="primary"
-            disabled={submitting}
+            disabled={submitting || !privacyAccepted}
             className="w-full py-2 text-xs font-medium"
           >
             {submitting ? 'Checking connection...' : 'Create workspace'}
@@ -769,6 +869,38 @@ export function SignupScreen({
           Sign in
         </Button>
       </div>
+
+      <Modal
+        open={privacyModalOpen}
+        title="Privacy Notice & Data Processing Terms"
+        subtitle="Hosting locations, active sub-processors, Act 843 roles, and export/deletion rights"
+        onClose={() => setPrivacyModalOpen(false)}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setPrivacyModalOpen(false)}
+              className="px-3 py-1.5 text-xs"
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                setPrivacyAccepted(true)
+                setPrivacyModalOpen(false)
+              }}
+              className="px-3 py-1.5 text-xs font-medium"
+            >
+              Accept &amp; close
+            </Button>
+          </>
+        }
+      >
+        <PrivacyNoticeContent notice={privacyNotice} />
+      </Modal>
 
       <WorkspaceSetupAdvisorModal
         open={advisorOpen}
