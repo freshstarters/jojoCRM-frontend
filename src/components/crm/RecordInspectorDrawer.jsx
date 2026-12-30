@@ -221,12 +221,13 @@ export function RecordInspectorDrawer({
                 <Button
                   type="button"
                   variant="primary"
+                  loading={saving}
                   disabled={isWorkspaceReadOnly(permissions) || saving || deleting || loading}
                   data-tooltip={isWorkspaceReadOnly(permissions) ? WORKSPACE_UNPAID_TOOLTIP : undefined}
                   onClick={onSave}
                   className="px-3 py-1.5 text-xs font-medium"
                 >
-                  {saving ? 'Saving...' : `Save ${objectLabel.toLowerCase()}`}
+                  Save {objectLabel.toLowerCase()}
                 </Button>
               ) : null}
             </div>
@@ -451,11 +452,12 @@ export function RecordInspectorDrawer({
             <Button
               type="button"
               variant="primary"
+              loading={deleting}
               disabled={deleting}
               onClick={handleConfirmDelete}
               className="px-3 py-1.5 text-xs font-semibold"
             >
-              {deleting ? 'Deleting...' : `Delete ${objectLabel}`}
+              Delete {objectLabel}
             </Button>
           </>
         }

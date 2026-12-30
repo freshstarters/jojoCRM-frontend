@@ -236,7 +236,7 @@ export function AiConfirmationPanel({
                 {f.type === 'checkbox' ? (
                   <Checkbox
                     checked={Boolean(val)}
-                    onChange={(checked) => setFieldDrafts((prev) => ({ ...prev, [f.key]: checked }))}
+                    onChange={(e) => setFieldDrafts((prev) => ({ ...prev, [f.key]: Boolean(e?.target?.checked) }))}
                     label="Enabled"
                   />
                 ) : hasOptions ? (

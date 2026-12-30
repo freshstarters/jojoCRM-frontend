@@ -7,6 +7,7 @@ import {
 } from '../../service/notificationService.js'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Select } from '../Select.jsx'
 import { Switch } from '../Switch.jsx'
 
@@ -108,7 +109,7 @@ export function SettingsNotificationsSection({
   if (loading) {
     return (
       <Card className="p-6">
-        <p className="text-xs text-sub">Loading notification preferences...</p>
+        <CardListSkeleton count={3} label="Loading notification preferences" />
       </Card>
     )
   }

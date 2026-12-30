@@ -4,6 +4,7 @@ import {
   getTriggerLabel,
   getVisibilityLabel,
 } from '../../service/automationService.js'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Drawer } from '../Drawer.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -248,7 +249,7 @@ export function AutomationInspectorDrawer({
           </div>
 
           {loadingExecutions ? (
-            <p className="text-xs text-sub">Loading execution history...</p>
+            <CardListSkeleton count={3} label="Loading execution history" />
           ) : executions.length === 0 ? (
             <p className="text-xs text-sub">No executions recorded yet.</p>
           ) : (

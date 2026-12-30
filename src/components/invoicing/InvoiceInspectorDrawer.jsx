@@ -178,8 +178,8 @@ export function InvoiceInspectorDrawer({
           ? Number(formValues.shared_role_id)
           : null
     }
-    const res = await pane.saveActiveRecord(payload)
-    if (res.ok) {
+    const ok = await pane.saveInspectorRecord(payload)
+    if (ok) {
       setDraft(null)
       onInvoiceMutated?.()
     }

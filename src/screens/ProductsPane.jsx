@@ -196,8 +196,8 @@ export function ProductsPane({
           ? Number(formValues.shared_role_id)
           : null
     }
-    const res = await pane.saveActiveRecord(payload)
-    if (res.ok) {
+    const ok = await pane.saveInspectorRecord(payload)
+    if (ok) {
       setDraft(null)
     }
   }
@@ -384,10 +384,11 @@ export function ProductsPane({
               type="submit"
               form="create-product-form"
               variant="primary"
+              loading={creating}
               disabled={creating}
               className="px-3 py-1.5 text-xs font-semibold"
             >
-              {creating ? 'Creating...' : 'Create Product'}
+              Create Product
             </Button>
           </>
         }
@@ -459,7 +460,7 @@ export function ProductsPane({
             <Checkbox
               id="new-prod-active"
               checked={Boolean(createForm.is_active)}
-              onChange={(checked) => setCreateForm((f) => ({ ...f, is_active: checked }))}
+              onChange={(e) => setCreateForm((f) => ({ ...f, is_active: Boolean(e?.target?.checked) }))}
               label="Active in catalog"
               disabled={creating || isFieldReadOnly(fr, 'is_active')}
             />
@@ -572,7 +573,7 @@ export function ProductsPane({
           <Checkbox
             id="prod-insp-active"
             checked={Boolean(formValues.is_active)}
-            onChange={(checked) => setDraft({ ...formValues, is_active: checked })}
+            onChange={(e) => setDraft({ ...formValues, is_active: Boolean(e?.target?.checked) })}
             label="Active in catalog"
             disabled={!pane.rights.canUpdate || pane.savingInspector || isFieldReadOnly(fr, 'is_active')}
           />

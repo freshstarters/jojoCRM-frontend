@@ -5,6 +5,7 @@ import {
   updateWorkspaceRole,
 } from '../service/crmService.js'
 import { apiGet, fetchWorkspaceDetail } from '../utils/api.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { Checkbox } from './Checkbox.jsx'
@@ -516,7 +517,7 @@ export function SettingsRolesSection({
 
       {loading && !rolesData ? (
         <Card className="p-5">
-          <p className="text-xs text-sub">Loading workspace roles...</p>
+          <CardListSkeleton count={4} label="Loading workspace roles" />
         </Card>
       ) : null}
 

@@ -15,6 +15,7 @@ import {
   updateWorkspacePipeline,
 } from '../service/crmService.js'
 import { formatGhs } from '../utils/formatters.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -662,7 +663,7 @@ export function SettingsPipelinesSection({
 
       {loading && !pipelinesPayload ? (
         <Card className="p-6">
-          <p className="text-xs text-sub">Loading pipeline settings...</p>
+          <CardListSkeleton count={3} label="Loading pipeline settings" />
         </Card>
       ) : null}
 

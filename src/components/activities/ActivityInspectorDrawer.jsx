@@ -416,8 +416,8 @@ export function ActivityInspectorDrawer({
                 <div className="pt-1">
                   <Checkbox
                     checked={Boolean(values.is_completed)}
-                    onChange={(checked) =>
-                      setDraft((prev) => ({ ...(prev ?? values), is_completed: checked }))
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...(prev ?? values), is_completed: Boolean(e?.target?.checked) }))
                     }
                     disabled={!canUpdate || saving || isFieldReadOnly(fieldRights, 'is_completed')}
                     label="Mark task as completed"

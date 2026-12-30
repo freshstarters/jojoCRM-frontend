@@ -672,8 +672,8 @@ export function InvoicingPane({
             <Checkbox
               id="invoiceIncludeDraftVoidToggle"
               checked={invoicePane.filters.include_draft_void === '1'}
-              onChange={(checked) =>
-                invoicePane.updateFilter('include_draft_void', checked ? '1' : '')
+              onChange={(e) =>
+                invoicePane.updateFilter('include_draft_void', e?.target?.checked ? '1' : '')
               }
               label="Include Draft & Void"
               className="text-xs text-sub whitespace-nowrap"

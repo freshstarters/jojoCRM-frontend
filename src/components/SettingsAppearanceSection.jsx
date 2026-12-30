@@ -12,6 +12,7 @@ import {
   isValidHexColor,
 } from '../utils/theme.js'
 import { AccentOrbPicker } from './AccentOrbPicker.jsx'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -362,7 +363,7 @@ export function SettingsAppearanceSection({
   if (loading && !themeData) {
     return (
       <Card className="p-6">
-        <p className="text-xs text-sub">Loading appearance settings...</p>
+        <CardListSkeleton count={3} label="Loading appearance settings" />
       </Card>
     )
   }

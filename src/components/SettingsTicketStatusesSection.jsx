@@ -10,6 +10,7 @@ import {
   reorderTicketStatuses,
   updateTicketStatus,
 } from '../service/ticketService.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -346,7 +347,7 @@ export function SettingsTicketStatusesSection({
         <FeedbackNotice tone="danger" message={loadError || actionError} />
 
         {loading && !statusData ? (
-          <p className="text-xs text-sub py-4">Loading ticket statuses...</p>
+          <CardListSkeleton count={3} label="Loading ticket statuses" />
         ) : statusData ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

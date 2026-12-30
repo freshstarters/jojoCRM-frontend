@@ -5,6 +5,7 @@ import {
   fetchWorkspaceInventoryOverview,
 } from '../../service/inventoryService.js'
 import { formatDateTime } from '../../utils/formatters.js'
+import { TableSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -465,7 +466,7 @@ export function WarehousesInventorySection({
               </div>
 
               {loading && !overview ? (
-                <p className="text-xs text-sub">Loading inventory levels...</p>
+                <TableSkeleton rows={4} label="Loading inventory levels" />
               ) : products.length === 0 ? (
                 <p className="text-xs text-sub">
                   No products found. Add products in the Products view to track stock.

@@ -609,6 +609,7 @@ export function JojoChatDrawer({
             <Button
               type="button"
               variant="primary"
+              loading={busy && composerMode === 'chat'}
               disabled={workspaceReadOnly || busy || !providerConfigured || !inputText.trim()}
               onClick={handleSubmitComposer}
               className="px-3 py-2 text-xs shrink-0"
@@ -669,11 +670,13 @@ export function JojoChatDrawer({
                 type="button"
                 variant="primary"
                 disabled={
+                  workspaceReadOnly ||
                   busy ||
                   !providerConfigured ||
                   !pastedText.trim() ||
                   (pasteMode === 'update' && (!pasteObject || !pasteRecordId))
                 }
+                loading={busy && composerMode === 'paste_to_record'}
                 onClick={handleSubmitComposer}
                 className="px-3 py-2 text-xs shrink-0"
               >
@@ -728,6 +731,7 @@ export function JojoChatDrawer({
                 type="button"
                 variant="primary"
                 disabled={
+                  workspaceReadOnly ||
                   busy ||
                   !providerConfigured ||
                   !(
@@ -735,6 +739,7 @@ export function JojoChatDrawer({
                     (draftObject && draftRecordId)
                   )
                 }
+                loading={busy && composerMode === 'follow_up_draft'}
                 onClick={handleSubmitComposer}
                 className="px-3 py-1.5 text-xs shrink-0"
               >
@@ -758,7 +763,8 @@ export function JojoChatDrawer({
             <Button
               type="button"
               variant="primary"
-              disabled={busy || !providerConfigured}
+              disabled={workspaceReadOnly || busy || !providerConfigured}
+              loading={busy && composerMode === 'duplicate_suggestions'}
               onClick={handleSubmitComposer}
               className="px-3 py-1.5 text-xs shrink-0"
             >
@@ -785,6 +791,7 @@ export function JojoChatDrawer({
           <Button
             type="button"
             variant="secondary"
+            disabled={workspaceReadOnly}
             onClick={handleNewChat}
             className="px-2.5 py-1 text-[11px]"
           >
@@ -914,7 +921,7 @@ export function JojoChatDrawer({
                           <button
                             key={chip.key}
                             type="button"
-                            disabled={!providerConfigured || busy}
+                            disabled={workspaceReadOnly || !providerConfigured || busy}
                             onClick={() =>
                               sendPayload({
                                 mode: chip.key,
@@ -938,7 +945,7 @@ export function JojoChatDrawer({
                           <button
                             key={qp.id}
                             type="button"
-                            disabled={!providerConfigured || busy}
+                            disabled={workspaceReadOnly || !providerConfigured || busy}
                             onClick={() => sendPayload({ mode: 'chat', message: qp.prompt })}
                             className="px-2.5 py-1.5 rounded-lg border crm-border crm-subtle hover:bg-[var(--brand-soft)] text-[11px] text-main transition-colors disabled:opacity-50"
                           >
@@ -1029,6 +1036,7 @@ export function JojoChatDrawer({
                       <Button
                         type="button"
                         variant="secondary"
+                        disabled={workspaceReadOnly}
                         onClick={() => handleDeleteConversation(conv.id)}
                         className="px-2 py-0.5 text-[10px] shrink-0"
                       >

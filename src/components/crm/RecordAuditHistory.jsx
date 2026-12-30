@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchRecordAudit } from '../../service/crmService.js'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
 import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
@@ -169,7 +170,7 @@ export function RecordAuditHistory({
       <FeedbackNotice tone="danger" message={error} />
 
       {loading && entries.length === 0 ? (
-        <p className="text-xs text-sub">Loading change history...</p>
+        <CardListSkeleton count={2} label="Loading change history" />
       ) : null}
 
       {!loading && !error && entries.length === 0 ? (

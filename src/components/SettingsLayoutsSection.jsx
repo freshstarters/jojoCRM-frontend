@@ -7,6 +7,7 @@ import {
   saveWorkspaceDashboardLayout,
 } from '../service/layoutService.js'
 import { OBJECT_LABELS } from '../utils/catalog.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -188,7 +189,7 @@ export function SettingsLayoutsSection({
         </div>
 
         {loading && !dashLayout ? (
-          <p className="text-xs text-sub">Loading dashboard layout...</p>
+          <CardListSkeleton count={3} label="Loading dashboard layout" />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {(dashLayout?.workspace_default_widgets || []).map((w) => (
@@ -238,7 +239,7 @@ export function SettingsLayoutsSection({
         </div>
 
         {loading && !recLayout ? (
-          <p className="text-xs text-sub">Loading record layout...</p>
+          <CardListSkeleton count={3} label="Loading record layout" />
         ) : (
           <div className="space-y-3">
             {(recLayout?.sections || []).map((sec) => (

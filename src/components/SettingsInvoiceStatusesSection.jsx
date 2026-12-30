@@ -11,6 +11,7 @@ import {
 } from '../service/commercialService.js'
 import { canUserManageSalesSettings } from '../service/crmService.js'
 import { formatGhs } from '../utils/formatters.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { ArrowDownIcon, ArrowUpIcon } from './Icons.jsx'
@@ -369,7 +370,7 @@ export function SettingsInvoiceStatusesSection({
         <FeedbackNotice tone="success" message={actionSuccess} />
 
         {loading && !statusData ? (
-          <p className="text-xs text-sub py-4">Loading invoice statuses...</p>
+          <CardListSkeleton count={3} label="Loading invoice statuses" />
         ) : statusData ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

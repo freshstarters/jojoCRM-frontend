@@ -4,6 +4,7 @@ import {
   deleteScriptAllowlistUrl,
   listScriptAllowlist,
 } from '../service/scriptService.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -226,7 +227,7 @@ export function SettingsScriptsSection({
         ) : null}
 
         {loading ? (
-          <p className="text-xs text-sub">Loading allowlist...</p>
+          <CardListSkeleton count={3} label="Loading allowlist" />
         ) : loadError ? (
           <FeedbackNotice message={loadError} tone="danger" />
         ) : entries.length === 0 ? (

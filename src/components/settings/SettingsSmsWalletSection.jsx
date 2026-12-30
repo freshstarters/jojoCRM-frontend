@@ -13,6 +13,7 @@ import {
   verifySmsWalletTopUp,
 } from '../../service/smsWalletService.js'
 import { formatDateTime } from '../../utils/formatters.js'
+import { TableSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -713,7 +714,7 @@ export function SettingsSmsWalletSection({
 
               <div className="crm-subtle rounded-lg divide-y divide-[var(--border-subtle)] max-h-56 overflow-y-auto">
                 {loadingCandidates ? (
-                  <p className="p-3 text-xs text-sub">Loading recipients...</p>
+                  <TableSkeleton rows={3} label="Loading recipients" />
                 ) : candidateRows.length === 0 ? (
                   <p className="p-3 text-xs text-sub">No matching records found.</p>
                 ) : (

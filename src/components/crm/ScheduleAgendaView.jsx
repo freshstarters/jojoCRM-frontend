@@ -6,6 +6,7 @@ import {
   toDateKeyInTimezone,
 } from '../../utils/agendaRange.js'
 import { formatDateTime } from '../../utils/formatters.js'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { ArrowLeftIcon, ArrowRightIcon } from '../Icons.jsx'
@@ -192,7 +193,7 @@ export function ScheduleAgendaView({
       ) : null}
 
       {loading ? (
-        <Card className="p-6 text-xs text-sub">Loading agenda...</Card>
+        <Card className="p-4"><CardListSkeleton count={4} label="Loading agenda" /></Card>
       ) : groupedDays.length === 0 ? (
         <Card className="p-6">
           <p className="text-xs text-sub crm-subtle inline-block px-2.5 py-1.5 rounded-lg">

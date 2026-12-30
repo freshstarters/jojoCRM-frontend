@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { updateWorkspaceMemberRole } from '../service/crmService.js'
 import { apiGet, apiPost } from '../utils/api.js'
+import { TableSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Card } from './Card.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -459,7 +460,7 @@ export function SettingsPeopleSection({
           </div>
 
           {loading && !peopleData ? (
-            <p className="p-5 text-xs text-sub">Loading invites...</p>
+            <TableSkeleton rows={3} label="Loading invites" />
           ) : invites.length === 0 ? (
             <p className="p-5 text-xs text-sub">
               No invites have been sent for this workspace yet.
@@ -578,7 +579,7 @@ export function SettingsPeopleSection({
         </div>
 
         {loading && !peopleData ? (
-          <p className="p-5 text-xs text-sub">Loading workspace members...</p>
+          <TableSkeleton rows={4} label="Loading workspace members" />
         ) : members.length === 0 ? (
           <p className="p-5 text-xs text-sub">No workspace members found.</p>
         ) : (

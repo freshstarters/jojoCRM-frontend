@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchWorkspaceAudit } from '../service/crmService.js'
+import { CardListSkeleton } from './LoadingSkeleton.jsx'
 import { Button } from './Button.jsx'
 import { Drawer } from './Drawer.jsx'
 import { FeedbackNotice } from './FeedbackNotice.jsx'
@@ -401,7 +402,7 @@ export function AuditLogDrawer({
         <FeedbackNotice tone="danger" message={error} />
 
         {loading && entries.length === 0 ? (
-          <p className="text-xs text-sub py-6">Loading audit log entries...</p>
+          <CardListSkeleton count={5} label="Loading audit log entries" />
         ) : null}
 
         {!loading && !error && entries.length === 0 ? (

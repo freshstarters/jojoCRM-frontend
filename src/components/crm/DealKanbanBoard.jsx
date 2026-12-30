@@ -5,6 +5,7 @@ import {
   isFieldHidden,
 } from '../../service/crmService.js'
 import { formatDateOnly, formatGhs } from '../../utils/formatters.js'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { FeedbackNotice } from '../FeedbackNotice.jsx'
@@ -109,7 +110,7 @@ export function DealKanbanBoard({
 
       {loading && stages.length === 0 ? (
         <Card className="p-5">
-          <p className="text-xs text-sub">Loading pipeline board...</p>
+          <CardListSkeleton count={4} label="Loading pipeline board" />
         </Card>
       ) : stages.length === 0 ? (
         <Card className="p-5">

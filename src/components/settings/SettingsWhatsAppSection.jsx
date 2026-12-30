@@ -6,6 +6,7 @@ import {
   notifyWhatsAppUpdated,
 } from '../../service/whatsappService.js'
 import { formatDateTime } from '../../utils/formatters.js'
+import { CardListSkeleton } from '../LoadingSkeleton.jsx'
 import { Button } from '../Button.jsx'
 import { Card } from '../Card.jsx'
 import { Checkbox } from '../Checkbox.jsx'
@@ -162,7 +163,7 @@ export function SettingsWhatsAppSection({
         <FeedbackNotice message={notice} tone="success" />
 
         {loading ? (
-          <p className="text-xs text-sub">Loading WhatsApp connection...</p>
+          <CardListSkeleton count={2} label="Loading WhatsApp connection" />
         ) : (
           <div className="space-y-4">
             {isConnected ? (
@@ -306,7 +307,7 @@ export function SettingsWhatsAppSection({
                 <div className="pt-1">
                   <Checkbox
                     checked={callingEnabled}
-                    onChange={(checked) => setCallingEnabled(Boolean(checked))}
+                    onChange={(e) => setCallingEnabled(Boolean(e?.target?.checked))}
                     label="Sync WhatsApp Business Calling webhooks (direction, status, duration)"
                   />
                 </div>
