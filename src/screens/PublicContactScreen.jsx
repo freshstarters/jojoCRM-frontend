@@ -520,6 +520,14 @@ export function PublicContactScreen({
                       className="text-main underline underline-offset-2 cursor-pointer"
                     >
                       Privacy Notice &amp; Act 843 terms
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('/terms')}
+                      className="text-main underline underline-offset-2 cursor-pointer"
+                    >
+                      Terms &amp; Agreement
                     </button>
                     .
                   </p>

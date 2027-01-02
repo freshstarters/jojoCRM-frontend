@@ -3,7 +3,6 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { ArrowRightIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import { Subtabs } from '../components/Subtabs.jsx'
-import { ScrollReveal } from '../components/marketing/MotionPrimitives.jsx'
 import { PublicSiteShell } from '../components/marketing/PublicSiteShell.jsx'
 import { fetchPublicSeatPricing } from '../service/seatBillingService.js'
 
@@ -187,7 +186,7 @@ export function PublicFaqScreen({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <Subtabs
             tabs={FAQ_CATEGORIES}
-            activeTab={category}
+            activeId={category}
             onChange={setCategory}
             ariaLabel="FAQ categories"
           />
@@ -204,7 +203,7 @@ export function PublicFaqScreen({
         </div>
 
         {/* Accordion list */}
-        <ScrollReveal className="space-y-2.5">
+        <div key={category} className="space-y-2.5 mkt-tab-panel-enter">
           {filteredFaqs.length === 0 ? (
             <Card variant="subtle" className="p-5 text-xs text-sub">
               No questions matched &ldquo;{search}&rdquo;. Try another keyword or contact our team below.
@@ -230,7 +229,7 @@ export function PublicFaqScreen({
                     />
                   </button>
                   {isOpen ? (
-                    <div className="px-5 pb-4 pt-1 border-t crm-border text-xs text-body leading-relaxed space-y-2.5">
+                    <div className="px-5 pb-4 pt-1 border-t crm-border text-xs text-body leading-relaxed space-y-2.5 mkt-tab-panel-enter">
                       <p>{item.answer}</p>
                       {item.linkToPrivacy ? (
                         <div>
@@ -251,7 +250,7 @@ export function PublicFaqScreen({
               )
             })
           )}
-        </ScrollReveal>
+        </div>
 
         {/* Bottom links */}
         <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

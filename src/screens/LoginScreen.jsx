@@ -395,7 +395,18 @@ export function LoginScreen({
             }}
             className="hover:text-main underline"
           >
-            Privacy Notice &amp; Processing Terms
+            Privacy Notice
+          </a>
+          <span>·</span>
+          <a
+            href="/terms"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate('/terms')
+            }}
+            className="hover:text-main underline"
+          >
+            Terms &amp; Agreement
           </a>
         </div>
       </AuthCardShell>

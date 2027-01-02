@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../Button.jsx'
+import { JojoLogo } from '../JojoLogo.jsx'
 import { ArrowRightIcon } from '../Icons.jsx'
 import { ThemeToggleButton } from '../ThemeToggleButton.jsx'
 import { startSmoothViewTransition } from '../../utils/motion.js'
@@ -58,7 +59,7 @@ export function PublicSiteShell({
   return (
     <div
       ref={scrollRef}
-      className="flex-1 h-full overflow-y-auto scroll-smooth relative"
+      className="flex-1 h-full overflow-y-auto overflow-x-hidden scroll-smooth relative"
     >
       {/* Subtle scroll-driven progress hairline */}
       <div
@@ -69,18 +70,20 @@ export function PublicSiteShell({
 
       {/* Sticky floating frosted header */}
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
-        <div className="max-w-6xl mx-auto mkt-floating-nav px-3.5 sm:px-5 h-14 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto mkt-floating-nav px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand */}
           <a
             href="/"
             onClick={(e) => handleNav('/', e)}
             className="flex items-center gap-2.5 min-w-0 group focus:outline-none"
           >
-            <div className="w-8 h-8 rounded-full btn-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-sm transition-transform duration-200 group-hover:scale-105">
-              J
-            </div>
+            <JojoLogo
+              size="md"
+              decorative
+              className="transition-transform duration-200 group-hover:scale-105"
+            />
             <div className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold text-main tracking-tight">
+              <span className="text-sm font-semibold text-main tracking-tight truncate">
                 jojoCRM
               </span>
               <span className="text-[10px] text-sub hidden sm:inline">
@@ -113,7 +116,7 @@ export function PublicSiteShell({
           </nav>
 
           {/* Right controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeToggleButton />
 
             {isAuthenticated ? (
@@ -143,7 +146,7 @@ export function PublicSiteShell({
                 <MagneticButton
                   variant="primary"
                   onClick={(e) => handleNav('/signup', e)}
-                  className="px-3.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                  className="px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <span>Create workspace</span>
                   <ArrowRightIcon className="w-3.5 h-3.5 hidden sm:inline" />
@@ -206,6 +209,16 @@ export function PublicSiteShell({
               >
                 Privacy &amp; Act 843
               </a>
+              <a
+                href="/terms"
+                onClick={(e) => handleNav('/terms', e)}
+                aria-current={activeRoute === 'terms' ? 'page' : undefined}
+                className={`nav-item px-3 py-2 text-xs ${
+                  activeRoute === 'terms' ? 'active' : ''
+                }`.trim()}
+              >
+                Terms &amp; Agreement
+              </a>
             </nav>
 
             {!isAuthenticated ? (
@@ -233,8 +246,8 @@ export function PublicSiteShell({
       </header>
 
       {/* Main content */}
-      <main className="mkt-vt-stage px-3 sm:px-6 pt-4 pb-16">
-        <div className="max-w-6xl mx-auto">{children}</div>
+      <main className="mkt-vt-stage px-3 sm:px-6 pt-4 pb-16 overflow-x-clip">
+        <div className="max-w-6xl mx-auto min-w-0">{children}</div>
       </main>
 
       {/* Global footer with explicit /privacy and Act 843 hosting/sub-processor links */}
@@ -243,9 +256,7 @@ export function PublicSiteShell({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
             <div className="space-y-2.5 lg:col-span-1">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-full btn-primary flex items-center justify-center font-bold text-xs shrink-0">
-                  J
-                </div>
+                <JojoLogo size="sm" decorative />
                 <span className="text-sm font-semibold text-main tracking-tight">
                   jojoCRM
                 </span>
@@ -336,6 +347,15 @@ export function PublicSiteShell({
                     className="hover:text-main transition-colors font-medium text-main underline underline-offset-2"
                   >
                     Privacy Notice &amp; Processing Terms
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/terms"
+                    onClick={(e) => handleNav('/terms', e)}
+                    className="hover:text-main transition-colors font-medium text-main underline underline-offset-2"
+                  >
+                    Terms &amp; Agreement
                   </a>
                 </li>
                 <li>

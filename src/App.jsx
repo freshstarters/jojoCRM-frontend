@@ -69,6 +69,11 @@ const PublicContactScreen = lazy(() =>
     default: m.PublicContactScreen,
   })),
 )
+const PublicTermsScreen = lazy(() =>
+  import('./screens/PublicTermsScreen.jsx').then((m) => ({
+    default: m.PublicTermsScreen,
+  })),
+)
 const VerifyEmailScreen = lazy(() =>
   import('./screens/VerifyEmailScreen.jsx').then((m) => ({
     default: m.VerifyEmailScreen,
@@ -89,6 +94,7 @@ const AUTH_ROUTES = new Set([
   'signup',
   'login',
   'privacy',
+  'terms',
   'verify-email',
   'forgot-password',
   'reset-password',
@@ -102,6 +108,7 @@ const PUBLIC_MARKETING_ROUTES = new Set([
   'faq',
   'contact',
   'privacy',
+  'terms',
 ])
 
 const RECOVERY_ROUTES = new Set(['login', 'signup'])
@@ -492,6 +499,8 @@ function App() {
         document.title = 'jojoCRM — Contact'
       } else if (routeState.route === 'privacy') {
         document.title = 'jojoCRM — Privacy Notice & Processing Terms'
+      } else if (routeState.route === 'terms') {
+        document.title = 'jojoCRM — Terms & Agreement'
       } else if (routeState.route === 'verify-email') {
         document.title = 'jojoCRM — Verify Email'
       } else if (routeState.route === 'forgot-password') {
@@ -933,6 +942,15 @@ function App() {
       if (routeState.route === 'contact') {
         return (
           <PublicContactScreen
+            authenticatedWorkspaceSlug={authedSlug}
+            authenticatedWorkspaceName={authedName}
+            onNavigate={navigateTo}
+          />
+        )
+      }
+      if (routeState.route === 'terms') {
+        return (
+          <PublicTermsScreen
             authenticatedWorkspaceSlug={authedSlug}
             authenticatedWorkspaceName={authedName}
             onNavigate={navigateTo}

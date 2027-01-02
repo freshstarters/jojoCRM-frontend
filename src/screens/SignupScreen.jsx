@@ -865,7 +865,18 @@ export function SignupScreen({
               onChange={(event) => setPrivacyAccepted(event.target.checked)}
             >
               <span className="text-[11px] text-body">
-                I have read and accept the Privacy Notice and Data Processing Terms.
+                I have read and accept the{' '}
+                <a
+                  href="/terms"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    onNavigate('/terms')
+                  }}
+                  className="text-main underline"
+                >
+                  Terms &amp; Agreement
+                </a>{' '}
+                and Privacy Notice &amp; Data Processing Terms.
               </span>
             </Checkbox>
           </div>
@@ -926,6 +937,17 @@ export function SignupScreen({
           className="hover:text-main underline"
         >
           Privacy Notice
+        </a>
+        <span>·</span>
+        <a
+          href="/terms"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('/terms')
+          }}
+          className="hover:text-main underline"
+        >
+          Terms &amp; Agreement
         </a>
       </div>
 

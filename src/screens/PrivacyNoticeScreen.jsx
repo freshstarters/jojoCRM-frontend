@@ -77,6 +77,14 @@ export function PrivacyNoticeScreen({
                 : 'Questions about data processing are managed by your workspace Owner.'}
             </span>
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => onNavigate?.('/terms')}
+                className="px-3 py-1.5 text-xs"
+              >
+                Terms &amp; Agreement
+              </Button>
               {activeWorkspaceSlug ? (
                 <Button
                   type="button"

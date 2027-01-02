@@ -100,13 +100,13 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="badge badge-info num-tabular">
               {businessTypes.length} Business Types
             </span>
-            <span className="badge badge-neutral num-tabular">
-              5 Core + 12 Pack Tables = 17 Day-One Tables
+            <span className="badge badge-neutral num-tabular max-w-full whitespace-normal text-left">
+              5 Core + 12 Pack Tables (17 Day-One)
             </span>
           </div>
           <p className="text-xs text-sub">
@@ -114,7 +114,7 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
           </p>
         </div>
 
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-64 shrink-0">
           <input
             type="search"
             value={search}
@@ -128,7 +128,7 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left selectable industry grid */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="lg:col-span-7 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
           {visibleGridTypes.length === 0 ? (
             <Card variant="subtle" className="sm:col-span-2 p-4 text-xs text-sub">
               No business types matched &ldquo;{search}&rdquo;.
@@ -143,7 +143,7 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
                   onClick={() =>
                     startSmoothViewTransition(() => setSelectedKey(bt.key))
                   }
-                  className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
+                  className={`min-w-0 w-full text-left rounded-xl border p-3 transition-all cursor-pointer ${
                     isSelected
                       ? 'crm-card border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]'
                       : 'crm-subtle hover:bg-[var(--bg-hover)]'
@@ -174,9 +174,9 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
         </div>
 
         {/* Right live pack breakdown card */}
-        <SpotlightBentoCard className="lg:col-span-5 p-5 space-y-4">
+        <SpotlightBentoCard className="lg:col-span-5 min-w-0 p-4 sm:p-5 space-y-4">
           <div className="space-y-1 border-b crm-border pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold text-sub">
                 Selected Pack
               </span>
@@ -229,10 +229,10 @@ export function BusinessPacksShowcase({ onSelectPack, compact = false }) {
                 type="button"
                 variant="primary"
                 onClick={() => onSelectPack(activePack.key)}
-                className="px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                className="w-full sm:w-auto px-3.5 py-2 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                <span>Start with {activePack.label}</span>
-                <ArrowRightIcon className="w-3.5 h-3.5" />
+                <span className="truncate">Start with {activePack.label}</span>
+                <ArrowRightIcon className="w-3.5 h-3.5 shrink-0" />
               </Button>
             ) : null}
           </div>

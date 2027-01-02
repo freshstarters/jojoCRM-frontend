@@ -27,6 +27,7 @@ export function PricingBreakdownSection({
   const [error, setError] = useState('')
   const [interval, setInterval] = useState('monthly')
   const [seatCount, setSeatCount] = useState(5)
+  const [isDraggingSlider, setIsDraggingSlider] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -123,7 +124,7 @@ export function PricingBreakdownSection({
 
             <Subtabs
               tabs={INTERVAL_TABS}
-              activeTab={interval}
+              activeId={interval}
               onChange={setInterval}
               ariaLabel="Billing interval"
             />
@@ -188,24 +189,126 @@ export function PricingBreakdownSection({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <input
-                  type="range"
-                  min={minSeats}
-                  max={100}
-                  step={1}
-                  value={Math.min(100, effectiveSeats)}
-                  onChange={(e) => setSeatCount(Number(e.target.value))}
-                  aria-label="Slide to choose seat count"
-                  className="w-full accent-[var(--brand-primary)] cursor-pointer"
-                />
-                <div className="flex justify-between text-[11px] text-sub num-tabular">
-                  <span>{minSeats} seats (minimum)</span>
-                  <span>25 seats</span>
-                  <span>50 seats</span>
-                  <span>100+ seats</span>
-                </div>
-              </div>
+              {(() => {
+                const sliderMax = 100
+                const sliderVal = Math.min(sliderMax, effectiveSeats)
+                const span = Math.max(1, sliderMax - minSeats)
+                const pct = Math.max(0, Math.min(100, ((sliderVal - minSeats) / span) * 100))
+                const bubblePct = Math.max(8, Math.min(92, pct))
+                const milestones = [minSeats, 25, 50, 75, 100].filter(
+                  (val, idx, arr) => val >= minSeats && arr.indexOf(val) === idx,
+                )
+                const presets = [minSeats, 10, 25, 50, 100].filter(
+                  (val, idx, arr) => val >= minSeats && arr.indexOf(val) === idx,
+                )
+
+                return (
+                  <div className="space-y-3">
+                    <div
+                      className={`mkt-slider-wrap ${isDraggingSlider ? 'is-dragging' : ''}`.trim()}
+                    >
+                      {/* Floating live seat count pill tracking the thumb */}
+                      <div
+                        className="mkt-slider-bubble num-tabular"
+                        style={{ left: `${bubblePct}%` }}
+                        aria-hidden="true"
+                      >
+                        {effectiveSeats >= 100 ? `${effectiveSeats} seats` : `${effectiveSeats} seats`}
+                        {activeTotal !== null ? (
+                          <span className="text-sub font-normal ml-1.5">
+                            GHS {Math.round(activeTotal).toLocaleString('en-GH')}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* Frosted capsule track + glowing fill + milestone dots + thumb */}
+                      <div className="mkt-slider-track-shell">
+                        <div
+                          className="mkt-slider-fill"
+                          style={{ width: `calc(${pct}% + 1px)` }}
+                        />
+                        {milestones.map((mark) => {
+                          const markPct = Math.max(
+                            0,
+                            Math.min(100, ((mark - minSeats) / span) * 100),
+                          )
+                          return (
+                            <span
+                              key={mark}
+                              className={`mkt-slider-tick ${sliderVal >= mark ? 'is-passed' : ''}`}
+                              style={{ left: `${markPct}%` }}
+                              aria-hidden="true"
+                            />
+                          )
+                        })}
+                        <div
+                          className="mkt-slider-thumb-visual"
+                          style={{ left: `${pct}%` }}
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="range"
+                          min={minSeats}
+                          max={sliderMax}
+                          step={1}
+                          value={sliderVal}
+                          onChange={(e) => setSeatCount(Number(e.target.value))}
+                          onPointerDown={() => setIsDraggingSlider(true)}
+                          onPointerUp={() => setIsDraggingSlider(false)}
+                          onPointerCancel={() => setIsDraggingSlider(false)}
+                          onBlur={() => setIsDraggingSlider(false)}
+                          aria-label="Slide to choose seat count"
+                          className="mkt-slider-native"
+                        />
+                      </div>
+
+                      {/* Clickable milestone labels */}
+                      <div className="flex justify-between text-[11px] text-sub num-tabular pt-3">
+                        {milestones.map((mark) => (
+                          <button
+                            key={mark}
+                            type="button"
+                            onClick={() => setSeatCount(mark)}
+                            className={`transition-colors cursor-pointer ${
+                              effectiveSeats === mark
+                                ? 'text-main font-semibold'
+                                : 'hover:text-main'
+                            }`}
+                          >
+                            {mark === minSeats
+                              ? `${mark} min`
+                              : mark === 100
+                                ? '100+'
+                                : mark}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Quick team-size presets */}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="text-sub mr-1">Quick select:</span>
+                      {presets.map((val) => {
+                        const isSelected = effectiveSeats === val
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setSeatCount(val)}
+                            className={`px-2.5 py-1 rounded-lg border font-medium num-tabular transition-all cursor-pointer ${
+                              isSelected
+                                ? 'brand-soft border-[var(--brand-primary)] text-main'
+                                : 'crm-subtle text-sub hover:text-main hover:bg-[var(--bg-hover)]'
+                            }`}
+                          >
+                            {val} seats
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <Card variant="subtle" className="p-3 space-y-0.5">

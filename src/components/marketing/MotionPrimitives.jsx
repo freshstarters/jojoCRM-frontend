@@ -227,6 +227,7 @@ export function AnimatedGhsNumber({ value, className = '' }) {
       const t = Math.min(1, elapsed / duration)
       const eased = 1 - Math.pow(1 - t, 3)
       const next = startVal + delta * eased
+      prevRef.current = next
       setDisplayValue(next)
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick)
@@ -250,3 +251,60 @@ export function AnimatedGhsNumber({ value, className = '' }) {
   })
   return <span className={`num-tabular ${className}`.trim()}>GHS {formatted}</span>
 }
+
+export function ScrollUnfold3D({ children, className = '' }) {
+  const wrapRef = useRef(null)
+  const innerRef = useRef(null)
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined
+    const wrap = wrapRef.current
+    const inner = innerRef.current
+    if (!wrap || !inner) return undefined
+
+    const scrollParent =
+      wrap.closest('.overflow-y-auto') ||
+      (typeof window !== 'undefined' ? window : null)
+    if (!scrollParent) return undefined
+
+    let rafId = 0
+
+    function updateTransform() {
+      const rect = wrap.getBoundingClientRect()
+      const vh = window.innerHeight || 900
+      const isNarrow = window.innerWidth < 640
+      // Progress 0 when top enters bottom of viewport -> 1 when top reaches upper 35%
+      const raw = (vh - rect.top) / (vh * 0.68)
+      const progress = Math.max(0, Math.min(1, raw))
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const rotateX = isNarrow ? 0 : (1 - eased) * 10
+      const scale = isNarrow ? 0.985 + eased * 0.015 : 0.955 + eased * 0.045
+      const translateY = (1 - eased) * (isNarrow ? 12 : 24)
+      inner.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`
+      inner.style.opacity = `${(0.75 + eased * 0.25).toFixed(3)}`
+    }
+
+    function onScroll() {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      rafId = window.requestAnimationFrame(updateTransform)
+    }
+
+    updateTransform()
+    scrollParent.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      scrollParent.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+
+  return (
+    <div ref={wrapRef} className={`mkt-scroll-unfold ${className}`.trim()}>
+      <div ref={innerRef} className="mkt-scroll-unfold-inner">
+        {children}
+      </div>
+    </div>
+  )
+}
+
