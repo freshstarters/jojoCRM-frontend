@@ -1,4 +1,5 @@
 import { Card } from './Card.jsx'
+import { JojoLogo } from './JojoLogo.jsx'
 import { ThemeToggleButton } from './ThemeToggleButton.jsx'
 
 export function AuthCardHeader({
@@ -12,9 +13,7 @@ export function AuthCardHeader({
     <div className="space-y-1 border-b crm-border pb-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center space-x-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-full btn-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
-            J
-          </div>
+          <JojoLogo size="sm" decorative />
           <span
             className={`text-xs font-semibold text-sub truncate ${
               eyebrowUppercase ? 'uppercase tracking-wider' : 'num-tabular'
