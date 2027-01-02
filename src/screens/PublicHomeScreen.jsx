@@ -5,7 +5,9 @@ import { ArrowRightIcon } from '../components/Icons.jsx'
 import { Select } from '../components/Select.jsx'
 import { BusinessPacksShowcase } from '../components/marketing/BusinessPacksShowcase.jsx'
 import { HeroSpatial3DStage } from '../components/marketing/HeroSpatial3DStage.jsx'
+import { IndustryPeopleShowcase } from '../components/marketing/IndustryPeopleShowcase.jsx'
 import { InteractiveProductTour } from '../components/marketing/InteractiveProductTour.jsx'
+import { HERO_PEOPLE_AVATARS } from '../utils/marketingMedia.js'
 import {
   KineticWordCycle,
   MagneticButton,
@@ -229,6 +231,25 @@ export function PublicHomeScreen({
                 </div>
               </div>
 
+              {/* Human presence strip: circular profession portraits */}
+              <div className="pt-1 flex items-center gap-3">
+                <div className="flex -space-x-2.5 shrink-0">
+                  {HERO_PEOPLE_AVATARS.map((person) => (
+                    <img
+                      key={person.label}
+                      src={person.src}
+                      alt={person.alt}
+                      loading="eager"
+                      decoding="async"
+                      className="w-9 h-9 rounded-full object-cover object-top ring-2 ring-[var(--bg-canvas)] shadow-sm"
+                    />
+                  ))}
+                </div>
+                <p className="text-[11px] text-sub leading-snug">
+                  Built for <span className="text-main font-medium">clinics, schools, job sites, kitchens,</span> and <span className="text-main font-medium">business teams</span> across Ghana.
+                </p>
+              </div>
+
               <p className="text-[11px] text-sub leading-relaxed">
                 Workspace creation verifies a Ghana connection location at signup. Invited teammates join without a location check and sign in worldwide.
               </p>
@@ -258,6 +279,29 @@ export function PublicHomeScreen({
             ))}
           </div>
         </section>
+
+        {/* INTERACTIVE EXPANDING COLUMNS — REAL PROFESSIONS USING JOJOCRM */}
+        <ScrollReveal as="section" className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-sub">
+                Built for Real Teams Across Ghana
+              </span>
+              <h2 className="text-xl sm:text-2xl font-semibold text-main tracking-tight">
+                From hospital desks and classrooms to job sites and boardrooms
+              </h2>
+            </div>
+            <p className="text-xs text-sub max-w-sm">
+              Hover or tap any profession to inspect the starter tables jojoCRM turns on automatically on day one.
+            </p>
+          </div>
+
+          <IndustryPeopleShowcase
+            variant="expanding"
+            onSelectPack={handleSelectPack}
+            isAuthenticated={isAuthenticated}
+          />
+        </ScrollReveal>
 
         {/* SCROLL-UNFOLDING 5-TAB INTERACTIVE WORKSPACE STUDIO */}
         <section className="space-y-4">

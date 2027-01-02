@@ -2,12 +2,14 @@ import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import { ArrowRightIcon } from '../components/Icons.jsx'
 import { BusinessPacksShowcase } from '../components/marketing/BusinessPacksShowcase.jsx'
+import { IndustryPeopleShowcase } from '../components/marketing/IndustryPeopleShowcase.jsx'
 import {
   MagneticButton,
   ScrollReveal,
   SpotlightBentoCard,
 } from '../components/marketing/MotionPrimitives.jsx'
 import { PublicSiteShell } from '../components/marketing/PublicSiteShell.jsx'
+import { MARKETING_PHOTOS } from '../utils/marketingMedia.js'
 
 const PRINCIPLES = [
   {
@@ -43,6 +45,14 @@ export function PublicAboutScreen({
 }) {
   const isAuthenticated = Boolean(authenticatedWorkspaceSlug)
 
+  function handleSelectPack(packKey) {
+    onNavigate?.(
+      isAuthenticated
+        ? `/${authenticatedWorkspaceSlug}/settings/packs`
+        : `/signup?business_type=${encodeURIComponent(packKey)}`,
+    )
+  }
+
   return (
     <PublicSiteShell
       activeRoute="about"
@@ -50,19 +60,117 @@ export function PublicAboutScreen({
       authenticatedWorkspaceName={authenticatedWorkspaceName}
       onNavigate={onNavigate}
     >
-      <div className="space-y-14 pt-4">
-        {/* Hero */}
-        <section className="max-w-3xl space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="badge badge-info">About jojoCRM</span>
-            <span className="badge badge-neutral">Multi-Tenant Workspace CRM</span>
+      <div className="space-y-14 sm:space-y-18 pt-4">
+        {/* Split Editorial Hero with 3-Photo Frosted Collage */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-info">About jojoCRM</span>
+              <span className="badge badge-neutral">Multi-Tenant Workspace CRM</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-main tracking-tight leading-[1.12]">
+              Practical, industry-ready CRM software designed for how Ghanaian teams actually work
+            </h1>
+            <p className="text-sm text-sub leading-relaxed">
+              Most businesses, clinics, schools, and project teams in Ghana outgrow spreadsheets long before foreign enterprise CRMs fit their workflows, currency, or budget. jojoCRM combines day-one industry packs, GHS invoicing and stock control, local payment and messaging rails, and permission-scoped AI in one fast, auditable workspace.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <MagneticButton
+                variant="primary"
+                onClick={() =>
+                  onNavigate?.(
+                    isAuthenticated ? `/${authenticatedWorkspaceSlug}` : '/signup',
+                  )
+                }
+                className="px-4 py-2 text-xs font-medium inline-flex items-center gap-1.5"
+              >
+                <span>{isAuthenticated ? 'My Dashboard' : 'Start 60-day trial'}</span>
+                <ArrowRightIcon className="w-3.5 h-3.5" />
+              </MagneticButton>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => onNavigate?.('/pricing')}
+                className="px-4 py-2 text-xs"
+              >
+                Explore GHS pricing
+              </Button>
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-main tracking-tight leading-tight">
-            Practical, industry-ready CRM software designed for how Ghanaian businesses actually work
-          </h1>
-          <p className="text-sm text-sub leading-relaxed">
-            Most businesses in Ghana outgrow spreadsheets long before foreign enterprise CRMs make sense for their workflows, currency, or budget. jojoCRM combines day-one industry packs, GHS invoicing and stock control, local payment and messaging rails, and permission-scoped AI in one fast, auditable web workspace.
-          </p>
+
+          {/* 3-Photo Layered Frosted Collage */}
+          <div className="lg:col-span-7 space-y-3 min-w-0">
+            <div className="mkt-photo-card aspect-[16/10] p-4 flex flex-col justify-between">
+              <img
+                src={MARKETING_PHOTOS.businessTeam}
+                alt="Business team collaborating around a conference table with laptops"
+                loading="eager"
+                decoding="async"
+                className="mkt-photo-img object-center"
+              />
+              <div className="mkt-photo-scrim" aria-hidden="true" />
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <span className="mkt-photo-pill mkt-photo-pill-accent">
+                  20 Industry Packs
+                </span>
+                <span className="mkt-photo-pill">Act 843 Ready</span>
+              </div>
+              <div className="relative z-10 text-white space-y-0.5">
+                <div className="text-sm sm:text-base font-semibold tracking-tight">
+                  One workspace engine for every growing organization
+                </div>
+                <p className="text-[11px] text-slate-200/90">
+                  Shared core tables, tailored day-one packs, and complete audit visibility.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="mkt-photo-card aspect-[4/3] p-3.5 flex flex-col justify-between">
+                <img
+                  src={MARKETING_PHOTOS.businessLeader}
+                  alt="Smiling Ghanaian business operations leader"
+                  loading="eager"
+                  decoding="async"
+                  className="mkt-photo-img object-top"
+                />
+                <div className="mkt-photo-scrim" aria-hidden="true" />
+                <div className="relative z-10">
+                  <span className="mkt-photo-pill">Retail &amp; Business Teams</span>
+                </div>
+                <div className="relative z-10 text-white">
+                  <div className="text-xs font-semibold">
+                    Per-seat GHS billing via Paystack
+                  </div>
+                  <div className="text-[11px] text-slate-200/85">
+                    Card auto-renew or MTN, Telecel &amp; AirtelTigo prepay
+                  </div>
+                </div>
+              </div>
+
+              <div className="mkt-photo-card aspect-[4/3] p-3.5 flex flex-col justify-between">
+                <img
+                  src={MARKETING_PHOTOS.healthcareClinician}
+                  alt="Healthcare clinician smiling in a clinic office"
+                  loading="eager"
+                  decoding="async"
+                  className="mkt-photo-img object-top"
+                />
+                <div className="mkt-photo-scrim" aria-hidden="true" />
+                <div className="relative z-10">
+                  <span className="mkt-photo-pill">Clinics &amp; Service Teams</span>
+                </div>
+                <div className="relative z-10 text-white">
+                  <div className="text-xs font-semibold">
+                    Contact adapts to Patient, Student, or Member
+                  </div>
+                  <div className="text-[11px] text-slate-200/85">
+                    Role-scoped privacy with full ZIP export anytime
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Principles Bento Grid */}
@@ -78,6 +186,29 @@ export function PublicAboutScreen({
           ))}
         </ScrollReveal>
 
+        {/* 4-Column People & Professions Spotlight Strip */}
+        <ScrollReveal as="section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-sub">
+                Every Sector Covered
+              </span>
+              <h2 className="text-xl font-semibold text-main tracking-tight">
+                Built for the people running clinics, schools, job sites &amp; firms
+              </h2>
+            </div>
+            <span className="text-xs text-sub">
+              Click any profession to launch with its starter pack
+            </span>
+          </div>
+
+          <IndustryPeopleShowcase
+            variant="strip"
+            onSelectPack={handleSelectPack}
+            isAuthenticated={isAuthenticated}
+          />
+        </ScrollReveal>
+
         {/* Full 20 Business Types Catalog */}
         <ScrollReveal as="section" className="space-y-4">
           <div className="space-y-1">
@@ -88,15 +219,7 @@ export function PublicAboutScreen({
               All 20 Ghana-ready business types
             </h2>
           </div>
-          <BusinessPacksShowcase
-            onSelectPack={(packKey) =>
-              onNavigate?.(
-                isAuthenticated
-                  ? `/${authenticatedWorkspaceSlug}/settings/packs`
-                  : `/signup?business_type=${encodeURIComponent(packKey)}`,
-              )
-            }
-          />
+          <BusinessPacksShowcase onSelectPack={handleSelectPack} />
         </ScrollReveal>
 
         {/* Privacy & Contact CTA */}
